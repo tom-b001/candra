@@ -11,6 +11,7 @@ public final class MeetingShelf: @unchecked Sendable {
     private var currentProblem: String?
     private var currentOpen: Meeting?
     private var watcher: MeetingWatcher?
+    private var appearanceWatcher: FolderAppearanceWatcher?
     private var generation = 0
 
     /// `onChange` is called, from any thread, whenever the list, the problem or the open meeting changes.
@@ -29,12 +30,21 @@ public final class MeetingShelf: @unchecked Sendable {
     /// Reads the setting's folder and starts watching it.
     public func start() {
         let library = MeetingLibrary(folder: setting.folder)
-        let (generation, old) = lock.withLock { () -> (Int, MeetingWatcher?) in
+        let (generation, old, oldAppearance) = lock.withLock { () -> (Int, MeetingWatcher?, FolderAppearanceWatcher?) in
             self.generation += 1
-            defer { watcher = nil; currentLibrary = library; currentMeetings = []; currentProblem = nil; currentOpen = nil }
-            return (self.generation, watcher)
+            defer {
+                watcher = nil; appearanceWatcher = nil
+                currentLibrary = library; currentMeetings = []; currentProblem = nil; currentOpen = nil
+            }
+            return (self.generation, watcher, appearanceWatcher)
         }
         old?.stop()
+        oldAppearance?.stop()
+        begin(library, generation: generation)
+        onChange()
+    }
+
+    private func begin(_ library: MeetingLibrary, generation: Int) {
         do {
             let watching = try library.watch { [weak self] meetings in
                 guard let self else { return }
@@ -64,8 +74,33 @@ public final class MeetingShelf: @unchecked Sendable {
             }
             if !kept { watching.stop() }
         } catch {
-            lock.withLock { if self.generation == generation { currentProblem = error.localizedDescription } }
+            let waiting = FolderAppearanceWatcher(folder: library.folder) { [weak self] in
+                self?.folderAppeared(generation: generation)
+            }
+            let kept = lock.withLock { () -> Bool in
+                guard self.generation == generation else { return false }
+                currentProblem = error.localizedDescription
+                appearanceWatcher = waiting
+                return true
+            }
+            if !kept {
+                waiting.stop()
+            } else if FileManager.default.fileExists(atPath: library.folder.path) {
+                folderAppeared(generation: generation)
+            }
         }
+    }
+
+    private func folderAppeared(generation: Int) {
+        let (library, old) = lock.withLock { () -> (MeetingLibrary?, FolderAppearanceWatcher?) in
+            guard self.generation == generation, appearanceWatcher != nil else { return (nil, nil) }
+            defer { appearanceWatcher = nil }
+            return (currentLibrary, appearanceWatcher)
+        }
+        guard let library else { return }
+        old?.stop()
+        lock.withLock { if self.generation == generation { currentProblem = nil } }
+        begin(library, generation: generation)
         onChange()
     }
 
