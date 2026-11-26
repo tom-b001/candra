@@ -83,13 +83,17 @@ public final class MeetingShelf: @unchecked Sendable {
                 appearanceWatcher = waiting
                 return true
             }
-            if !kept { waiting.stop() }
+            if !kept {
+                waiting.stop()
+            } else if FileManager.default.fileExists(atPath: library.folder.path) {
+                folderAppeared(generation: generation)
+            }
         }
     }
 
     private func folderAppeared(generation: Int) {
         let (library, old) = lock.withLock { () -> (MeetingLibrary?, FolderAppearanceWatcher?) in
-            guard self.generation == generation else { return (nil, nil) }
+            guard self.generation == generation, appearanceWatcher != nil else { return (nil, nil) }
             defer { appearanceWatcher = nil }
             return (currentLibrary, appearanceWatcher)
         }
