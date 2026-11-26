@@ -1,0 +1,192 @@
+import CandraCore
+import SwiftUI
+
+/// The feedback column beside the transcript: what to do before any analysis, the run in progress,
+/// the feedback, or why there is none.
+struct FeedbackPane: View {
+    let state: AnalysisState
+    let analyse: () -> Void
+    let cancel: () -> Void
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                switch state {
+                case .idle:
+                    Card {
+                        Text("No feedback yet. Press **Analyse** to get candor feedback on how you showed up.")
+                            .foregroundStyle(.secondary)
+                    }
+                case .running(let since):
+                    RunningCard(since: since, cancel: cancel)
+                case .result(let feedback):
+                    FeedbackView(feedback: feedback)
+                case .error(let message):
+                    Card {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text(message)
+                            if message != AnalysisError.nothingOfYoursToAnalyse.localizedDescription {
+                                Button("Analyse again", action: analyse)
+                            }
+                        }
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 16)
+            .textSelection(.enabled)
+        }
+        .background(.background.secondary)
+    }
+}
+
+private struct RunningCard: View {
+    let since: Date
+    let cancel: () -> Void
+
+    var body: some View {
+        Card {
+            VStack(spacing: 14) {
+                ProgressView()
+                TimelineView(.periodic(from: since, by: 1)) { context in
+                    let elapsed = Duration.seconds(max(0, Int(context.date.timeIntervalSince(since))))
+                    Text("Analysing… \(elapsed.formatted(.time(pattern: .minuteSecond)))")
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                }
+                Button("Cancel", action: cancel)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 60)
+        }
+    }
+}
+
+struct FeedbackView: View {
+    let feedback: Feedback
+
+    var body: some View {
+        Card {
+            VStack(alignment: .leading, spacing: 6) {
+                QuadrantBadge(quadrant: feedback.overall.quadrant)
+                Text(feedback.overall.quadrant.meaning)
+                    .font(.title3.bold())
+                    .padding(.top, 2)
+                Text(feedback.overall.summary)
+                (Text("Reliability: ") + Text(feedback.reliability.level.title).bold()
+                    + Text(verbatim: ". \(feedback.reliability.note) · Meeting type: \(feedback.meetingType)"))
+                    .foregroundStyle(.secondary)
+                    .padding(.top, 6)
+            }
+        }
+
+        Text("Moments").font(.headline).padding(.top, 4)
+        ForEach(feedback.moments.indices, id: \.self) { index in
+            MomentView(moment: feedback.moments[index])
+        }
+
+        Text("Tips").font(.headline).padding(.top, 4)
+        VStack(alignment: .leading, spacing: 4) {
+            ForEach(feedback.tips.indices, id: \.self) { index in
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text("•")
+                    Text(feedback.tips[index])
+                }
+            }
+        }
+
+        Text(feedback.cantShow)
+            .foregroundStyle(.secondary)
+            .padding(.top, 8)
+    }
+}
+
+private struct MomentView: View {
+    let moment: Moment
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            RoundedRectangle(cornerRadius: 2)
+                .fill(moment.quadrant.color)
+                .frame(width: 4)
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 6) {
+                    Text(moment.timestampText)
+                        .monospacedDigit()
+                        .foregroundStyle(.tertiary)
+                    QuadrantBadge(quadrant: moment.quadrant)
+                }
+                Text(verbatim: "“\(moment.quote)”").italic()
+                Text(moment.why)
+                (Text("Rewrite: ").bold() + Text(verbatim: "“\(moment.rewrite)”"))
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Quadrant.radicalCandor.color.opacity(0.08), in: RoundedRectangle(cornerRadius: 6))
+                    .padding(.top, 2)
+            }
+            .padding(.vertical, 4)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+struct QuadrantBadge: View {
+    let quadrant: Quadrant
+
+    var body: some View {
+        Text(quadrant.title)
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 2)
+            .background(quadrant.color, in: Capsule())
+    }
+}
+
+private struct Card<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        content
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(.background, in: RoundedRectangle(cornerRadius: 10))
+            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.separator))
+    }
+}
+
+extension Quadrant {
+    var title: String {
+        switch self {
+        case .radicalCandor: "Radical Candor"
+        case .ruinousEmpathy: "Ruinous Empathy"
+        case .obnoxiousAggression: "Obnoxious Aggression"
+        case .manipulativeInsincerity: "Manipulative Insincerity"
+        }
+    }
+
+    /// Where the quadrant sits on the two axes, Care Personally and Challenge Directly.
+    var meaning: String {
+        switch self {
+        case .radicalCandor: "You cared and you challenged."
+        case .ruinousEmpathy: "You cared, but held back the challenge."
+        case .obnoxiousAggression: "You challenged, but the care didn't come through."
+        case .manipulativeInsincerity: "Neither the care nor the challenge came through."
+        }
+    }
+
+    var color: Color {
+        switch self {
+        case .radicalCandor: Color(red: 0.18, green: 0.62, blue: 0.36)
+        case .ruinousEmpathy: Color(red: 0.85, green: 0.59, blue: 0.17)
+        case .obnoxiousAggression: Color(red: 0.82, green: 0.27, blue: 0.23)
+        case .manipulativeInsincerity: Color(red: 0.54, green: 0.33, blue: 0.78)
+        }
+    }
+}
+
+extension ReliabilityLevel {
+    var title: String { rawValue.capitalized }
+}

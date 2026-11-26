@@ -4,6 +4,7 @@ import SwiftUI
 struct ContentView: View {
     @State private var model = MeetingListModel()
     @State private var selection: String?
+    @State private var feedback = FeedbackModel()
 
     var body: some View {
         NavigationSplitView {
@@ -21,12 +22,12 @@ struct ContentView: View {
             .navigationSplitViewColumnWidth(min: 220, ideal: 280)
         } detail: {
             if let listed = model.meetings.first(where: { $0.fileName == selection }) {
-                MeetingDetailView(library: model.library, listed: listed)
+                MeetingDetailView(library: model.library, feedback: feedback, listed: listed)
             } else if model.problem == nil, !model.meetings.isEmpty {
                 ContentUnavailableView("Pick a meeting", systemImage: "text.bubble")
             }
         }
-        .frame(minWidth: 720, minHeight: 420)
+        .frame(minWidth: 1100, minHeight: 480)
         .task { model.start() }
     }
 }
