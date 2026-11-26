@@ -42,7 +42,8 @@ Edit to `contract/hex-transcript.md` (approved):
 ## Manual checks
 
 - Open `Candra.app`, click today's real meeting: the transcript appears beside the list and long ones scroll.
-- Make a synthetic 3-hour transcript (several thousand turns) in a scratch folder: it opens without a beat of lag and scrolls smoothly, including dragging the scroll bar to the end.
+- Make a synthetic 3-hour transcript (several thousand turns) in a scratch folder and open Candra on it
+  (`open -n build/DerivedData/Build/Products/Debug/Candra.app --args -HexFolder <folder>`): it opens without a beat of lag and scrolls smoothly, including dragging the scroll bar to the end.
 
 ## Spec
 
