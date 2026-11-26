@@ -17,8 +17,8 @@ struct QuadrantPlotTests {
             ]))
         #expect(plot.overall == .ruinousEmpathy)
         #expect(plot.dots.map(\.number) == [1, 2])
-        #expect(plot.dots.map(\.x) == [0.8, 0.1])
-        #expect(plot.dots.map(\.y) == [0.9, 0.3])
+        #expect(plot.dots.map(\.x) == [0.9, 0.3])
+        #expect(plot.dots.map(\.y) == [0.8, 0.1])
         #expect(plot.dots.map(\.quadrant) == [.radicalCandor, .manipulativeInsincerity])
         #expect(plot.dots.map(\.timestampText) == ["02:10", "04:30"])
     }
@@ -64,16 +64,16 @@ struct QuadrantPlotNudgingTests {
         let dots = plot([(.ruinousEmpathy, 0.51, 0.49), (.ruinousEmpathy, 0.52, 0.48), (.ruinousEmpathy, 0.99, 0.01)]).dots
         let r = QuadrantPlot.dotSize / 2
         for dot in dots {
-            #expect(dot.x >= 0.5 + r && dot.x <= 1 - r)
-            #expect(dot.y >= r && dot.y <= 0.5 - r)
+            #expect(dot.x >= r && dot.x <= 0.5 - r)
+            #expect(dot.y >= 0.5 + r && dot.y <= 1 - r)
         }
         #expect(distance(dots[0], dots[1]) >= QuadrantPlot.dotSize * 0.99)
     }
 
     @Test func dotsThatDontOverlapAndSitInsideTheirQuadrantStayWhereTheAIPutThem() {
         let dots = plot([(.radicalCandor, 0.7, 0.8), (.obnoxiousAggression, 0.2, 0.75)]).dots
-        #expect(dots.map(\.x) == [0.7, 0.2])
-        #expect(dots.map(\.y) == [0.8, 0.75])
+        #expect(dots.map(\.x) == [0.8, 0.75])
+        #expect(dots.map(\.y) == [0.7, 0.2])
     }
 
     @Test func aCrowdedQuadrantKeepsEveryDotInsideItInOrderTheSameWayEachTime() {
@@ -82,8 +82,8 @@ struct QuadrantPlotNudgingTests {
         let r = QuadrantPlot.dotSize / 2
         #expect(dots.map(\.number) == Array(1...20))
         for dot in dots {
-            #expect(dot.x >= r && dot.x <= 0.5 - r)
-            #expect(dot.y >= 0.5 + r && dot.y <= 1 - r)
+            #expect(dot.x >= 0.5 + r && dot.x <= 1 - r)
+            #expect(dot.y >= r && dot.y <= 0.5 - r)
         }
         #expect(plot(moments) == plot(moments))
     }

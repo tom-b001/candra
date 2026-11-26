@@ -190,17 +190,17 @@ public final class You: @unchecked Sendable {
         }
     }
 
-    /// The first moment's dot sits higher than the second's.
+    /// The first moment's dot sits further right than the second's.
     public func seeMoment(
-        at timestamp: String, placedHigherThanMomentAt other: String,
+        at timestamp: String, placedFurtherRightThanMomentAt other: String,
         sourceLocation: SourceLocation = #_sourceLocation
     ) {
-        guard let height = candra?.dotHeight(at: timestamp), let otherHeight = candra?.dotHeight(at: other) else {
+        guard let across = candra?.dotAcross(at: timestamp), let otherAcross = candra?.dotAcross(at: other) else {
             Issue.record("You see no dot for \(timestamp) or \(other)", sourceLocation: sourceLocation)
             return
         }
-        if height <= otherHeight {
-            Issue.record("The dot at \(timestamp) doesn't sit higher than the one at \(other)", sourceLocation: sourceLocation)
+        if across <= otherAcross {
+            Issue.record("The dot at \(timestamp) doesn't sit further right than the one at \(other)", sourceLocation: sourceLocation)
         }
     }
 

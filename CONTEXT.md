@@ -15,7 +15,7 @@
 - **Moment**: one notable thing You said. It has a quote, a timestamp, its quadrant, why it
   landed there and, where it helps, a pointer. It also has care and challenge (0 to 1), which only
   place its dot on the 2×2 and are never shown; its quadrant must agree with them.
-- **2×2 / plot**: the Radical Candor quadrant chart. The overall quadrant is emphasised and each moment is a numbered dot placed by its care (across) and challenge (up). Picking a dot selects the same thing as picking its moment.
+- **2×2 / plot**: the Radical Candor quadrant chart. The overall quadrant is emphasised and each moment is a numbered dot placed by its challenge (across) and care (up). Picking a dot selects the same thing as picking its moment.
 - **Pointer**: a short hint on what to do instead at that moment. Left out when there is
   nothing useful to say, e.g. a moment that went well.
 - **Tip**: one concrete thing to try next time.
@@ -49,7 +49,7 @@
 - `agent.wasNotCalled()` / `agent.wasCalledTimes(_:)`: how often the AI ran.
 - `agent.wasGivenTheMeeting(saying:)`: the prompt had those turns.
 - `you.seePlot(overall:dots:)`: the 2×2 emphasises that quadrant and has one dot per moment, in order, as `.dot(at:quadrant:)`.
-- `you.seeMoment(at:placedHigherThanMomentAt:)`: the first moment's dot sits higher than the second's.
+- `you.seeMoment(at:placedFurtherRightThanMomentAt:)`: the first moment's dot sits further right than the second's.
 - `you.clicksDot(forMomentAt:)`: click that moment's dot.
 - `you.seeTranscriptLineShown(at:)` / `you.seeMomentMarked(at:)`: the transcript is scrolled to that line / the moment is marked in the list.
 - `you.analyseTheMeeting()`: press Analyse on the opened meeting.
