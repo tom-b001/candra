@@ -3,10 +3,12 @@ import Foundation
 
 public enum MeetingLibraryError: Error, Equatable, LocalizedError {
     case hexFolderMissing(URL)
+    case meetingNotFound(String)
 
     public var errorDescription: String? {
         switch self {
         case .hexFolderMissing(let url): "The Hex folder is missing. Candra looked in \(url.path)."
+        case .meetingNotFound(let name): "There's no meeting in the Hex folder called \(name)."
         }
     }
 }
@@ -34,6 +36,17 @@ public struct MeetingLibrary: Sendable {
                     .flatMap { Meeting(fileName: file.lastPathComponent, transcript: $0) }
             }
             .sorted { $0.date > $1.date }
+    }
+
+    /// Opens one meeting, with its turns, by its file name in the Hex folder.
+    public func meeting(fileName: String) throws -> Meeting {
+        try requireFolder()
+        let file = folder.appending(path: fileName)
+        guard file.deletingLastPathComponent().standardizedFileURL == folder.standardizedFileURL,
+            let text = try? String(contentsOf: file, encoding: .utf8),
+            let meeting = Meeting(fileName: fileName, transcript: text)
+        else { throw MeetingLibraryError.meetingNotFound(fileName) }
+        return meeting
     }
 
     private func requireFolder() throws {

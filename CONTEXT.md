@@ -31,3 +31,8 @@
 - `you.seeMeetings(_:)`: the listed meetings, in order, as `Thursday 15:00`.
 - `you.seeMeeting(on:at:lasting:titled:)`: one meeting's details as shown.
 - `you.areToldHexFolderIsMissing()`: the message says the Hex folder is missing and names the path.
+- `hex.hasMeeting(on:at:lasting:titled:saying:)`: now takes optional `saying`, the turns Hex saved, as `.you("Morning", at: "00:11")` / `.them(...)`; without it, a short default exchange.
+- `you.opensMeeting(on:at:)`: pick that meeting in the list.
+- `you.seeOpenMeeting(on:at:lasting:titled:)`: the opened meeting's header as shown.
+- `you.seeTranscript(_:)`: the opened meeting's turns, in order, as shown.
+- `you.seeNothingWasSaid()`: the opened meeting says nothing was said.

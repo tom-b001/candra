@@ -1,13 +1,40 @@
 import Foundation
 
+/// Who spoke: Hex's two labels.
+public enum Speaker: String, Equatable, Sendable {
+    case you = "You"
+    case them = "Them"
+}
+
+/// One block of speech.
+public struct Turn: Equatable, Sendable {
+    public let speaker: Speaker
+    /// Seconds from the start of the meeting.
+    public let offset: Int
+    public let text: String
+
+    public init(speaker: Speaker, offset: Int, text: String) {
+        self.speaker = speaker
+        self.offset = offset
+        self.text = text
+    }
+
+    /// The offset as "mm:ss", or "h:mm:ss" from an hour up.
+    public var timestampText: String { "" }
+}
+
 /// A parsed Hex transcript.
 public struct Meeting: Equatable, Sendable {
     public let fileName: String
     public let title: String
     public let date: Date
     public let duration: TimeInterval
+    public let turns: [Turn]
 
-    public init(fileName: String, title: String, date: Date, duration: TimeInterval) {
+    public init(
+        fileName: String, title: String, date: Date, duration: TimeInterval, turns: [Turn] = []
+    ) {
+        self.turns = turns
         self.fileName = fileName
         self.title = title
         self.date = date
@@ -53,6 +80,9 @@ public struct Meeting: Equatable, Sendable {
         formatter.dateFormat = "EEEE, MMMM d, yyyy, h:mm a"
         return formatter
     }()
+
+    /// What to show instead of turns when nobody said anything.
+    public var emptyTranscriptMessage: String? { nil }
 
     /// The duration as "mm:ss", or "h:mm:ss" from an hour up.
     public var durationText: String {

@@ -26,11 +26,12 @@ public final class Hex: @unchecked Sendable {
         at time: String,
         lasting duration: String = "30:00",
         titled title: String = "Meeting",
+        saying turns: [SaidTurn]? = nil,
         sourceLocation: SourceLocation = #_sourceLocation
     ) {
         do {
             try folder.saveTranscript(
-                date: try Week.date(on: day, at: time), duration: duration, title: title)
+                date: try Week.date(on: day, at: time), duration: duration, title: title, turns: turns)
         } catch {
             Issue.record("Couldn't save a Hex transcript: \(error)", sourceLocation: sourceLocation)
         }
@@ -125,6 +126,61 @@ public final class You: @unchecked Sendable {
         if !candra.listed.contains(expected) {
             Issue.record(
                 "You see \(candra.listed), expected \(expected)", sourceLocation: sourceLocation)
+        }
+    }
+
+    /// You pick a meeting in the list.
+    public func opensMeeting(
+        on day: String, at time: String, sourceLocation: SourceLocation = #_sourceLocation
+    ) {
+        guard let candra else {
+            Issue.record("You haven't opened Candra", sourceLocation: sourceLocation)
+            return
+        }
+        do {
+            try candra.openMeeting(day: day, time: time)
+        } catch {
+            Issue.record("You couldn't open the meeting: \(error)", sourceLocation: sourceLocation)
+        }
+    }
+
+    /// The opened meeting's header as shown.
+    public func seeOpenMeeting(
+        on day: String,
+        at time: String,
+        lasting duration: String,
+        titled title: String,
+        sourceLocation: SourceLocation = #_sourceLocation
+    ) {
+        let expected = ListedMeeting(day: day, time: time, duration: duration, title: title)
+        if candra?.opened != expected {
+            Issue.record(
+                "You see \(String(describing: candra?.opened)), expected \(expected)",
+                sourceLocation: sourceLocation)
+        }
+    }
+
+    /// The opened meeting's turns, in order, as shown.
+    public func seeTranscript(_ expected: [SaidTurn], sourceLocation: SourceLocation = #_sourceLocation) {
+        let shown = candra?.transcript ?? []
+        let expected = expected.map {
+            ShownTurn(speaker: $0.speaker, timestamp: $0.timestamp, text: $0.text)
+        }
+        if shown != expected {
+            Issue.record("You see \(shown), expected \(expected)", sourceLocation: sourceLocation)
+        }
+    }
+
+    /// The opened meeting says nothing was said.
+    public func seeNothingWasSaid(sourceLocation: SourceLocation = #_sourceLocation) {
+        let message = candra?.emptyTranscriptMessage
+        if message != "Nothing was said in this meeting" {
+            Issue.record(
+                "You were told \(message ?? "nothing"), expected nothing was said in this meeting",
+                sourceLocation: sourceLocation)
+        }
+        if let turns = candra?.transcript, !turns.isEmpty {
+            Issue.record("You see turns: \(turns)", sourceLocation: sourceLocation)
         }
     }
 
