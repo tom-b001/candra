@@ -173,6 +173,19 @@ public final class You: @unchecked Sendable {
         }
     }
 
+    /// The message says the answer couldn't be used, and, if given, names what was wrong.
+    public func areToldAnswerWasRejected(
+        mentioning reason: String? = nil, sourceLocation: SourceLocation = #_sourceLocation
+    ) {
+        let message = candra?.analysisMessage ?? ""
+        if !message.contains("couldn't be used") || !message.contains(reason ?? "couldn't") {
+            let wanted = reason.map { "the answer couldn't be used, mentioning \($0)" } ?? "the answer couldn't be used"
+            Issue.record(
+                "You were told \(message.isEmpty ? "nothing" : message), expected \(wanted)",
+                sourceLocation: sourceLocation)
+        }
+    }
+
     public func seeNoMeetings(sourceLocation: SourceLocation = #_sourceLocation) {
         guard let candra else {
             Issue.record("You haven't opened Candra", sourceLocation: sourceLocation)

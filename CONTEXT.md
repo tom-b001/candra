@@ -38,7 +38,7 @@
 - `you.seeTranscript(_:)`: the opened meeting's turns, in order, as shown.
 - `you.seeNothingWasSaid()`: the opened meeting says nothing was said.
 - `worldWithAgent()`: like `world()`, plus `agent`, the AI Candra asks for feedback (never a real model).
-- `agent.willAnswer(overall:reliability:meetingType:moments:tips:)`: the AI returns a valid answer (with a made-up score added, as models do); moments as `.moment(at:quote:quadrant:why:rewrite:)`.
+- `agent.willAnswer(overall:reliability:meetingType:moments:tips:)`: the AI returns a valid answer (with a made-up score added, as models do); moments as `.moment(at:quote:quadrant:why:rewrite:)`; `inACodeFence: true` wraps it in a markdown code fence.
 - `agent.willAnswerWith(_:)`: the AI returns this raw text.
 - `agent.willFail(saying:)`: the agent command exits with an error.
 - `agent.wasNotCalled()` / `agent.wasCalledTimes(_:)`: how often the AI ran.
@@ -51,3 +51,4 @@
 - `you.seeNoFeedback()`: no feedback is shown.
 - `you.areToldNothingOfYoursToAnalyse()`: the message says so.
 - `you.areToldAnalysisFailed(mentioning:)`: the message says it failed and names the agent's error.
+- `you.areToldAnswerWasRejected(mentioning:)`: the message says the answer couldn't be used (and, if given, what was wrong).

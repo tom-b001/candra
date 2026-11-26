@@ -37,20 +37,74 @@ public struct Analyst: Sendable {
             throw Task.isCancelled ? AnalysisError.cancelled : AnalysisError.agentFailed(failure.message)
         }
         if Task.isCancelled { throw AnalysisError.cancelled }
-        return try Self.feedback(from: answer)
+        return try Self.feedback(from: answer, for: meeting)
     }
 
-    /// Reads the AI's answer, stripping a markdown code fence if it has one.
-    static func feedback(from answer: String) throws -> Feedback {
+    /// Reads the AI's answer against the contract (`contract/feedback.md`), stripping a markdown code
+    /// fence if it has one. Any break rejects the whole answer, with the reason in plain words.
+    static func feedback(from answer: String, for meeting: Meeting) throws -> Feedback {
         var text = answer.trimmingCharacters(in: .whitespacesAndNewlines)
         if text.hasPrefix("```") {
             text = String(text.drop(while: { $0 != "\n" }).dropFirst())
             if let end = text.range(of: "```", options: .backwards) { text = String(text[..<end.lowerBound]) }
         }
+        let feedback: Feedback
         do {
-            return try JSONDecoder().decode(Feedback.self, from: Data(text.utf8))
+            feedback = try JSONDecoder().decode(Feedback.self, from: Data(text.utf8))
+        } catch let error as DecodingError {
+            throw AnalysisError.invalidAnswer(Self.describe(error))
         } catch {
-            throw AnalysisError.invalidAnswer(String(describing: error))
+            throw AnalysisError.invalidAnswer("it wasn't JSON")
         }
+        if let problem = Self.problem(with: feedback, in: meeting) { throw AnalysisError.invalidAnswer(problem) }
+        return feedback
+    }
+
+    private static func problem(with feedback: Feedback, in meeting: Meeting) -> String? {
+        func blank(_ text: String) -> Bool { text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+        if blank(feedback.overall.summary) { return "the overall summary is empty" }
+        if blank(feedback.reliability.note) { return "the reliability note is empty" }
+        if blank(feedback.meetingType) { return "the meeting type is empty" }
+        if blank(feedback.cantShow) { return "the line on what a transcript can't show is empty" }
+        if !(2...5).contains(feedback.moments.count) {
+            return "it has \(feedback.moments.count) moments, and it needs 2 to 5"
+        }
+        let yourTimes = Set(meeting.turns.filter { $0.speaker == .you }.map { $0.offset })
+        for (index, moment) in feedback.moments.enumerated() {
+            let number = "moment \(index + 1)"
+            if blank(moment.quote) { return "\(number) has no quote" }
+            if blank(moment.why) { return "\(number) has no reason (why)" }
+            if blank(moment.rewrite) { return "\(number) has no rewrite" }
+            if !yourTimes.contains(moment.timestamp) {
+                return "\(number) is at \(moment.timestampText), when you didn't speak"
+            }
+            if index > 0, moment.timestamp < feedback.moments[index - 1].timestamp {
+                return "the moments aren't in transcript order"
+            }
+        }
+        if !(2...3).contains(feedback.tips.count) { return "it has \(feedback.tips.count) tips, and it needs 2 or 3" }
+        if feedback.tips.contains(where: blank) { return "a tip is empty" }
+        return nil
+    }
+
+    private static func describe(_ error: DecodingError) -> String {
+        let context: DecodingError.Context
+        switch error {
+        case .keyNotFound(let key, let inner):
+            return "\(Self.path(inner.codingPath + [key])) is missing"
+        case .dataCorrupted(let inner) where inner.codingPath.isEmpty:
+            return "it wasn't JSON"
+        case .typeMismatch(_, let inner), .valueNotFound(_, let inner), .dataCorrupted(let inner):
+            context = inner
+        @unknown default:
+            return "it doesn't follow the format"
+        }
+        if context.codingPath.isEmpty { return "it isn't in the expected format" }
+        return "\(Self.path(context.codingPath)) is missing or isn't one of the allowed values"
+    }
+
+    private static func path(_ keys: [any CodingKey]) -> String {
+        keys.map { $0.intValue.map { "[\($0 + 1)]" } ?? $0.stringValue }
+            .joined(separator: ".").replacingOccurrences(of: ".[", with: "[")
     }
 }

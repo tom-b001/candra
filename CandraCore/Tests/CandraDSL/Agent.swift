@@ -39,10 +39,10 @@ public final class Agent: @unchecked Sendable {
 
     var command: [String] { fake.map { [$0.url.path] } ?? ["/usr/bin/false"] }
 
-    /// The AI will return a valid answer. As real models do, it also adds a made-up score.
+    /// The AI will return a valid answer, optionally wrapped in a markdown code fence. As real models do, it also adds a made-up score.
     public func willAnswer(
         overall: Quadrant, reliability: ReliabilityLevel, meetingType: String, moments: [SaidMoment], tips: [String],
-        sourceLocation: SourceLocation = #_sourceLocation
+        inACodeFence: Bool = false, sourceLocation: SourceLocation = #_sourceLocation
     ) {
         let answer: [String: Any] = [
             "overall": ["quadrant": overall.rawValue, "summary": "The transcript shows it."],
@@ -60,7 +60,8 @@ public final class Agent: @unchecked Sendable {
         ]
         do {
             let data = try JSONSerialization.data(withJSONObject: answer)
-            try fake?.answer(String(decoding: data, as: UTF8.self))
+            let json = String(decoding: data, as: UTF8.self)
+            try fake?.answer(inACodeFence ? "```json\n" + json + "\n```\n" : json)
         } catch {
             Issue.record("Couldn't script the AI: \(error)", sourceLocation: sourceLocation)
         }
