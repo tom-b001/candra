@@ -1,5 +1,7 @@
 # Glossary
 
+- **Hex**: the app that records meetings and saves their transcripts.
+- **Hex folder**: where Hex saves transcripts, `~/Documents/Hex Meetings/`.
 - **Transcript**: a markdown file Hex writes to `~/Documents/Hex Meetings/`. It's read-only for Candra.
 - **Meeting**: a parsed transcript, with a title, date, duration and turns.
 - **Turn**: one block of speech: a speaker (`You` or `Them`), a timestamp and the text.
@@ -16,3 +18,9 @@
 - **Reliability**: how far this meeting can be judged, given its type and how clear the speaker
   labels are. For example, a stand-up gives little signal, and an in-person meeting has no `Them` lines.
 - **Meeting type**: the AI's guess, e.g. 1:1, stand-up or large hybrid.
+
+## Spec words (`CandraCore/Tests/CandraDSL`)
+
+- `hex.hasNoMeetings()`: the Hex folder exists and is empty.
+- `you.openCandra()`: open the app.
+- `you.seeNoMeetings()`: the meeting list is empty.
