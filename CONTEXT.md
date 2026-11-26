@@ -76,4 +76,5 @@
 - `you.usesTheDefaultHexFolder()`: press "Use default".
 - `you.quitsAndReopensCandra()`: quit and open again; settings stay.
 - `you.areToldHexFolderIsMissing(at:)`: the message says the Hex folder is missing and names that folder's path.
+- `you.areToldHexFolderGoesMissing(at:)`: within a few seconds, the same message, for a folder deleted while Candra is open.
 - `you.seeNoMeetingOpen()`: no meeting is open.

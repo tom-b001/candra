@@ -80,6 +80,7 @@ final class ChooseTheHexFolderSpecs {
     @Test("S8 a chosen folder deleted while Candra is open is reported, and the old list goes")
     func s8() async throws {
         let archive = otherHex()
+        hex.hasMeeting(on: "Thursday", at: "09:30")
         archive.hasMeeting(on: "Tuesday", at: "14:00")
         try await you.openCandra()
         await you.choosesTheHexFolder(of: archive)

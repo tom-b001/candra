@@ -59,7 +59,7 @@ public final class MeetingShelf: @unchecked Sendable {
             let kept = lock.withLock { () -> Bool in
                 guard self.generation == generation else { return false }
                 watcher = watching
-                currentMeetings = meetings
+                if currentProblem == nil { currentMeetings = meetings }
                 return true
             }
             if !kept { watching.stop() }
