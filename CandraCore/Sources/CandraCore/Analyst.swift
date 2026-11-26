@@ -18,7 +18,7 @@ public enum AnalysisError: Error, Equatable, LocalizedError {
 
 /// Runs the AI over a meeting and returns candor feedback.
 public struct Analyst: Sendable {
-    /// The command to run. The prompt is added as its last argument.
+    /// The command to run. The prompt is added as its last argument, or sent on stdin when the command is `claude`.
     public let command: [String]
 
     public init(command: [String]) {

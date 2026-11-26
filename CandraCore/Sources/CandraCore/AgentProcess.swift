@@ -11,6 +11,7 @@ struct AgentProcess: Sendable {
     }
 
     func run(prompt: String) async throws -> String {
+        signal(SIGPIPE, SIG_IGN)
         let process = Process()
         process.executableURL = URL(filePath: "/usr/bin/env")
         let sendsOnStdin = URL(filePath: command.first ?? "").lastPathComponent == "claude"
@@ -21,6 +22,7 @@ struct AgentProcess: Sendable {
         process.standardOutput = stdout
         process.standardError = stderr
 
+        let cancellation = Cancellation(process)
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
                 DispatchQueue.global().async {
@@ -30,22 +32,30 @@ struct AgentProcess: Sendable {
                         continuation.resume(throwing: Failure(message: error.localizedDescription))
                         return
                     }
+                    cancellation.started()
                     let errors = DrainedPipe(stderr)
-                    if sendsOnStdin { stdin.fileHandleForWriting.write(Data(prompt.utf8)) }
-                    try? stdin.fileHandleForWriting.close()
+                    if sendsOnStdin {
+                        DispatchQueue.global().async {
+                            try? stdin.fileHandleForWriting.write(contentsOf: Data(prompt.utf8))
+                            try? stdin.fileHandleForWriting.close()
+                        }
+                    } else {
+                        try? stdin.fileHandleForWriting.close()
+                    }
                     let output = stdout.fileHandleForReading.readDataToEndOfFile()
                     process.waitUntilExit()
+                    let errorText = errors.finish()
                     if process.terminationStatus == 0 {
                         continuation.resume(returning: String(decoding: output, as: UTF8.self))
                     } else {
-                        let error = Self.lastLine(of: errors.text) ?? Self.lastLine(of: String(decoding: output, as: UTF8.self))
+                        let error = Self.lastLine(of: errorText) ?? Self.lastLine(of: String(decoding: output, as: UTF8.self))
                         continuation.resume(
                             throwing: Failure(message: error ?? "the agent exited with status \(process.terminationStatus)"))
                     }
                 }
             }
         } onCancel: {
-            if process.isRunning { process.terminate() }
+            cancellation.cancel()
         }
     }
 
@@ -60,28 +70,53 @@ struct AgentProcess: Sendable {
         var environment = ProcessInfo.processInfo.environment
         let home = FileManager.default.homeDirectoryForCurrentUser.path
         let extra = ["\(home)/.local/bin", "\(home)/.opencode/bin", "/opt/homebrew/bin", "/usr/local/bin"]
-        environment["PATH"] = (extra + [environment["PATH"] ?? "/usr/bin:/bin"]).joined(separator: ":")
+        environment["PATH"] = ([environment["PATH"] ?? "/usr/bin:/bin"] + extra).joined(separator: ":")
         return environment
     }
 }
 
 /// Reads a pipe on its own thread so a chatty process never blocks on a full buffer.
 private final class DrainedPipe: @unchecked Sendable {
-    private let lock = NSLock()
+    private let done = DispatchSemaphore(value: 0)
     private var data = Data()
 
     init(_ pipe: Pipe) {
-        pipe.fileHandleForReading.readabilityHandler = { [self] handle in
-            let chunk = handle.availableData
-            if chunk.isEmpty {
-                handle.readabilityHandler = nil
-            } else {
-                lock.withLock { data.append(chunk) }
-            }
+        DispatchQueue.global().async { [self] in
+            data = pipe.fileHandleForReading.readDataToEndOfFile()
+            done.signal()
         }
     }
 
-    var text: String { lock.withLock { String(decoding: data, as: UTF8.self) } }
+    /// Waits for the pipe to close, then returns everything it held.
+    func finish() -> String {
+        done.wait()
+        return String(decoding: data, as: UTF8.self)
+    }
+}
+
+/// Stops the process when the task is cancelled, even if that happens before it has started.
+private final class Cancellation: @unchecked Sendable {
+    private let lock = NSLock()
+    private let process: Process
+    private var isStarted = false
+    private var isCancelled = false
+
+    init(_ process: Process) {
+        self.process = process
+    }
+
+    func started() {
+        lock.withLock { isStarted = true }
+        if lock.withLock({ isCancelled }) { process.terminate() }
+    }
+
+    func cancel() {
+        let running = lock.withLock { () -> Bool in
+            isCancelled = true
+            return isStarted
+        }
+        if running { process.terminate() }
+    }
 }
 
 /// The machine's agent command: `agentcmd opus` prints it as a JSON array.

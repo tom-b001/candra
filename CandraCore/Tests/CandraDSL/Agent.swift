@@ -37,7 +37,7 @@ public final class Agent: @unchecked Sendable {
         }
     }
 
-    var command: [String] { fake.map { [$0.url.path] } ?? [] }
+    var command: [String] { fake.map { [$0.url.path] } ?? ["/usr/bin/false"] }
 
     /// The AI will return a valid answer. As real models do, it also adds a made-up score.
     public func willAnswer(

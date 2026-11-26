@@ -58,3 +58,19 @@ struct AnalystTests {
         #expect(Date().timeIntervalSince(started) < 5)
     }
 }
+
+struct AgentCommandTests {
+    @Test func readsTheCommandThatAgentcmdPrints() throws {
+        let script = FileManager.default.temporaryDirectory.appending(path: "agentcmd-\(UUID().uuidString).sh")
+        try "#!/bin/sh\necho \"[\\\"run\\\",\\\"--model\\\",\\\"$1\\\"]\"\n".write(to: script, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: script.path)
+        defer { try? FileManager.default.removeItem(at: script) }
+        #expect(try AgentCommand.resolve(model: "opus", agentcmd: script) == ["run", "--model", "opus"])
+    }
+
+    @Test func reportsAMissingAgentcmd() {
+        #expect(throws: AnalysisError.self) {
+            try AgentCommand.resolve(agentcmd: URL(filePath: "/nonexistent/agentcmd"))
+        }
+    }
+}
