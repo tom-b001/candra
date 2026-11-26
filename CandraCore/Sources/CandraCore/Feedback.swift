@@ -9,7 +9,7 @@ public enum Quadrant: String, Codable, CaseIterable, Sendable {
 }
 
 extension Quadrant {
-    /// Whether care (across) and challenge (up) put a moment in this quadrant. Exactly 0.5 is on neither side.
+    /// Whether care (up) and challenge (across) put a moment in this quadrant. Exactly 0.5 is on neither side.
     func agrees(care: Double, challenge: Double) -> Bool {
         switch self {
         case .radicalCandor: care > 0.5 && challenge > 0.5

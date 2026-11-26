@@ -3,7 +3,7 @@ import Foundation
 /// The Radical Candor 2×2 for one piece of feedback: the overall quadrant and one numbered dot per moment.
 /// The app draws it; where things sit is decided here.
 public struct QuadrantPlot: Equatable, Sendable {
-    /// One moment's dot. `x` is care and `y` is challenge, both 0 to 1 (0.5 is the centre; y grows upwards).
+    /// One moment's dot. `x` is challenge and `y` is care, both 0 to 1 (0.5 is the centre; y grows upwards).
     public struct Dot: Equatable, Sendable {
         /// 1, 2, 3… in transcript order, matching the moment list.
         public let number: Int
@@ -34,7 +34,7 @@ public struct QuadrantPlot: Equatable, Sendable {
         dots = Self.nudged(
             feedback.moments.enumerated().map { index, moment in
                 Dot(
-                    number: index + 1, x: moment.care, y: moment.challenge, quadrant: moment.quadrant,
+                    number: index + 1, x: moment.challenge, y: moment.care, quadrant: moment.quadrant,
                     timestamp: moment.timestamp, timestampText: moment.timestampText, quote: moment.quote)
             })
     }
@@ -79,8 +79,8 @@ public struct QuadrantPlot: Equatable, Sendable {
             case .manipulativeInsincerity: (false, false)
             }
         var dot = dot
-        dot.x = moreCare ? min(max(dot.x, 0.5 + r), 1 - r) : min(max(dot.x, r), 0.5 - r)
-        dot.y = moreChallenge ? min(max(dot.y, 0.5 + r), 1 - r) : min(max(dot.y, r), 0.5 - r)
+        dot.x = moreChallenge ? min(max(dot.x, 0.5 + r), 1 - r) : min(max(dot.x, r), 0.5 - r)
+        dot.y = moreCare ? min(max(dot.y, 0.5 + r), 1 - r) : min(max(dot.y, r), 0.5 - r)
         return dot
     }
 }

@@ -9,7 +9,7 @@ Your moments are plotted as dots on the Radical Candor 2×2, with the overall po
 
 ## Rules
 
-- The 2×2 sits at the top of the feedback pane, inside the overall card: the badge on top, then the headline, summary and reliability on the left with the square plot beside them on the right, as in `mockup.html`. Only the two axis titles (no "less/more"). Care Personally runs left to right, Challenge Directly bottom to top; each quadrant is tinted in its colour and named.
+- The 2×2 sits at the top of the feedback pane, inside the overall card: the badge on top, then the headline, summary and reliability on the left with the square plot beside them on the right, as in `mockup.html`. Only the two axis titles (no "less/more"). Challenge Directly runs left to right, Care Personally bottom to top (the standard layout: Ruinous Empathy top left, Radical Candor top right, Manipulative Insincerity bottom left, Obnoxious Aggression bottom right); each quadrant is tinted in its colour and named.
 - Each moment is a dot at the position the AI gave it, in its quadrant's colour, numbered 1, 2, 3… in transcript order; each moment in the list carries its number in the same colour. Dots that would overlap are nudged apart, staying wholly inside their quadrant.
 - The overall quadrant is the one shown at full strength, with its name bold; the other three are faded. No separate marker.
 - Hovering a dot shows its time and quote. Clicking it does what clicking its moment does: the transcript scrolls to the line and highlights it, and the moment's card is marked.
@@ -26,7 +26,7 @@ Edit `contract/feedback.md` (approved). New fields (moments only; the overall is
 |---|---|
 | `moments[].care`, `moments[].challenge` | 0 to 1; required |
 
-- Care Personally is the horizontal axis (more care is further right); Challenge Directly the vertical (more challenge is higher).
+- Challenge Directly is the horizontal axis (more challenge is further right); Care Personally the vertical (more care is higher).
 - A moment's quadrant must agree with its numbers: radical candor is high care and high challenge (both above 0.5), ruinous empathy high care and low challenge, obnoxious aggression low care and high challenge, manipulative insincerity both below. Exactly 0.5 counts as neither side and is rejected.
 - Out of range, missing or disagreeing values reject the whole answer, as other contract breaks do. The prompt asks for them.
 

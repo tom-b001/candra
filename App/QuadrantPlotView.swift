@@ -16,7 +16,7 @@ struct QuadrantPlotView: View {
     var body: some View {
         Grid(horizontalSpacing: 8, verticalSpacing: 8) {
             GridRow {
-                AxisTitle(text: "Challenge Directly")
+                AxisTitle(text: "Care Personally")
                     .fixedSize()
                     .rotationEffect(.degrees(-90))
                     .frame(width: 14, height: side)
@@ -24,7 +24,7 @@ struct QuadrantPlotView: View {
             }
             GridRow {
                 Color.clear.frame(width: 14, height: 14)
-                AxisTitle(text: "Care Personally").frame(width: side, height: 14)
+                AxisTitle(text: "Challenge Directly").frame(width: side, height: 14)
             }
         }
         .fixedSize()
@@ -56,12 +56,12 @@ struct QuadrantPlotView: View {
     private var quadrants: some View {
         Grid(horizontalSpacing: 0, verticalSpacing: 0) {
             GridRow {
-                tile(.obnoxiousAggression, corner: .topLeading)
+                tile(.ruinousEmpathy, corner: .topLeading)
                 tile(.radicalCandor, corner: .topTrailing)
             }
             GridRow {
                 tile(.manipulativeInsincerity, corner: .bottomLeading)
-                tile(.ruinousEmpathy, corner: .bottomTrailing)
+                tile(.obnoxiousAggression, corner: .bottomTrailing)
             }
         }
         .background(Color.primary.opacity(0.035))
