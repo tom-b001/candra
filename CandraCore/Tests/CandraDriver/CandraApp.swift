@@ -109,7 +109,8 @@ public final class CandraApp: @unchecked Sendable {
         return moment.map { $0.pointer }
     }
 
-    /// Whether any number, other than a moment's timestamp, is part of the feedback as shown.
+    /// Whether any number, other than a moment's timestamp, is part of the feedback as shown. A moment's care and
+    /// challenge only place its dot, so they are not shown.
     public var feedbackShowsANumber: Bool {
         guard let feedback, let data = try? JSONEncoder().encode(feedback),
             let json = try? JSONSerialization.jsonObject(with: data)
@@ -124,7 +125,7 @@ public final class CandraApp: @unchecked Sendable {
         if let array = json as? [Any] {
             return array.contains { containsNumber($0, key: key) }
         }
-        return json is NSNumber && key != "timestamp"
+        return json is NSNumber && key != "timestamp" && key != "care" && key != "challenge"
     }
 
     /// The opened meeting's header as shown.

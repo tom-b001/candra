@@ -10,11 +10,24 @@ public struct SaidMoment: Sendable {
     let quadrant: Quadrant
     let why: String
     let pointer: String?
+    let care: Double
+    let challenge: Double
 
-    public static func moment(at timestamp: String, quote: String, quadrant: Quadrant, why: String, pointer: String? = nil)
-        -> SaidMoment
-    {
-        SaidMoment(timestamp: timestamp, quote: quote, quadrant: quadrant, why: why, pointer: pointer)
+    /// `care` and `challenge` (0 to 1) default to the middle of the quadrant.
+    public static func moment(
+        at timestamp: String, quote: String, quadrant: Quadrant, why: String, pointer: String? = nil,
+        care: Double? = nil, challenge: Double? = nil
+    ) -> SaidMoment {
+        let middle: (care: Double, challenge: Double) =
+            switch quadrant {
+            case .radicalCandor: (0.75, 0.75)
+            case .ruinousEmpathy: (0.75, 0.25)
+            case .obnoxiousAggression: (0.25, 0.75)
+            case .manipulativeInsincerity: (0.25, 0.25)
+            }
+        return SaidMoment(
+            timestamp: timestamp, quote: quote, quadrant: quadrant, why: why, pointer: pointer,
+            care: care ?? middle.care, challenge: challenge ?? middle.challenge)
     }
 }
 
@@ -27,6 +40,7 @@ extension ShownMoment {
 /// The AI that Candra asks for feedback. It never calls a real model.
 public final class Agent: @unchecked Sendable {
     private let fake: FakeAgentCommand?
+    private var lastAnswer: [String: Any]?
 
     public init() {
         do {
@@ -51,7 +65,7 @@ public final class Agent: @unchecked Sendable {
             "moments": moments.map {
                 var moment: [String: Any] = [
                     "timestamp": Self.seconds($0.timestamp), "quote": $0.quote, "quadrant": $0.quadrant.rawValue,
-                    "why": $0.why,
+                    "why": $0.why, "care": $0.care, "challenge": $0.challenge,
                 ]
                 moment["pointer"] = $0.pointer
                 return moment
@@ -60,6 +74,44 @@ public final class Agent: @unchecked Sendable {
             "cantShow": "Tone and body language aren't in a transcript.",
             "score": 87,
         ]
+        lastAnswer = answer
+        script(answer, inACodeFence: inACodeFence, sourceLocation: sourceLocation)
+    }
+
+    /// The AI returns the answer it was last told to, except that the moment at this time has no care or challenge.
+    public func willAnswerWithoutAxes(onMomentAt timestamp: String, sourceLocation: SourceLocation = #_sourceLocation) {
+        changeMoment(at: timestamp, sourceLocation: sourceLocation) {
+            $0.removeValue(forKey: "care")
+            $0.removeValue(forKey: "challenge")
+        }
+    }
+
+    /// The AI returns the answer it was last told to, except that the moment at this time has these care and challenge values (out of range, or on the wrong side of its quadrant).
+    public func willAnswerWithAxes(
+        care: Double, challenge: Double, onMomentAt timestamp: String, sourceLocation: SourceLocation = #_sourceLocation
+    ) {
+        changeMoment(at: timestamp, sourceLocation: sourceLocation) {
+            $0["care"] = care
+            $0["challenge"] = challenge
+        }
+    }
+
+    private func changeMoment(
+        at timestamp: String, sourceLocation: SourceLocation, _ change: (inout [String: Any]) -> Void
+    ) {
+        guard var answer = lastAnswer, var moments = answer["moments"] as? [[String: Any]],
+            let index = moments.firstIndex(where: { $0["timestamp"] as? Int == Self.seconds(timestamp) })
+        else {
+            Issue.record("There is no scripted moment at \(timestamp) to change", sourceLocation: sourceLocation)
+            return
+        }
+        change(&moments[index])
+        answer["moments"] = moments
+        lastAnswer = answer
+        script(answer, inACodeFence: false, sourceLocation: sourceLocation)
+    }
+
+    private func script(_ answer: [String: Any], inACodeFence: Bool, sourceLocation: SourceLocation) {
         do {
             let data = try JSONSerialization.data(withJSONObject: answer)
             let json = String(decoding: data, as: UTF8.self)
