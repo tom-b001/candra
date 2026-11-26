@@ -114,6 +114,22 @@ public final class Agent: @unchecked Sendable {
         }
     }
 
+    /// The prompt lists exactly these times (as seconds, the unit moments use) as the only ones a moment may use.
+    public func wasToldMomentsMayOnlyBeAt(_ timestamps: [String], sourceLocation: SourceLocation = #_sourceLocation) {
+        guard let prompt = fake?.lastPrompt else {
+            Issue.record("The AI was not called", sourceLocation: sourceLocation)
+            return
+        }
+        let allowed = timestamps.map { String(Self.seconds($0)) }.joined(separator: ", ")
+        let lines = prompt.split(separator: "\n").map(String.init)
+        let told = lines.first { $0.hasPrefix("Allowed moment timestamps") }
+        if told?.hasSuffix(": " + allowed) != true {
+            Issue.record(
+                "The AI wasn't told moments may only be at \(allowed) seconds; its list was: \(told ?? "missing")",
+                sourceLocation: sourceLocation)
+        }
+    }
+
     private static func seconds(_ timestamp: String) -> Int {
         timestamp.split(separator: ":").compactMap { Int($0) }.reduce(0) { $0 * 60 + $1 }
     }

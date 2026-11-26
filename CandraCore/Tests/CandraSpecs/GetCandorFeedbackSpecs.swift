@@ -254,4 +254,25 @@ final class GetCandorFeedbackSpecs {
         ])
         you.seeTips(3)
     }
+
+    @Test("S19 the AI is told exactly the times You spoke as the only ones a moment may use")
+    func s19() async throws {
+        hex.hasMeeting(on: "Thursday", at: "09:30", saying: [
+            .you("Can we agree a date?", at: "02:10"), .them("Friday.", at: "02:15"),
+            .you("I'll write it up", at: "04:30"),
+        ])
+        agent.willAnswer(
+            overall: .radicalCandor, reliability: .high, meetingType: "1:1",
+            moments: [
+                .moment(at: "02:10", quote: "Can we agree a date?", quadrant: .radicalCandor,
+                        why: "Specific and caring", rewrite: "Keep it."),
+                .moment(at: "04:30", quote: "I'll write it up", quadrant: .radicalCandor,
+                        why: "Takes ownership", rewrite: "Keep it."),
+            ],
+            tips: ["Ask what stops them", "Agree the follow-up date"])
+        try await you.openCandra()
+        you.opensMeeting(on: "Thursday", at: "09:30")
+        await you.analyseTheMeeting()
+        agent.wasToldMomentsMayOnlyBeAt(["02:10", "04:30"])
+    }
 }
