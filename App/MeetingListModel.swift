@@ -21,7 +21,11 @@ final class MeetingListModel {
         }
     }
 
+    @ObservationIgnored private var started = false
+
     func start() {
+        guard !started else { return }
+        started = true
         shelf.start()
         refresh()
     }

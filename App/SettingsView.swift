@@ -9,7 +9,7 @@ struct SettingsView: View {
             LabeledContent("Hex folder") {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
-                        Text(model.library.folder.path(percentEncoded: false))
+                        Text((model.library.folder.path(percentEncoded: false) as NSString).abbreviatingWithTildeInPath)
                             .lineLimit(1)
                             .truncationMode(.middle)
                             .padding(.horizontal, 8)
