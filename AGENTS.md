@@ -27,7 +27,7 @@ Architecture: `docs/architecture/overview.md`. Glossary: `CONTEXT.md`. Features:
 - The app is signed with the Apple Development identity (team `5J33PZ2N5K`, automatic signing,
   no sandbox, no provisioning profile). Keep that signature stable: macOS ties the
   Documents-folder permission to it. Building the app needs that certificate in the keychain.
-- Candra never writes to the Hex folder (`~/Documents/Hex Meetings`).
+- Candra never writes to the Hex folder (`~/Documents/Hex Meetings` or the one chosen).
 - Tests never call a real model: use `FakeAgentCommand` in place of `agentcmd`.
 
 ## Acceptance

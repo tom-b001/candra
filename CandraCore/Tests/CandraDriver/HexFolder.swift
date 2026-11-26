@@ -72,6 +72,11 @@ public final class HexFolder: @unchecked Sendable {
         try FileManager.default.removeItem(at: url.appending(path: name))
     }
 
+    /// Deletes the folder.
+    public func remove() throws {
+        try FileManager.default.removeItem(at: url)
+    }
+
     /// Saves a file with the given name and text.
     public func saveFile(named name: String, text: String) throws {
         try create()

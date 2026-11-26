@@ -1,8 +1,8 @@
 # Glossary
 
 - **Hex**: the app that records meetings and saves their transcripts.
-- **Hex folder**: where Hex saves transcripts, `~/Documents/Hex Meetings/`.
-- **Transcript**: a markdown file Hex writes to `~/Documents/Hex Meetings/`. It's read-only for Candra.
+- **Hex folder**: where Hex saves transcripts, `~/Documents/Hex Meetings/` unless another is chosen in Settings (kept under `HexFolder`).
+- **Transcript**: a markdown file Hex writes to the Hex folder. It's read-only for Candra.
 - **Meeting**: a parsed transcript, with a title, date, duration and turns.
 - **Turn**: one block of speech: a speaker (`You` or `Them`), a timestamp and the text.
 - **You / Them**: Hex's speaker labels. You is your microphone. Them is everyone else, merged.
@@ -70,3 +70,10 @@
 - `you.areToldNothingOfYoursToAnalyse()`: the message says so.
 - `you.areToldAnalysisFailed(mentioning:)`: the message says it failed and names the agent's error.
 - `you.areToldAnswerWasRejected(mentioning:)`: the message says the answer couldn't be used (and, if given, what was wrong).
+- `otherHex()`: another Hex folder, with the same `hasMeeting`, `hasNoMeetings`, `savesMeeting` words as `hex`.
+- `hex.removesTheFolder()`: the folder is deleted.
+- `you.choosesTheHexFolder(of:)`: pick that folder in Settings.
+- `you.usesTheDefaultHexFolder()`: press "Use default".
+- `you.quitsAndReopensCandra()`: quit and open again; settings stay.
+- `you.areToldHexFolderIsMissing(at:)`: the message says the Hex folder is missing and names that folder's path.
+- `you.seeNoMeetingOpen()`: no meeting is open.
