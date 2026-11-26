@@ -3,7 +3,7 @@ import Foundation
 /// Where one meeting's analysis stands.
 public enum AnalysisState: Equatable, Sendable {
     case idle
-    case running
+    case running(since: Date)
     case result(Feedback)
     case error(String)
 }
@@ -21,12 +21,21 @@ public final class AnalysisSession: @unchecked Sendable {
         lock.withLock { states[meeting.fileName] ?? .idle }
     }
 
-    /// Runs the analyst over the meeting. The old feedback is dropped when it starts, and the
-    /// state ends as the new result or the error's plain words.
+    /// Runs the analyst over the meeting, unless it is already running. The old feedback is hidden
+    /// while it runs, and the state ends as the new result or the error's plain words. A cancelled
+    /// run puts the previous state back.
     public func analyse(_ meeting: Meeting, using analyst: Analyst) async {
-        set(.running, for: meeting)
+        let previous: AnalysisState? = lock.withLock {
+            if case .running = states[meeting.fileName] { return nil }
+            let before = states[meeting.fileName] ?? .idle
+            states[meeting.fileName] = .running(since: Date())
+            return before
+        }
+        guard let previous else { return }
         do {
             set(.result(try await analyst.analyse(meeting)), for: meeting)
+        } catch AnalysisError.cancelled {
+            set(previous, for: meeting)
         } catch {
             set(.error(error.localizedDescription), for: meeting)
         }

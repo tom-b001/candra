@@ -245,13 +245,13 @@ final class GetCandorFeedbackSpecs {
                 .moment(at: "04:30", quote: "I'll write it up", quadrant: .radicalCandor,
                         why: "Takes ownership", rewrite: "Keep it."),
             ],
-            tips: ["Name the date", "Say what you need"])
+            tips: ["Name the date", "Say what you need", "Pause for the answer"])
         await you.analyseTheMeeting()
         you.seeOverall(.ruinousEmpathy, reliability: .medium, meetingType: "status")
         you.seeMoments([
             .moment(at: "02:10", quote: "Can we agree a date?", quadrant: .ruinousEmpathy),
             .moment(at: "04:30", quote: "I'll write it up", quadrant: .radicalCandor),
         ])
-        you.seeTips(2)
+        you.seeTips(3)
     }
 }

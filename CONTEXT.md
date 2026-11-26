@@ -7,7 +7,8 @@
 - **Turn**: one block of speech: a speaker (`You` or `Them`), a timestamp and the text.
 - **You / Them**: Hex's speaker labels. You is your microphone. Them is everyone else, merged.
 - **Analysis**: running one kind of AI review on a meeting. In the MVP the only kind is candor.
-- **Feedback**: the saved result of a candor analysis: an overall quadrant, moments, tips and reliability.
+- **Feedback**: the result of a candor analysis: an overall quadrant, moments, tips and reliability.
+- **Analysis session**: each meeting's analysis state (idle, running, result or error) while Candra is open. It is gone on quit.
 - **Quadrant**: one of Radical Candor, Ruinous Empathy, Obnoxious Aggression or Manipulative
   Insincerity. It comes from two axes, Care Personally and Challenge Directly.
 - **Overall**: the meeting's quadrant as a whole.
