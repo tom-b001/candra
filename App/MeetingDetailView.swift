@@ -64,7 +64,7 @@ struct OpenedMeetingView: View {
                     selectedMoment: jump?.timestamp,
                     analyse: { feedback.analyse(meeting) },
                     cancel: { feedback.cancel(meeting) },
-                    showMoment: { jump = Jump(timestamp: $0) }
+                    showTime: { jump = Jump(timestamp: $0) }
                 )
                 .frame(width: 540)
             }
@@ -74,7 +74,7 @@ struct OpenedMeetingView: View {
     }
 }
 
-/// A click on a moment. Each click is new, so clicking the same moment again scrolls back to it.
+/// A click on a moment or a timestamp. Each click is new, so clicking the same moment again scrolls back to it.
 struct Jump: Equatable {
     let timestamp: Int
     let id = UUID()
@@ -84,22 +84,17 @@ struct TranscriptView: View {
     let meeting: Meeting
     /// Offsets of the turns the feedback's moments quote, lightly highlighted.
     let cited: Set<Int>
-    /// The clicked moment: its line is scrolled to and highlighted strongly.
+    /// The clicked moment or timestamp: its line is scrolled to and highlighted strongly.
     var jump: Jump? = nil
 
     var body: some View {
         ScrollViewReader { proxy in
             list
                 .onChange(of: jump) {
-                    guard let jump, let index = line(at: jump.timestamp) else { return }
+                    guard let jump, let index = meeting.turnIndex(at: jump.timestamp) else { return }
                     withAnimation { proxy.scrollTo(index, anchor: .center) }
                 }
         }
-    }
-
-    /// Your turn at that timestamp.
-    private func line(at timestamp: Int) -> Int? {
-        meeting.turns.firstIndex { $0.speaker == .you && $0.offset == timestamp }
     }
 
     private var list: some View {
@@ -113,7 +108,7 @@ struct TranscriptView: View {
             ForEach(meeting.turns.indices, id: \.self) { index in
                 let turn = meeting.turns[index]
                 let isCited = turn.speaker == .you && cited.contains(turn.offset)
-                let isSelected = isCited && jump.flatMap { line(at: $0.timestamp) } == index
+                let isSelected = jump.flatMap { meeting.turnIndex(at: $0.timestamp) } == index
                 TurnRow(turn: turn, highlight: isSelected ? .selected : isCited ? .cited : .none)
                     .listRowSeparator(.hidden)
             }

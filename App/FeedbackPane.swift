@@ -10,8 +10,8 @@ struct FeedbackPane: View {
     var selectedMoment: Int? = nil
     let analyse: () -> Void
     let cancel: () -> Void
-    /// Scrolls the transcript to a moment's line, by its timestamp.
-    var showMoment: (Int) -> Void = { _ in }
+    /// Scrolls the transcript to the line at a timestamp (a moment's, or one written in the text).
+    var showTime: (Int) -> Void = { _ in }
 
     var body: some View {
         ScrollView {
@@ -25,7 +25,7 @@ struct FeedbackPane: View {
                 case .running(let since):
                     RunningCard(since: since, cancel: cancel)
                 case .result(let feedback):
-                    FeedbackView(feedback: feedback, selectedMoment: selectedMoment, showMoment: showMoment)
+                    FeedbackView(feedback: feedback, selectedMoment: selectedMoment, showTime: showTime)
                 case .error(let message):
                     Card {
                         VStack(alignment: .leading, spacing: 10) {
@@ -40,9 +40,13 @@ struct FeedbackPane: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 20)
             .padding(.vertical, 16)
-            .textSelection(.enabled)
         }
         .background(.background.secondary)
+        .environment(\.openURL, OpenURLAction { url in
+            guard let seconds = LinkedText.seconds(in: url) else { return .systemAction }
+            showTime(seconds)
+            return .handled
+        })
     }
 }
 
@@ -71,7 +75,7 @@ private struct RunningCard: View {
 struct FeedbackView: View {
     let feedback: Feedback
     var selectedMoment: Int? = nil
-    var showMoment: (Int) -> Void = { _ in }
+    var showTime: (Int) -> Void = { _ in }
 
     var body: some View {
         Card {
@@ -80,7 +84,7 @@ struct FeedbackView: View {
                 Text(feedback.overall.quadrant.meaning)
                     .font(.title3.bold())
                     .padding(.top, 2)
-                Text(feedback.overall.summary)
+                LinkedText(feedback.overall.summary)
                 ReliabilityView(feedback: feedback)
                     .padding(.top, 6)
             }
@@ -89,7 +93,7 @@ struct FeedbackView: View {
         Text("Moments").font(.headline).padding(.top, 4)
         ForEach(feedback.moments.indices, id: \.self) { index in
             let moment = feedback.moments[index]
-            MomentView(moment: moment, isSelected: moment.timestamp == selectedMoment) { showMoment(moment.timestamp) }
+            MomentView(moment: moment, isSelected: moment.timestamp == selectedMoment) { showTime(moment.timestamp) }
         }
 
         Text("Tips").font(.headline).padding(.top, 4)
@@ -97,12 +101,12 @@ struct FeedbackView: View {
             ForEach(feedback.tips.indices, id: \.self) { index in
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text("•")
-                    Text(feedback.tips[index])
+                    LinkedText(feedback.tips[index])
                 }
             }
         }
 
-        Text(feedback.cantShow)
+        LinkedText(feedback.cantShow)
             .foregroundStyle(.secondary)
             .padding(.top, 8)
     }
@@ -116,8 +120,8 @@ private struct ReliabilityView: View {
     var body: some View {
         DisclosureGroup(isExpanded: $isExpanded) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(feedback.reliability.note)
-                Text(verbatim: "Meeting type: \(feedback.meetingType)")
+                LinkedText(feedback.reliability.note)
+                LinkedText("Meeting type: \(feedback.meetingType)")
             }
             .padding(.top, 4)
         } label: {
@@ -137,7 +141,6 @@ private struct MomentView: View {
     var body: some View {
         Button(action: show) { content }
             .buttonStyle(.plain)
-            .textSelection(.disabled)
             .help("Show in the transcript")
             .onHover { hovering in
                 isHovered = hovering
@@ -159,8 +162,8 @@ private struct MomentView: View {
                     .foregroundStyle(.tint)
                     QuadrantBadge(quadrant: moment.quadrant)
                 }
-                Text(verbatim: "“\(moment.quote)”").italic()
-                Text(moment.why)
+                LinkedText("“\(moment.quote)”").italic()
+                LinkedText(moment.why)
                 (Text("Rewrite: ").bold() + Text(verbatim: "“\(moment.rewrite)”"))
                     .padding(.horizontal, 10)
                     .padding(.vertical, 6)
@@ -177,6 +180,34 @@ private struct MomentView: View {
         )
         .contentShape(Rectangle())
         .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// Text whose timestamps ("02:10", "1:02:05") are links to that line in the transcript.
+struct LinkedText: View {
+    private static let scheme = "candra-time"
+    let text: String
+
+    init(_ text: String) {
+        self.text = text
+    }
+
+    var body: some View {
+        var linked = AttributedString(text)
+        for mention in Meeting.timestampMentions(in: text) {
+            let start = text.distance(from: text.startIndex, to: mention.range.lowerBound)
+            let length = text.distance(from: mention.range.lowerBound, to: mention.range.upperBound)
+            let lower = linked.index(linked.startIndex, offsetByCharacters: start)
+            let range = lower..<linked.index(lower, offsetByCharacters: length)
+            linked[range].link = URL(string: "\(Self.scheme):\(mention.seconds)")
+            linked[range].underlineStyle = .single
+        }
+        return Text(linked)
+    }
+
+    /// The seconds a link made here points at.
+    static func seconds(in url: URL) -> Int? {
+        url.scheme == scheme ? Int(url.absoluteString.dropFirst(scheme.count + 1)) : nil
     }
 }
 
