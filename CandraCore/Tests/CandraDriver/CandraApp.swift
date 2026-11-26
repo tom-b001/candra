@@ -42,6 +42,17 @@ public struct ShownMoment: Equatable, Sendable {
     }
 }
 
+/// A dot on the 2×2 as shown: the moment's time and its quadrant.
+public struct ShownDot: Equatable, Sendable {
+    public let timestamp: String
+    public let quadrant: Quadrant
+
+    public init(timestamp: String, quadrant: Quadrant) {
+        self.timestamp = timestamp
+        self.quadrant = quadrant
+    }
+}
+
 /// Drives Candra in-process through CandraCore's top-level operations, as the app does.
 public final class CandraApp: @unchecked Sendable {
     private let library: MeetingLibrary
@@ -127,6 +138,21 @@ public final class CandraApp: @unchecked Sendable {
         }
         return json is NSNumber && key != "timestamp" && !(inMoment && (key == "care" || key == "challenge"))
     }
+
+    /// The 2×2 as shown: the emphasised quadrant and the dots in order. Nil when there is no feedback.
+    public var plot: (overall: Quadrant, dots: [ShownDot])? { nil }
+
+    /// How high the dot at this time sits, 0 (bottom) to 1 (top); nil when there is no such dot.
+    public func dotHeight(at timestamp: String) -> Double? { nil }
+
+    /// Clicks the dot of the moment at this time.
+    public func clickDot(at timestamp: String) {}
+
+    /// The transcript line scrolled to and highlighted, as its timestamp; nil when none.
+    public var shownTranscriptLine: String? { nil }
+
+    /// The timestamp of the moment marked in the list; nil when none.
+    public var markedMoment: String? { nil }
 
     /// The opened meeting's header as shown.
     public var opened: ListedMeeting? { openedMeeting.map(Self.describe) }

@@ -37,6 +37,12 @@ extension ShownMoment {
     }
 }
 
+extension ShownDot {
+    public static func dot(at timestamp: String, quadrant: Quadrant) -> ShownDot {
+        ShownDot(timestamp: timestamp, quadrant: quadrant)
+    }
+}
+
 /// The AI that Candra asks for feedback. It never calls a real model.
 public final class Agent: @unchecked Sendable {
     private let fake: FakeAgentCommand?
