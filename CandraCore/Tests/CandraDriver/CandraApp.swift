@@ -64,7 +64,7 @@ public final class CandraApp: @unchecked Sendable {
     private let session = AnalysisSession()
     private var selection: Int?
 
-    public init(hexFolder: URL) {
+    public init(hexFolder: URL, feedbackFolder: URL) {
         library = MeetingLibrary(folder: hexFolder)
     }
 
@@ -102,6 +102,9 @@ public final class CandraApp: @unchecked Sendable {
         guard let openedMeeting, case .result(let feedback) = session.state(of: openedMeeting) else { return nil }
         return feedback
     }
+
+    /// The note that the opened meeting's feedback couldn't be saved, or nil.
+    public var saveMessage: String? { nil }
 
     /// The opened meeting's analysis error as shown, or "No meeting is open".
     public var analysisMessage: String? {
