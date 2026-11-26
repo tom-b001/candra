@@ -67,6 +67,62 @@ public struct MeetingLibrary: Sendable {
     }
 }
 
+/// Waits for a missing folder to appear by watching its nearest existing ancestor with FSEvents.
+public final class FolderAppearanceWatcher: @unchecked Sendable {
+    private let folder: URL
+    private let onAppear: @Sendable () -> Void
+    private let queue = DispatchQueue(label: "candra.folder-appearance-watcher")
+    private let onQueue = DispatchSpecificKey<Void>()
+    private let lock = NSLock()
+    private var stream: FSEventStreamRef?
+
+    public init(folder: URL, onAppear: @escaping @Sendable () -> Void) {
+        self.folder = folder
+        self.onAppear = onAppear
+        var ancestor = folder.deletingLastPathComponent()
+        while !FileManager.default.fileExists(atPath: ancestor.path), ancestor.path != "/" {
+            ancestor = ancestor.deletingLastPathComponent()
+        }
+        var context = FSEventStreamContext(
+            version: 0, info: Unmanaged.passUnretained(self).toOpaque(),
+            retain: nil, release: nil, copyDescription: nil)
+        let callback: FSEventStreamCallback = { _, info, _, _, _, _ in
+            Unmanaged<FolderAppearanceWatcher>.fromOpaque(info!).takeUnretainedValue().changed()
+        }
+        let stream = FSEventStreamCreate(
+            nil, callback, &context, [ancestor.path] as CFArray,
+            FSEventStreamEventId(kFSEventStreamEventIdSinceNow), 0.1,
+            FSEventStreamCreateFlags(kFSEventStreamCreateFlagFileEvents))!
+        queue.setSpecific(key: onQueue, value: ())
+        FSEventStreamSetDispatchQueue(stream, queue)
+        FSEventStreamStart(stream)
+        self.stream = stream
+    }
+
+    deinit { stop() }
+
+    /// Stops watching. Once it returns, `onAppear` is not called again (unless called from `onAppear` itself).
+    public func stop() {
+        let stopping = lock.withLock { () -> FSEventStreamRef? in
+            defer { stream = nil }
+            return stream
+        }
+        guard let stopping else { return }
+        FSEventStreamStop(stopping)
+        FSEventStreamInvalidate(stopping)
+        FSEventStreamRelease(stopping)
+        if DispatchQueue.getSpecific(key: onQueue) == nil { queue.sync {} }
+    }
+
+    private func changed() {
+        guard lock.withLock({ stream != nil }) else { return }
+        var isFolder: ObjCBool = false
+        if FileManager.default.fileExists(atPath: folder.path, isDirectory: &isFolder), isFolder.boolValue {
+            onAppear()
+        }
+    }
+}
+
 /// Watches a Hex folder with FSEvents.
 public final class MeetingWatcher: @unchecked Sendable {
     private let library: MeetingLibrary
