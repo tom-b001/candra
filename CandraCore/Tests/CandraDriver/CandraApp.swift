@@ -50,8 +50,7 @@ public final class CandraApp: @unchecked Sendable {
     private var watcher: MeetingWatcher?
     private var openedMeeting: Meeting?
     public private(set) var message: String?
-    private var shownFeedback: Feedback?
-    public private(set) var analysisMessage: String?
+    private let session = AnalysisSession()
 
     public init(hexFolder: URL) {
         library = MeetingLibrary(folder: hexFolder)
@@ -80,32 +79,33 @@ public final class CandraApp: @unchecked Sendable {
 
     /// Presses Analyse on the opened meeting, running `command` as the agent.
     public func analyse(using command: [String]) async {
-        shownFeedback = nil
-        analysisMessage = nil
-        guard let openedMeeting else {
-            analysisMessage = "No meeting is open"
-            return
-        }
-        do {
-            shownFeedback = try await Analyst(command: command).analyse(openedMeeting)
-        } catch {
-            analysisMessage = error.localizedDescription
-        }
+        guard let openedMeeting else { return }
+        await session.analyse(openedMeeting, using: Analyst(command: command))
     }
 
-    /// The feedback as shown, or nil if there is none.
-    public var feedback: Feedback? { shownFeedback }
+    /// The opened meeting's feedback as shown, or nil if there is none.
+    public var feedback: Feedback? {
+        guard let openedMeeting, case .result(let feedback) = session.state(of: openedMeeting) else { return nil }
+        return feedback
+    }
+
+    /// The opened meeting's analysis error as shown, or "No meeting is open".
+    public var analysisMessage: String? {
+        guard let openedMeeting else { return "No meeting is open" }
+        guard case .error(let message) = session.state(of: openedMeeting) else { return nil }
+        return message
+    }
 
     /// The moments as shown, in order.
     public var shownMoments: [ShownMoment] {
-        (shownFeedback?.moments ?? []).map {
+        (feedback?.moments ?? []).map {
             ShownMoment(timestamp: $0.timestampText, quote: $0.quote, quadrant: $0.quadrant)
         }
     }
 
     /// Whether any number, other than a moment's timestamp, is part of the feedback as shown.
     public var feedbackShowsANumber: Bool {
-        guard let shownFeedback, let data = try? JSONEncoder().encode(shownFeedback),
+        guard let feedback, let data = try? JSONEncoder().encode(feedback),
             let json = try? JSONSerialization.jsonObject(with: data)
         else { return false }
         return Self.containsNumber(json, key: nil)
