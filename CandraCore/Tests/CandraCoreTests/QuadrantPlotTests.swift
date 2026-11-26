@@ -30,3 +30,49 @@ struct QuadrantPlotTests {
         #expect(moment.selection == 130)
     }
 }
+
+struct QuadrantPlotNudgingTests {
+    private func plot(_ moments: [(Quadrant, Double, Double)]) -> QuadrantPlot {
+        QuadrantPlot(
+            Feedback(
+                overall: .init(quadrant: .radicalCandor, summary: "s"), reliability: .init(level: .high, note: "n"),
+                meetingType: "1:1",
+                moments: moments.enumerated().map { index, moment in
+                    Moment(
+                        timestamp: index * 60, quote: "q\(index)", quadrant: moment.0, why: "w",
+                        care: moment.1, challenge: moment.2)
+                },
+                tips: [], cantShow: "c"))
+    }
+
+    private func distance(_ a: QuadrantPlot.Dot, _ b: QuadrantPlot.Dot) -> Double {
+        ((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y)).squareRoot()
+    }
+
+    @Test func aDotCarriesItsMomentsQuote() {
+        #expect(plot([(.radicalCandor, 0.8, 0.8)]).dots[0].quote == "q0")
+    }
+
+    @Test func dotsAtTheSamePlaceAreNudgedApart() {
+        let dots = plot([(.radicalCandor, 0.8, 0.8), (.radicalCandor, 0.8, 0.8), (.radicalCandor, 0.8, 0.8)]).dots
+        #expect(distance(dots[0], dots[1]) >= QuadrantPlot.dotSize * 0.99)
+        #expect(distance(dots[0], dots[2]) >= QuadrantPlot.dotSize * 0.99)
+        #expect(distance(dots[1], dots[2]) >= QuadrantPlot.dotSize * 0.99)
+    }
+
+    @Test func nudgedDotsStayWhollyInTheirQuadrant() {
+        let dots = plot([(.ruinousEmpathy, 0.51, 0.49), (.ruinousEmpathy, 0.52, 0.48), (.ruinousEmpathy, 0.99, 0.01)]).dots
+        let r = QuadrantPlot.dotSize / 2
+        for dot in dots {
+            #expect(dot.x >= 0.5 + r && dot.x <= 1 - r)
+            #expect(dot.y >= r && dot.y <= 0.5 - r)
+        }
+        #expect(distance(dots[0], dots[1]) >= QuadrantPlot.dotSize * 0.99)
+    }
+
+    @Test func dotsThatDontOverlapStayWhereTheAIPutThem() {
+        let dots = plot([(.radicalCandor, 0.7, 0.8), (.obnoxiousAggression, 0.2, 0.75)]).dots
+        #expect(dots.map(\.x) == [0.7, 0.2])
+        #expect(dots.map(\.y) == [0.8, 0.75])
+    }
+}
