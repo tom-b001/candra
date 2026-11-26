@@ -8,9 +8,7 @@ extension Analyst {
         let turns = meeting.turns
             .map { "[\($0.timestampText)] \($0.speaker.rawValue): \($0.text)" }
             .joined(separator: "\n")
-        var seen = Set<Int>()
-        let allowed = meeting.turns.filter { $0.speaker == .you }.map(\.offset)
-            .filter { seen.insert($0).inserted }.sorted()
+        let allowed = Set(meeting.turns.filter { $0.speaker == .you }.map(\.offset)).sorted()
             .map(String.init).joined(separator: ", ")
         return """
             You are a Radical Candor coach. Read this meeting transcript and give the speaker "You" \

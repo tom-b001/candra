@@ -13,7 +13,7 @@ Open a meeting, press **Analyse**, and get Radical Candor coaching on how you sh
 ## Rules
 
 - The AI is called only when you press **Analyse**, once per press. Opening a meeting never calls it.
-- The prompt contains only the meeting (title, date, duration, turns with speaker and timestamp) and the coaching principles. Nothing you type afterwards can reach it, so pushback can't move a quadrant.
+- The prompt contains only the meeting (title, date, duration, turns with speaker and timestamp) and the coaching principles, plus the seconds of each of your turns as the only timestamps a moment may use (S19). Nothing you type afterwards can reach it, so pushback can't move a quadrant.
 - The meeting detail shows the transcript and the feedback side by side, so both are on screen at once (the window has the room). Analyse sits in the header. Before any analysis the feedback pane says so and points at Analyse.
 - The feedback pane is a fixed-width column that scrolls on its own; the transcript takes the rest and scrolls on its own. The moments' lines are lightly highlighted in the transcript (click-to-jump is candra-2zr).
 - While it runs, the feedback pane shows a spinner, the elapsed time and a **Cancel** button. Cancel stops the agent and leaves the previous state as it was.
