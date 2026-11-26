@@ -1,0 +1,5 @@
+[tools]
+xcodegen = "2.48.0"
+
+[env]
+DEVELOPER_DIR = "/Applications/Xcode.app/Contents/Developer"
