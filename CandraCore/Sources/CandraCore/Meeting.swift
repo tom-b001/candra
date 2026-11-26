@@ -136,7 +136,7 @@ public struct Meeting: Equatable, Sendable {
     /// The duration as "mm:ss", or "h:mm:ss" from an hour up.
     public var durationText: String { Self.clock(duration) }
 
-    fileprivate static func clock(_ interval: TimeInterval) -> String {
+    static func clock(_ interval: TimeInterval) -> String {
         let total = Int(interval)
         let (hours, minutes, seconds) = (total / 3600, total / 60 % 60, total % 60)
         return hours > 0

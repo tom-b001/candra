@@ -1,3 +1,4 @@
+import CandraCore
 import CandraDriver
 import Foundation
 import Testing
@@ -6,6 +7,13 @@ import Testing
 public func world() -> (Hex, You) {
     let hex = Hex()
     return (hex, You(hex: hex))
+}
+
+/// The same world, with the AI that Candra asks for feedback.
+public func worldWithAgent() -> (Hex, You, Agent) {
+    let agent = Agent()
+    let hex = Hex()
+    return (hex, You(hex: hex, agent: agent), agent)
 }
 
 /// Hex, the app that records meetings and saves their transcripts.
@@ -69,15 +77,100 @@ public final class Hex: @unchecked Sendable {
 public final class You: @unchecked Sendable {
     private let hex: Hex
     private var candra: CandraApp?
+    private let agent: Agent?
 
-    init(hex: Hex) {
+    init(hex: Hex, agent: Agent? = nil) {
         self.hex = hex
+        self.agent = agent
     }
 
     public func openCandra() async throws {
         let app = CandraApp(hexFolder: hex.folder.url)
         try await app.open()
         candra = app
+    }
+
+    /// You press Analyse on the opened meeting.
+    public func analyseTheMeeting(sourceLocation: SourceLocation = #_sourceLocation) async {
+        guard let candra, let agent else {
+            Issue.record("You haven't opened Candra, or there's no AI in this world", sourceLocation: sourceLocation)
+            return
+        }
+        await candra.analyse(using: agent.command)
+    }
+
+    /// The overall result as shown.
+    public func seeOverall(
+        _ quadrant: Quadrant, reliability: ReliabilityLevel, meetingType: String,
+        sourceLocation: SourceLocation = #_sourceLocation
+    ) {
+        guard let feedback = candra?.feedback else {
+            Issue.record(
+                "You see no feedback (\(candra?.analysisMessage ?? "no message"))", sourceLocation: sourceLocation)
+            return
+        }
+        if feedback.overall.quadrant != quadrant {
+            Issue.record(
+                "You see \(feedback.overall.quadrant) overall, expected \(quadrant)", sourceLocation: sourceLocation)
+        }
+        if feedback.reliability.level != reliability {
+            Issue.record(
+                "You see \(feedback.reliability.level) reliability, expected \(reliability)",
+                sourceLocation: sourceLocation)
+        }
+        if feedback.meetingType != meetingType {
+            Issue.record(
+                "You see a \(feedback.meetingType) meeting, expected \(meetingType)", sourceLocation: sourceLocation)
+        }
+    }
+
+    /// The moments, in order.
+    public func seeMoments(_ expected: [ShownMoment], sourceLocation: SourceLocation = #_sourceLocation) {
+        let shown = candra?.shownMoments ?? []
+        if shown != expected {
+            Issue.record("You see moments \(shown), expected \(expected)", sourceLocation: sourceLocation)
+        }
+    }
+
+    public func seeTips(_ count: Int, sourceLocation: SourceLocation = #_sourceLocation) {
+        let shown = candra?.feedback?.tips.count ?? 0
+        if shown != count {
+            Issue.record("You see \(shown) tips, expected \(count)", sourceLocation: sourceLocation)
+        }
+    }
+
+    /// No number is shown for the verdict.
+    public func seeNoScore(sourceLocation: SourceLocation = #_sourceLocation) {
+        if candra?.feedback == nil {
+            Issue.record("You see no feedback to check for a score", sourceLocation: sourceLocation)
+        } else if candra?.feedbackShowsANumber == true {
+            Issue.record("You see a score in the feedback", sourceLocation: sourceLocation)
+        }
+    }
+
+    public func seeNoFeedback(sourceLocation: SourceLocation = #_sourceLocation) {
+        if let feedback = candra?.feedback {
+            Issue.record("You see feedback: \(feedback)", sourceLocation: sourceLocation)
+        }
+    }
+
+    public func areToldNothingOfYoursToAnalyse(sourceLocation: SourceLocation = #_sourceLocation) {
+        let message = candra?.analysisMessage ?? ""
+        if !message.contains("nothing of yours to analyse") {
+            Issue.record(
+                "You were told \(message.isEmpty ? "nothing" : message), expected there is nothing of yours to analyse",
+                sourceLocation: sourceLocation)
+        }
+    }
+
+    /// The error message says the analysis failed and names the agent's error.
+    public func areToldAnalysisFailed(mentioning error: String, sourceLocation: SourceLocation = #_sourceLocation) {
+        let message = candra?.analysisMessage ?? ""
+        if !message.contains("failed") || !message.contains(error) {
+            Issue.record(
+                "You were told \(message.isEmpty ? "nothing" : message), expected it failed, mentioning \(error)",
+                sourceLocation: sourceLocation)
+        }
     }
 
     public func seeNoMeetings(sourceLocation: SourceLocation = #_sourceLocation) {
