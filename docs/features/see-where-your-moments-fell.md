@@ -34,7 +34,7 @@ Edit `contract/feedback.md` (approved). New fields (moments only; the overall is
 
 - `CandraCore` gets a `QuadrantPlot` (the overall quadrant and the numbered dots, each with its position, quadrant and timestamp) built from `Feedback`, and the pick of a dot, which gives the same selection as picking its moment. The app draws it; no logic in the view.
 - Feedback stays in memory only (saving is candra-ry3).
-- The scroll fix: the transcript is a lazy `List`, so scrolling to a far row lands on estimated heights. The fix makes the landing exact (for example, retrying once the row exists, without animation across long distances); the cause is confirmed on the real meeting first.
+- The scroll fix: the transcript is a lazy `List`, so scrolling to a far row lands on estimated heights. Confirmed on the real meetings (far jumps missed by up to ~5,700 pt). Each jump now scrolls without animation, three passes 50 ms apart, so the later passes land on the measured rows; a new click cancels the previous landing.
 
 ## Key decisions
 
