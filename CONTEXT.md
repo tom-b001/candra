@@ -1,0 +1,18 @@
+# Glossary
+
+- **Transcript**: a markdown file Hex writes to `~/Documents/Hex Meetings/`. It's read-only for Candra.
+- **Meeting**: a parsed transcript, with a title, date, duration and turns.
+- **Turn**: one block of speech: a speaker (`You` or `Them`), a timestamp and the text.
+- **You / Them**: Hex's speaker labels. You is your microphone. Them is everyone else, merged.
+- **Analysis**: running one kind of AI review on a meeting. In the MVP the only kind is candor.
+- **Feedback**: the saved result of a candor analysis: an overall quadrant, moments, tips and reliability.
+- **Quadrant**: one of Radical Candor, Ruinous Empathy, Obnoxious Aggression or Manipulative
+  Insincerity. It comes from two axes, Care Personally and Challenge Directly.
+- **Overall**: the meeting's quadrant as a whole.
+- **Moment**: one notable thing You said. It has a quote, a timestamp, its quadrant, why it
+  landed there and a rewrite.
+- **Rewrite**: how that moment would have sounded as Radical Candor.
+- **Tip**: one concrete thing to try next time.
+- **Reliability**: how far this meeting can be judged, given its type and how clear the speaker
+  labels are. For example, a stand-up gives little signal, and an in-person meeting has no `Them` lines.
+- **Meeting type**: the AI's guess, e.g. 1:1, stand-up or large hybrid.
