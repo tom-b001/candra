@@ -6,6 +6,8 @@ import SwiftUI
 /// the feedback, or why there is none.
 struct FeedbackPane: View {
     let state: AnalysisState
+    /// Why the feedback shown wasn't saved, if it wasn't.
+    var saveProblem: String? = nil
     /// The timestamp of the moment last clicked.
     var selectedMoment: Int? = nil
     let analyse: () -> Void
@@ -25,6 +27,10 @@ struct FeedbackPane: View {
                 case .running(let since):
                     RunningCard(since: since, cancel: cancel)
                 case .result(let feedback):
+                    if let saveProblem {
+                        Label(saveProblem, systemImage: "exclamationmark.triangle")
+                            .foregroundStyle(.orange)
+                    }
                     FeedbackView(feedback: feedback, selectedMoment: selectedMoment, showTime: showTime)
                 case .error(let message):
                     Card {

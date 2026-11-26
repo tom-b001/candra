@@ -19,6 +19,7 @@ public func worldWithAgent() -> (Hex, You, Agent) {
 /// Hex, the app that records meetings and saves their transcripts.
 public final class Hex: @unchecked Sendable {
     let folder = HexFolder()
+    private var fileNames: [String: String] = [:]
 
     public func hasNoMeetings(sourceLocation: SourceLocation = #_sourceLocation) {
         do {
@@ -38,11 +39,27 @@ public final class Hex: @unchecked Sendable {
         sourceLocation: SourceLocation = #_sourceLocation
     ) {
         do {
-            try folder.saveTranscript(
+            fileNames["\(day) \(time)"] = try folder.saveTranscript(
                 date: try Week.date(on: day, at: time), duration: duration, title: title, turns: turns)
         } catch {
             Issue.record("Couldn't save a Hex transcript: \(error)", sourceLocation: sourceLocation)
         }
+    }
+
+    /// The transcript is deleted from the Hex folder.
+    public func removesMeeting(
+        on day: String, at time: String, sourceLocation: SourceLocation = #_sourceLocation
+    ) {
+        do {
+            try folder.removeTranscript(named: try fileName(on: day, at: time))
+        } catch {
+            Issue.record("Couldn't remove the Hex transcript: \(error)", sourceLocation: sourceLocation)
+        }
+    }
+
+    func fileName(on day: String, at time: String) throws -> String {
+        guard let name = fileNames["\(day) \(time)"] else { throw NoSuchMeeting(day: day, time: time) }
+        return name
     }
 
     /// A file in the Hex folder that isn't a Hex transcript.
@@ -78,6 +95,7 @@ public final class You: @unchecked Sendable {
     private let hex: Hex
     private var candra: CandraApp?
     private let agent: Agent?
+    private let feedbackFolder = FeedbackFolder()
 
     init(hex: Hex, agent: Agent? = nil) {
         self.hex = hex
@@ -85,9 +103,73 @@ public final class You: @unchecked Sendable {
     }
 
     public func openCandra() async throws {
-        let app = CandraApp(hexFolder: hex.folder.url)
+        let app = CandraApp(hexFolder: hex.folder.url, feedbackFolder: feedbackFolder.url)
         try await app.open()
         candra = app
+    }
+
+    /// You quit Candra and open it again on the same Hex folder. What it saved stays; what it only held in memory is gone.
+    public func quitsAndReopensCandra() async throws {
+        try await openCandra()
+    }
+
+    /// Candra has saved feedback for that meeting, in its own folder.
+    public func seeSavedFeedbackFile(
+        forMeetingOn day: String, at time: String, sourceLocation: SourceLocation = #_sourceLocation
+    ) {
+        if savedFile(on: day, at: time, sourceLocation: sourceLocation) == nil {
+            Issue.record("You see no saved feedback for \(day) \(time)", sourceLocation: sourceLocation)
+        }
+    }
+
+    /// Candra has not saved feedback for that meeting.
+    public func seeNoSavedFeedbackFile(
+        forMeetingOn day: String, at time: String, sourceLocation: SourceLocation = #_sourceLocation
+    ) {
+        if savedFile(on: day, at: time, sourceLocation: sourceLocation) != nil {
+            Issue.record("You see saved feedback for \(day) \(time), expected none", sourceLocation: sourceLocation)
+        }
+    }
+
+    private func savedFile(on day: String, at time: String, sourceLocation: SourceLocation) -> URL? {
+        do {
+            return feedbackFolder.savedFile(forTranscript: try hex.fileName(on: day, at: time))
+        } catch {
+            Issue.record("There is no such meeting: \(error)", sourceLocation: sourceLocation)
+            return nil
+        }
+    }
+
+    /// The saved feedback for that meeting can't be read.
+    public func savedFeedbackIsDamaged(
+        forMeetingOn day: String, at time: String, sourceLocation: SourceLocation = #_sourceLocation
+    ) {
+        do {
+            if try !feedbackFolder.damageSavedFile(forTranscript: try hex.fileName(on: day, at: time)) {
+                Issue.record("There is no saved feedback for \(day) \(time) to damage", sourceLocation: sourceLocation)
+            }
+        } catch {
+            Issue.record("Couldn't damage the saved feedback: \(error)", sourceLocation: sourceLocation)
+        }
+    }
+
+    /// Candra's own folder can't be written to.
+    public func feedbackCannotBeSaved(sourceLocation: SourceLocation = #_sourceLocation) {
+        do {
+            try feedbackFolder.makeUnwritable()
+        } catch {
+            Issue.record("Couldn't block Candra's folder: \(error)", sourceLocation: sourceLocation)
+        }
+    }
+
+    /// The message says the feedback couldn't be saved.
+    public func areToldFeedbackWasNotSaved(sourceLocation: SourceLocation = #_sourceLocation) {
+        let message = candra?.saveMessage ?? ""
+        if !message.contains("couldn't be saved") {
+            Issue.record(
+                "You were told \(message.isEmpty ? "nothing" : message), expected the feedback couldn't be saved",
+                sourceLocation: sourceLocation)
+        }
     }
 
     /// You press Analyse on the opened meeting.
@@ -389,6 +471,8 @@ public final class You: @unchecked Sendable {
         }
     }
 }
+
+struct NoSuchMeeting: Error { let day: String, time: String }
 
 /// One fixed week (Monday 23 to Sunday 29 November 2026) that specs name days from.
 enum Week {

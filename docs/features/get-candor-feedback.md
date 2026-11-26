@@ -8,7 +8,7 @@ Open a meeting, press **Analyse**, and get Radical Candor coaching on how you sh
 - How the analysis judges: `docs/coaching-principles.md` (shapes the prompt; the rules below are what specs can check).
 - Builds on `docs/features/read-a-meeting.md` (the opened meeting).
 - Hex transcript format: `contract/hex-transcript.md`. Feedback format: `contract/feedback.md`.
-- Out of scope, other epics: saving feedback (candra-ry3), dots on the 2×2 (candra-2zr).
+- Out of scope, other epics: dots on the 2×2 (candra-2zr).
 
 ## Rules
 
@@ -20,7 +20,7 @@ Open a meeting, press **Analyse**, and get Radical Candor coaching on how you sh
 - Feedback shows: the overall quadrant with one sentence of evidence; reliability as one line (low, medium or high), with its note and the meeting type behind a click, collapsed by default; the moments; 2–3 tips; and one line on what a transcript can't show.
 - Each moment shows its timestamp, quote, quadrant, why and, if it has one, pointer, in transcript order. The prompt asks for a pointer only where it helps, and none on a moment that went well. A pointer is optional, and a blank one rejects the answer (S15–S17; S18 is the manual look).
 - There is no score or number anywhere.
-- Feedback lives in memory: it stays while Candra is open (switching meetings and back keeps it) and is gone on quit. Pressing Analyse again replaces it.
+- Feedback is kept: switching meetings and back keeps it, and it is saved so it survives quitting (`docs/features/keep-your-feedback.md`). Pressing Analyse again replaces it.
 - A meeting where You said nothing (no turns, or only Them) doesn't call the AI. Feedback says there is nothing of yours to analyse.
 - If the agent command can't start or exits with an error, Candra says so with its last error line. No feedback is shown, and Analyse is offered again.
 - If the AI's answer breaks the contract, Candra rejects the whole answer, says what was wrong in plain words and offers Analyse again. It never retries on its own and never shows a part of it.
