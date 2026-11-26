@@ -89,4 +89,17 @@ final class ChooseTheHexFolderSpecs {
         await you.areToldHexFolderGoesMissing(at: archive)
         await you.seeMeetings([])
     }
+
+    @Test("S11 a chosen folder missing at launch shows its meetings once it appears")
+    func s11() async throws {
+        let archive = otherHex()
+        hex.hasMeeting(on: "Thursday", at: "09:30")
+        try await you.openCandra()
+        await you.choosesTheHexFolder(of: archive)
+        try await you.quitsAndReopensCandra()
+        you.areToldHexFolderIsMissing(at: archive)
+        archive.savesMeeting(on: "Tuesday", at: "14:00")
+        await you.seeMeetings(["Tuesday 14:00"])
+        await you.areNoLongerToldHexFolderIsMissing()
+    }
 }
