@@ -55,6 +55,7 @@ public final class MeetingWatcher: @unchecked Sendable {
     private let library: MeetingLibrary
     private let onChange: @Sendable ([Meeting]) -> Void
     private let queue = DispatchQueue(label: "candra.meeting-watcher")
+    private let onQueue = DispatchSpecificKey<Void>()
     private let lock = NSLock()
     private var stream: FSEventStreamRef?
 
@@ -72,6 +73,7 @@ public final class MeetingWatcher: @unchecked Sendable {
             nil, callback, &context, [library.folder.path] as CFArray,
             FSEventStreamEventId(kFSEventStreamEventIdSinceNow), 0.1,
             FSEventStreamCreateFlags(kFSEventStreamCreateFlagFileEvents))!
+        queue.setSpecific(key: onQueue, value: ())
         FSEventStreamSetDispatchQueue(stream, queue)
         FSEventStreamStart(stream)
         self.stream = stream
@@ -79,7 +81,8 @@ public final class MeetingWatcher: @unchecked Sendable {
 
     deinit { stop() }
 
-    /// Stops watching. Once it returns, `onChange` is not called again.
+    /// Stops watching. Once it returns, `onChange` is not called again (when called from
+    /// `onChange` itself, it returns without waiting for that call to finish).
     public func stop() {
         let stopping = lock.withLock { () -> FSEventStreamRef? in
             defer { stream = nil }
@@ -90,7 +93,7 @@ public final class MeetingWatcher: @unchecked Sendable {
         FSEventStreamInvalidate(stopping)
         FSEventStreamRelease(stopping)
         // A callback already running on the queue finishes before this returns.
-        queue.sync {}
+        if DispatchQueue.getSpecific(key: onQueue) == nil { queue.sync {} }
     }
 
     private func folderChanged() {

@@ -30,7 +30,7 @@ public final class CandraApp: @unchecked Sendable {
 
     public func open() async throws {
         do {
-            watcher = try library.watch { [self] meetings in show(meetings) }
+            watcher = try library.watch { [weak self] meetings in self?.show(meetings) }
             show(try library.meetings())
         } catch {
             message = error.localizedDescription

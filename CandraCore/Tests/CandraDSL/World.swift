@@ -53,6 +53,7 @@ public final class Hex: @unchecked Sendable {
             : "# Meeting\n\n- **Date:** Monday, November 23, 2026, 8:00 AM\n- **Duration:** 10:00\n"
     }
 
+    /// Nothing creates the folder until Hex saves into it, so there's nothing to do.
     public func folderIsMissing() {}
 
     /// Hex saves a transcript while Candra is open.
@@ -133,12 +134,12 @@ public final class You: @unchecked Sendable {
             return
         }
         let path = hex.folder.url.path
-        guard let message = candra.message, message.contains("Hex folder"), message.contains(path) else {
+        let message = candra.message ?? ""
+        if !message.contains("Hex folder") || !message.contains(path) {
             Issue.record(
                 "You were told \(candra.message ?? "nothing"), expected the Hex folder is missing at \(path)",
                 sourceLocation: sourceLocation
             )
-            return
         }
     }
 }

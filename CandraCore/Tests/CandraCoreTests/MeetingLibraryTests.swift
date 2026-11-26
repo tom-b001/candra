@@ -58,6 +58,20 @@ struct MeetingLibraryTests {
         #expect(throws: MeetingLibraryError.hexFolderMissing(folder)) { try MeetingLibrary(folder: folder).meetings() }
     }
 
+    @Test func canBeStoppedFromItsOwnCallback() async throws {
+        let folder = try folder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let holder = WatcherHolder()
+        let called = Counter()
+        holder.watcher = try MeetingLibrary(folder: folder).watch { _ in
+            holder.watcher?.stop()
+            called.increment()
+        }
+        try "x".write(to: folder.appending(path: "a.md"), atomically: true, encoding: .utf8)
+        try await Task.sleep(for: .milliseconds(500))
+        #expect(called.value == 1)
+    }
+
     @Test func stopsReportingChangesOnceStopped() async throws {
         let folder = try folder()
         defer { try? FileManager.default.removeItem(at: folder) }
@@ -75,4 +89,8 @@ private final class Counter: @unchecked Sendable {
     private var count = 0
     func increment() { lock.withLock { count += 1 } }
     var value: Int { lock.withLock { count } }
+}
+
+private final class WatcherHolder: @unchecked Sendable {
+    var watcher: MeetingWatcher?
 }
