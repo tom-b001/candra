@@ -25,6 +25,12 @@ public final class AnalysisSession: @unchecked Sendable {
     /// by `running` while it runs, and the state ends as the new result or the error's plain words. A cancelled
     /// run puts the previous state back.
     public func analyse(_ meeting: Meeting, using analyst: Analyst) async {
+        await analyse(meeting, making: { analyst })
+    }
+
+    /// As `analyse(_:using:)`, making the analyst once the meeting is running, so a failure to make
+    /// it (such as no agent command) ends as the error's plain words too.
+    public func analyse(_ meeting: Meeting, making makeAnalyst: @Sendable () throws -> Analyst) async {
         let previous: AnalysisState? = lock.withLock {
             if case .running = states[meeting.fileName] { return nil }
             let before = states[meeting.fileName] ?? .idle
@@ -33,7 +39,7 @@ public final class AnalysisSession: @unchecked Sendable {
         }
         guard let previous else { return }
         do {
-            set(.result(try await analyst.analyse(meeting)), for: meeting)
+            set(.result(try await makeAnalyst().analyse(meeting)), for: meeting)
         } catch AnalysisError.cancelled {
             set(previous, for: meeting)
         } catch {

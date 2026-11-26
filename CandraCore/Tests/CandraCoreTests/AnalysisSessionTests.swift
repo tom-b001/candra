@@ -28,7 +28,7 @@ struct AnalysisSessionTests {
 
     @Test func anAgentCommandThatCantBeFoundEndsInAnError() async {
         let missing = AnalysisError.agentFailed("agentcmd opus gave no command to run")
-        await session.analyse(AnalystTests.meeting) { throw missing }
+        await session.analyse(AnalystTests.meeting, making: { throw missing })
         #expect(session.state(of: AnalystTests.meeting) == .error(missing.localizedDescription))
     }
 }
