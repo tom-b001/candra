@@ -188,4 +188,70 @@ final class GetCandorFeedbackSpecs {
             .moment(at: "04:30", quote: "I'll write it up", quadrant: .radicalCandor),
         ])
     }
+
+    @Test("S11 feedback is still there after opening another meeting and coming back")
+    func s11() async throws {
+        hex.hasMeeting(on: "Thursday", at: "09:30", saying: [
+            .you("Can we agree a date?", at: "02:10"), .them("Friday.", at: "02:15"),
+            .you("I'll write it up", at: "04:30"),
+        ])
+        hex.hasMeeting(on: "Wednesday", at: "14:00")
+        agent.willAnswer(
+            overall: .radicalCandor, reliability: .high, meetingType: "1:1",
+            moments: [
+                .moment(at: "02:10", quote: "Can we agree a date?", quadrant: .radicalCandor,
+                        why: "Specific and caring", rewrite: "Keep it."),
+                .moment(at: "04:30", quote: "I'll write it up", quadrant: .radicalCandor,
+                        why: "Takes ownership", rewrite: "Keep it."),
+            ],
+            tips: ["Ask what stops them", "Agree the follow-up date"])
+        try await you.openCandra()
+        you.opensMeeting(on: "Thursday", at: "09:30")
+        await you.analyseTheMeeting()
+        you.opensMeeting(on: "Wednesday", at: "14:00")
+        you.seeNoFeedback()
+        you.opensMeeting(on: "Thursday", at: "09:30")
+        you.seeOverall(.radicalCandor, reliability: .high, meetingType: "1:1")
+        you.seeMoments([
+            .moment(at: "02:10", quote: "Can we agree a date?", quadrant: .radicalCandor),
+            .moment(at: "04:30", quote: "I'll write it up", quadrant: .radicalCandor),
+        ])
+        agent.wasCalledTimes(1)
+    }
+
+    @Test("S12 analysing again replaces the feedback with the AI's new answer")
+    func s12() async throws {
+        hex.hasMeeting(on: "Thursday", at: "09:30", saying: [
+            .you("Can we agree a date?", at: "02:10"), .them("Friday.", at: "02:15"),
+            .you("I'll write it up", at: "04:30"),
+        ])
+        agent.willAnswer(
+            overall: .radicalCandor, reliability: .high, meetingType: "1:1",
+            moments: [
+                .moment(at: "02:10", quote: "Can we agree a date?", quadrant: .radicalCandor,
+                        why: "Specific and caring", rewrite: "Keep it."),
+                .moment(at: "04:30", quote: "I'll write it up", quadrant: .radicalCandor,
+                        why: "Takes ownership", rewrite: "Keep it."),
+            ],
+            tips: ["Ask what stops them", "Agree the follow-up date"])
+        try await you.openCandra()
+        you.opensMeeting(on: "Thursday", at: "09:30")
+        await you.analyseTheMeeting()
+        agent.willAnswer(
+            overall: .ruinousEmpathy, reliability: .medium, meetingType: "status",
+            moments: [
+                .moment(at: "02:10", quote: "Can we agree a date?", quadrant: .ruinousEmpathy,
+                        why: "Too soft", rewrite: "Say the date."),
+                .moment(at: "04:30", quote: "I'll write it up", quadrant: .radicalCandor,
+                        why: "Takes ownership", rewrite: "Keep it."),
+            ],
+            tips: ["Name the date", "Say what you need"])
+        await you.analyseTheMeeting()
+        you.seeOverall(.ruinousEmpathy, reliability: .medium, meetingType: "status")
+        you.seeMoments([
+            .moment(at: "02:10", quote: "Can we agree a date?", quadrant: .ruinousEmpathy),
+            .moment(at: "04:30", quote: "I'll write it up", quadrant: .radicalCandor),
+        ])
+        you.seeTips(2)
+    }
 }
