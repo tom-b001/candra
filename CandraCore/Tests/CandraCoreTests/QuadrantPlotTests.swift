@@ -70,9 +70,21 @@ struct QuadrantPlotNudgingTests {
         #expect(distance(dots[0], dots[1]) >= QuadrantPlot.dotSize * 0.99)
     }
 
-    @Test func dotsThatDontOverlapStayWhereTheAIPutThem() {
+    @Test func dotsThatDontOverlapAndSitInsideTheirQuadrantStayWhereTheAIPutThem() {
         let dots = plot([(.radicalCandor, 0.7, 0.8), (.obnoxiousAggression, 0.2, 0.75)]).dots
         #expect(dots.map(\.x) == [0.7, 0.2])
         #expect(dots.map(\.y) == [0.8, 0.75])
+    }
+
+    @Test func aCrowdedQuadrantKeepsEveryDotInsideItInOrderTheSameWayEachTime() {
+        let moments = Array(repeating: (Quadrant.obnoxiousAggression, 0.3, 0.7), count: 20)
+        let dots = plot(moments).dots
+        let r = QuadrantPlot.dotSize / 2
+        #expect(dots.map(\.number) == Array(1...20))
+        for dot in dots {
+            #expect(dot.x >= r && dot.x <= 0.5 - r)
+            #expect(dot.y >= 0.5 + r && dot.y <= 1 - r)
+        }
+        #expect(plot(moments) == plot(moments))
     }
 }

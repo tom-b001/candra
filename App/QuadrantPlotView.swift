@@ -127,6 +127,7 @@ private struct DotView: View {
     let side: CGFloat
     let isHovered: Bool
     let pick: () -> Void
+    @State private var cursorPushed = false
 
     var body: some View {
         Button(action: pick) {
@@ -142,8 +143,23 @@ private struct DotView: View {
         .buttonStyle(.plain)
         .scaleEffect(isHovered ? 1.2 : 1)
         .animation(.easeOut(duration: 0.12), value: isHovered)
+        .accessibilityLabel("Moment \(dot.number), \(dot.timestampText)")
         .onHover { hovering in
-            if hovering { NSCursor.pointingHand.push() } else { NSCursor.pop() }
+            if hovering, !cursorPushed {
+                NSCursor.pointingHand.push()
+                cursorPushed = true
+            } else if !hovering {
+                popCursor()
+            }
+        }
+        // A dot can go (new feedback) while the pointer is on it, and then never hears it leave.
+        .onDisappear(perform: popCursor)
+    }
+
+    private func popCursor() {
+        if cursorPushed {
+            NSCursor.pop()
+            cursorPushed = false
         }
     }
 }
