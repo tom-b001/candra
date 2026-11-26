@@ -28,6 +28,52 @@ final class KeepYourFeedbackSpecs {
         agent.wasCalledTimes(1)
     }
 
+    @Test("S2 after reopening Candra the list marks the analysed meeting with its overall quadrant")
+    func s2() async throws {
+        hex.hasMeeting(on: "Thursday", at: "09:30", saying: [
+            .you("Can we agree a date?", at: "02:10"), .them("Friday.", at: "02:15"),
+            .you("I'll write it up", at: "04:30"),
+        ])
+        hex.hasMeeting(on: "Friday", at: "11:00")
+        agent.willAnswer(
+            overall: .ruinousEmpathy, reliability: .high, meetingType: "1:1",
+            moments: [
+                .moment(at: "02:10", quote: "Can we agree a date?", quadrant: .ruinousEmpathy,
+                        why: "Too soft", pointer: "Say the date."),
+                .moment(at: "04:30", quote: "I'll write it up", quadrant: .radicalCandor,
+                        why: "Takes ownership", pointer: "Keep it."),
+            ],
+            tips: ["Name the date", "Say what you need"])
+        try await you.openCandra()
+        you.opensMeeting(on: "Thursday", at: "09:30")
+        await you.analyseTheMeeting()
+        try await you.quitsAndReopensCandra()
+        you.seeMeetingMarkedAnalysed(on: "Thursday", at: "09:30", as: .ruinousEmpathy)
+        you.seeMeetingNotMarked(on: "Friday", at: "11:00")
+    }
+
+    @Test("S3 the list marks a meeting as soon as its analysis finishes")
+    func s3() async throws {
+        hex.hasMeeting(on: "Thursday", at: "09:30", saying: [
+            .you("Can we agree a date?", at: "02:10"), .them("Friday.", at: "02:15"),
+            .you("I'll write it up", at: "04:30"),
+        ])
+        agent.willAnswer(
+            overall: .radicalCandor, reliability: .high, meetingType: "1:1",
+            moments: [
+                .moment(at: "02:10", quote: "Can we agree a date?", quadrant: .radicalCandor,
+                        why: "Specific and caring", pointer: "Keep it."),
+                .moment(at: "04:30", quote: "I'll write it up", quadrant: .radicalCandor,
+                        why: "Takes ownership", pointer: "Keep it."),
+            ],
+            tips: ["Ask what stops them", "Agree the follow-up date"])
+        try await you.openCandra()
+        you.seeMeetingNotMarked(on: "Thursday", at: "09:30")
+        you.opensMeeting(on: "Thursday", at: "09:30")
+        await you.analyseTheMeeting()
+        you.seeMeetingMarkedAnalysed(on: "Thursday", at: "09:30", as: .radicalCandor)
+    }
+
     @Test("S4 analysing again replaces the saved feedback")
     func s4() async throws {
         hex.hasMeeting(on: "Thursday", at: "09:30", saying: [
