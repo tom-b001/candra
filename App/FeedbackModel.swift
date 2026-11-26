@@ -19,6 +19,14 @@ final class FeedbackModel {
         return state
     }
 
+    /// The overall quadrant of the meeting's feedback, or nil. Reads the mirrored state, so a row updates when
+    /// an analysis finishes; before it has been mirrored it asks the session without caching.
+    func overall(of meeting: Meeting) -> Quadrant? {
+        guard let state = states[meeting.fileName] else { return session.overall(of: meeting) }
+        guard case .result(let feedback) = state else { return nil }
+        return feedback.overall.quadrant
+    }
+
     /// Plain words saying the feedback couldn't be saved, or nil.
     func saveProblem(of meeting: Meeting) -> String? {
         saveProblems[meeting.fileName]

@@ -103,7 +103,7 @@ public final class CandraApp: @unchecked Sendable {
         let listed = lock.withLock { meetings }
         guard let meeting = listed.first(where: { Self.describe($0).day == day && Self.describe($0).time == time })
         else { throw MeetingLibraryError.meetingNotFound("\(day) \(time)") }
-        return nil
+        return session.overall(of: meeting)
     }
 
     /// The opened meeting's feedback as shown, or nil if there is none.

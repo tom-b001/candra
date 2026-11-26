@@ -15,7 +15,7 @@ struct ContentView: View {
                     ContentUnavailableView("No meetings yet", systemImage: "waveform")
                 } else {
                     List(model.meetings, id: \.fileName, selection: $selection) { meeting in
-                        MeetingRow(meeting: meeting)
+                        MeetingRow(meeting: meeting, overall: feedback.overall(of: meeting))
                     }
                 }
             }
@@ -34,13 +34,24 @@ struct ContentView: View {
 
 struct MeetingRow: View {
     let meeting: Meeting
+    let overall: Quadrant?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(meeting.title).font(.headline)
-            Text("\(meeting.date.formatted(date: .complete, time: .shortened)) · \(meeting.durationText)")
-                .monospacedDigit()
-                .foregroundStyle(.secondary)
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(meeting.title).font(.headline)
+                Text("\(meeting.date.formatted(date: .complete, time: .shortened)) · \(meeting.durationText)")
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+            }
+            if let overall {
+                Spacer()
+                Circle()
+                    .fill(overall.color)
+                    .frame(width: 10, height: 10)
+                    .help(overall.title)
+                    .accessibilityLabel("Analysed: \(overall.title)")
+            }
         }
         .padding(.vertical, 2)
     }

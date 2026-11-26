@@ -34,6 +34,12 @@ public final class AnalysisSession: @unchecked Sendable {
         return state
     }
 
+    /// The overall quadrant of the meeting's feedback, or nil when it has none (never analysed, running, failed).
+    public func overall(of meeting: Meeting) -> Quadrant? {
+        guard case .result(let feedback) = state(of: meeting) else { return nil }
+        return feedback.overall.quadrant
+    }
+
     /// Plain words saying the meeting's last feedback couldn't be saved, or nil.
     public func saveProblem(of meeting: Meeting) -> String? {
         lock.withLock { saveProblems[meeting.fileName] }
