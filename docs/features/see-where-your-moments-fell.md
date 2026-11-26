@@ -24,7 +24,7 @@ Edit `contract/feedback.md` (approved). New fields (moments only; the overall is
 
 | Field | Rule |
 |---|---|
-| `moments[].care`, `moments[].challenge` | same; required |
+| `moments[].care`, `moments[].challenge` | 0 to 1; required |
 
 - Care Personally is the horizontal axis (more care is further right); Challenge Directly the vertical (more challenge is higher).
 - A moment's quadrant must agree with its numbers: radical candor is high care and high challenge (both above 0.5), ruinous empathy high care and low challenge, obnoxious aggression low care and high challenge, manipulative insincerity both below. Exactly 0.5 counts as neither side and is rejected.

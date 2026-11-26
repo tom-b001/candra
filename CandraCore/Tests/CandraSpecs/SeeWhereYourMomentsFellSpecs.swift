@@ -40,7 +40,7 @@ final class SeeWhereYourMomentsFellSpecs {
         aValidAnswer()
         agent.willAnswerWithAxes(care: 1.4, challenge: 0.8, onMomentAt: "02:10")
         try await analyse()
-        you.areToldAnswerWasRejected(mentioning: "moment 1")
+        you.areToldAnswerWasRejected(mentioning: "outside 0 to 1")
         you.seeNoFeedback()
     }
 
@@ -49,16 +49,16 @@ final class SeeWhereYourMomentsFellSpecs {
         aValidAnswer()
         agent.willAnswerWithAxes(care: 0.2, challenge: 0.8, onMomentAt: "02:10")
         try await analyse()
-        you.areToldAnswerWasRejected(mentioning: "moment 1")
+        you.areToldAnswerWasRejected(mentioning: "doesn't match")
         you.seeNoFeedback()
     }
 
-    @Test("S22 a value of exactly 0.5 is on neither side, so it rejects the answer")
+    @Test("S22b a value of exactly 0.5 is on neither side, so it rejects the answer")
     func s22Half() async throws {
         aValidAnswer()
         agent.willAnswerWithAxes(care: 0.5, challenge: 0.8, onMomentAt: "02:10")
         try await analyse()
-        you.areToldAnswerWasRejected(mentioning: "moment 1")
+        you.areToldAnswerWasRejected(mentioning: "doesn't match")
         you.seeNoFeedback()
     }
 

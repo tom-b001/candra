@@ -36,8 +36,8 @@ prompt (`docs/features/get-candor-feedback.md`) and asks for exactly this.
 | `moments[].quote` | non-empty; approximate |
 | `moments[].quadrant` | as `overall.quadrant` |
 | `moments[].care`, `moments[].challenge` | numbers from 0 to 1, required; care is the horizontal axis (more is further right), challenge the vertical (more is higher). They place the moment's dot and are never shown |
-| `moments[].why` | non-empty |
 | `moments[].quadrant` vs numbers | must agree: radical candor is care and challenge both above 0.5, ruinous empathy high care and low challenge, obnoxious aggression low care and high challenge, manipulative insincerity both below. Exactly 0.5 is on neither side and is rejected |
+| `moments[].why` | non-empty |
 | `moments[].pointer` | optional; left out when there is nothing useful to say (e.g. a moment that went well); `null` counts as left out. If present, non-empty text |
 | `tips` | 2 or 3 non-empty strings |
 | `cantShow` | one non-empty line on what the transcript can't show |

@@ -41,6 +41,7 @@ extension ShownMoment {
 public final class Agent: @unchecked Sendable {
     private let fake: FakeAgentCommand?
     private var lastAnswer: [String: Any]?
+    private var lastInACodeFence = false
 
     public init() {
         do {
@@ -75,6 +76,7 @@ public final class Agent: @unchecked Sendable {
             "score": 87,
         ]
         lastAnswer = answer
+        lastInACodeFence = inACodeFence
         script(answer, inACodeFence: inACodeFence, sourceLocation: sourceLocation)
     }
 
@@ -108,7 +110,7 @@ public final class Agent: @unchecked Sendable {
         change(&moments[index])
         answer["moments"] = moments
         lastAnswer = answer
-        script(answer, inACodeFence: false, sourceLocation: sourceLocation)
+        script(answer, inACodeFence: lastInACodeFence, sourceLocation: sourceLocation)
     }
 
     private func script(_ answer: [String: Any], inACodeFence: Bool, sourceLocation: SourceLocation) {

@@ -115,17 +115,17 @@ public final class CandraApp: @unchecked Sendable {
         guard let feedback, let data = try? JSONEncoder().encode(feedback),
             let json = try? JSONSerialization.jsonObject(with: data)
         else { return false }
-        return Self.containsNumber(json, key: nil)
+        return Self.containsNumber(json, key: nil, inMoment: false)
     }
 
-    private static func containsNumber(_ json: Any, key: String?) -> Bool {
+    private static func containsNumber(_ json: Any, key: String?, inMoment: Bool) -> Bool {
         if let object = json as? [String: Any] {
-            return object.contains { containsNumber($0.value, key: $0.key) }
+            return object.contains { containsNumber($0.value, key: $0.key, inMoment: inMoment || $0.key == "moments") }
         }
         if let array = json as? [Any] {
-            return array.contains { containsNumber($0, key: key) }
+            return array.contains { containsNumber($0, key: key, inMoment: inMoment) }
         }
-        return json is NSNumber && key != "timestamp" && key != "care" && key != "challenge"
+        return json is NSNumber && key != "timestamp" && !(inMoment && (key == "care" || key == "challenge"))
     }
 
     /// The opened meeting's header as shown.

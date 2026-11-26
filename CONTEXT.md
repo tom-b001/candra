@@ -13,7 +13,8 @@
   Insincerity. It comes from two axes, Care Personally and Challenge Directly.
 - **Overall**: the meeting's quadrant as a whole.
 - **Moment**: one notable thing You said. It has a quote, a timestamp, its quadrant, why it
-  landed there and, where it helps, a pointer.
+  landed there and, where it helps, a pointer. It also has care and challenge (0 to 1), which only
+  place its dot on the 2×2 and are never shown; its quadrant must agree with them.
 - **Pointer**: a short hint on what to do instead at that moment. Left out when there is
   nothing useful to say, e.g. a moment that went well.
 - **Tip**: one concrete thing to try next time.
