@@ -15,10 +15,10 @@ Open a meeting, press **Analyse**, and get Radical Candor coaching on how you sh
 - The AI is called only when you press **Analyse**, once per press. Opening a meeting never calls it.
 - The prompt contains only the meeting (title, date, duration, turns with speaker and timestamp) and the coaching principles, plus the seconds of each of your turns as the only timestamps a moment may use (S19). Nothing you type afterwards can reach it, so pushback can't move a quadrant.
 - The meeting detail shows the transcript and the feedback side by side, so both are on screen at once (the window has the room). Analyse sits in the header. Before any analysis the feedback pane says so and points at Analyse.
-- The feedback pane is a fixed-width column that scrolls on its own; the transcript takes the rest and scrolls on its own. The moments' lines are lightly highlighted in the transcript. Clicking a moment scrolls the transcript to its line and highlights it more strongly. Every timestamp written in the feedback (summary, notes, why, tips; not the rewrite) is a link that does the same: your turn at that time, else the turn under way then. Clock times ("9:30 AM") aren't links.
+- The feedback pane is a fixed-width column that scrolls on its own; the transcript takes the rest and scrolls on its own. The moments' lines are lightly highlighted in the transcript. Clicking a moment scrolls the transcript to its line and highlights it more strongly. Every timestamp written in the feedback (summary, notes, why, tips; not the pointer) is a link that does the same: your turn at that time, else the turn under way then. Clock times ("9:30 AM") aren't links.
 - While it runs, the feedback pane shows a spinner, the elapsed time and a **Cancel** button. Cancel stops the agent and leaves the previous state as it was.
 - Feedback shows: the overall quadrant with one sentence of evidence; reliability as one line (low, medium or high), with its note and the meeting type behind a click, collapsed by default; the moments; 2–3 tips; and one line on what a transcript can't show.
-- Each moment shows its timestamp, quote, quadrant, why and rewrite, in transcript order.
+- Each moment shows its timestamp, quote, quadrant, why and, if it has one, pointer, in transcript order. A moment that went well has no pointer and no "do better" line (S15–S17).
 - There is no score or number anywhere.
 - Feedback lives in memory: it stays while Candra is open (switching meetings and back keeps it) and is gone on quit. Pressing Analyse again replaces it.
 - A meeting where You said nothing (no turns, or only Them) doesn't call the AI. Feedback says there is nothing of yours to analyse.
@@ -43,7 +43,7 @@ New `contract/feedback.md` (approved): the JSON the AI must return.
 | `moments[].quote` | non-empty; approximate |
 | `moments[].quadrant` | as `overall.quadrant` |
 | `moments[].why` | non-empty |
-| `moments[].rewrite` | non-empty |
+| `moments[].pointer` | optional; if present, non-empty |
 | `tips` | 2 or 3 non-empty strings |
 | `cantShow` | one non-empty line on what the transcript can't show |
 

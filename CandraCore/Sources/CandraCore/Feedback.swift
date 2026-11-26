@@ -19,15 +19,15 @@ public struct Moment: Codable, Equatable, Sendable {
     public let quote: String
     public let quadrant: Quadrant
     public let why: String
-    public let rewrite: String
-    public var pointer: String?
+    /// A short pointer on what to do instead; left out when there is nothing useful to say.
+    public let pointer: String?
 
-    public init(timestamp: Int, quote: String, quadrant: Quadrant, why: String, rewrite: String) {
+    public init(timestamp: Int, quote: String, quadrant: Quadrant, why: String, pointer: String? = nil) {
         self.timestamp = timestamp
         self.quote = quote
         self.quadrant = quadrant
         self.why = why
-        self.rewrite = rewrite
+        self.pointer = pointer
     }
 
     /// The timestamp as "mm:ss", or "h:mm:ss" from an hour up.

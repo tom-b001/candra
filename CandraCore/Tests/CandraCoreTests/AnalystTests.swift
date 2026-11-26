@@ -7,8 +7,8 @@ struct AnalystTests {
     static let answer = """
         {"overall":{"quadrant":"ruinous-empathy","summary":"s"},
          "reliability":{"level":"low","note":"n"},"meetingType":"stand-up",
-         "moments":[{"timestamp":130,"quote":"q","quadrant":"manipulative-insincerity","why":"w","rewrite":"r"},
-                    {"timestamp":300,"quote":"q2","quadrant":"radical-candor","why":"w","rewrite":"r"}],
+         "moments":[{"timestamp":130,"quote":"q","quadrant":"manipulative-insincerity","why":"w","pointer":"r"},
+                    {"timestamp":300,"quote":"q2","quadrant":"radical-candor","why":"w","pointer":"r"}],
          "tips":["a","b"],"cantShow":"c","score":87}
         """
 
@@ -56,9 +56,9 @@ struct AnalystTests {
         ("\"meetingType\":\"stand-up\"", "\"meetingType\":\"\"", "meeting type is empty"),
         ("\"cantShow\":\"c\"", "\"cantShow\":\"\"", "can't show is empty"),
         ("\"quote\":\"q\"", "\"quote\":\"\"", "moment 1 has no quote"),
-        ("\"why\":\"w\",\"rewrite\":\"r\"},\n", "\"why\":\"\",\"rewrite\":\"r\"},\n", "moment 1 has no reason"),
-        ("\"quote\":\"q2\",\"quadrant\":\"radical-candor\",\"why\":\"w\",\"rewrite\":\"r\"",
-         "\"quote\":\"q2\",\"quadrant\":\"radical-candor\",\"why\":\"w\",\"rewrite\":\" \"", "moment 2 has no rewrite"),
+        ("\"why\":\"w\",\"pointer\":\"r\"},\n", "\"why\":\"\",\"pointer\":\"r\"},\n", "moment 1 has no reason"),
+        ("\"quote\":\"q2\",\"quadrant\":\"radical-candor\",\"why\":\"w\",\"pointer\":\"r\"",
+         "\"quote\":\"q2\",\"quadrant\":\"radical-candor\",\"why\":\"w\",\"pointer\":\" \"", "moment 2 has a blank pointer"),
         ("\"timestamp\":300", "\"timestamp\":135", "moment 2 is at 02:15, when you didn't speak"),
         ("\"timestamp\":130", "\"timestamp\":131", "moment 1 is at 02:11"),
         ("\"timestamp\":130", "\"timestamp\":400", "moment 1 is at 06:40"),
@@ -79,7 +79,7 @@ struct AnalystTests {
     }
 
     @Test func rejectsTooFewOrTooManyMoments() throws {
-        let moment = "{\"timestamp\":130,\"quote\":\"q\",\"quadrant\":\"radical-candor\",\"why\":\"w\",\"rewrite\":\"r\"}"
+        let moment = "{\"timestamp\":130,\"quote\":\"q\",\"quadrant\":\"radical-candor\",\"why\":\"w\",\"pointer\":\"r\"}"
         func answer(moments: Int) -> String {
             let list = Array(repeating: moment, count: moments).joined(separator: ",")
             return """
@@ -104,6 +104,14 @@ struct AnalystTests {
     @Test func acceptsThreeTips() {
         let three = Self.answer.replacingOccurrences(of: "\"tips\":[\"a\",\"b\"]", with: "\"tips\":[\"a\",\"b\",\"c\"]")
         #expect(Self.rejection(of: three) == nil)
+    }
+
+    @Test func promptAsksForAPointerOnlyWhereItHelps() {
+        let prompt = Analyst.prompt(for: Self.meeting)
+        #expect(prompt.contains("\"pointer\""))
+        #expect(prompt.contains("only where"))
+        #expect(prompt.contains("never add a \"do better\" line"))
+        #expect(!prompt.contains("rewrite"))
     }
 
     @Test func promptHasTheMeetingAndThePrinciples() {
