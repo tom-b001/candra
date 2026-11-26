@@ -8,6 +8,10 @@ extension Analyst {
         let turns = meeting.turns
             .map { "[\($0.timestampText)] \($0.speaker.rawValue): \($0.text)" }
             .joined(separator: "\n")
+        var seen = Set<Int>()
+        let allowed = meeting.turns.filter { $0.speaker == .you }.map(\.offset)
+            .filter { seen.insert($0).inserted }.sorted()
+            .map(String.init).joined(separator: ", ")
         return """
             You are a Radical Candor coach. Read this meeting transcript and give the speaker "You" \
             feedback on how they showed up. "Them" is everyone else, merged.
@@ -36,6 +40,8 @@ extension Analyst {
             "tips":["<2 or 3 concrete things to try next time>"],\
             "cantShow":"<one line on what a transcript can't show>"}
             Give 2 to 5 moments, in transcript order.
+            Allowed moment timestamps (seconds): \(allowed)
+            A moment's timestamp must be copied exactly from that list. Never estimate or round one.
 
             Meeting: \(meeting.title)
             Date: \(meeting.date.formatted(date: .complete, time: .shortened))
