@@ -91,6 +91,15 @@ public final class Hex: @unchecked Sendable {
         }
     }
 
+    /// The folder is moved to the Trash (a rename, so it is gone from its path).
+    public func movesTheFolderToTheTrash(sourceLocation: SourceLocation = #_sourceLocation) {
+        do {
+            try folder.moveAway()
+        } catch {
+            Issue.record("Couldn't move the Hex folder to the Trash: \(error)", sourceLocation: sourceLocation)
+        }
+    }
+
     /// Nothing creates the folder until Hex saves into it, so there's nothing to do.
     public func folderIsMissing() {}
 
@@ -550,6 +559,18 @@ public final class You: @unchecked Sendable {
             Issue.record(
                 "You were told \(candra.message ?? "nothing"), expected the Hex folder is missing at \(path)",
                 sourceLocation: sourceLocation)
+        }
+    }
+
+    /// Within a few seconds there is no message about the Hex folder.
+    public func areToldNothingAboutTheHexFolder(sourceLocation: SourceLocation = #_sourceLocation) async {
+        guard let candra else {
+            Issue.record("You haven't opened Candra", sourceLocation: sourceLocation)
+            return
+        }
+        await candra.wait { candra.message == nil }
+        if let message = candra.message {
+            Issue.record("You were still told: \(message)", sourceLocation: sourceLocation)
         }
     }
 
