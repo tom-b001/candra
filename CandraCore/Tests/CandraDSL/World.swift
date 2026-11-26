@@ -16,6 +16,9 @@ public func worldWithAgent() -> (Hex, You, Agent) {
     return (hex, You(hex: hex, agent: agent), agent)
 }
 
+/// Another Hex folder, apart from the usual one.
+public func otherHex() -> Hex { Hex() }
+
 /// Hex, the app that records meetings and saves their transcripts.
 public final class Hex: @unchecked Sendable {
     let folder = HexFolder()
@@ -62,6 +65,15 @@ public final class Hex: @unchecked Sendable {
             : "# Meeting\n\n- **Date:** Monday, November 23, 2026, 8:00 AM\n- **Duration:** 10:00\n"
     }
 
+    /// The folder is deleted.
+    public func removesTheFolder(sourceLocation: SourceLocation = #_sourceLocation) {
+        do {
+            try folder.remove()
+        } catch {
+            Issue.record("Couldn't delete the Hex folder: \(error)", sourceLocation: sourceLocation)
+        }
+    }
+
     /// Nothing creates the folder until Hex saves into it, so there's nothing to do.
     public func folderIsMissing() {}
 
@@ -78,6 +90,7 @@ public final class You: @unchecked Sendable {
     private let hex: Hex
     private var candra: CandraApp?
     private let agent: Agent?
+    private let settings = SpecSettings()
 
     init(hex: Hex, agent: Agent? = nil) {
         self.hex = hex
@@ -85,9 +98,40 @@ public final class You: @unchecked Sendable {
     }
 
     public func openCandra() async throws {
-        let app = CandraApp(hexFolder: hex.folder.url)
+        let app = CandraApp(hexFolder: hex.folder.url, settings: settings.defaults)
         try await app.open()
         candra = app
+    }
+
+    /// You quit and open Candra again; the settings stay.
+    public func quitsAndReopensCandra() async throws {
+        candra = nil
+        try await openCandra()
+    }
+
+    /// You pick that folder in Settings.
+    public func choosesTheHexFolder(of other: Hex, sourceLocation: SourceLocation = #_sourceLocation) async {
+        guard let candra else {
+            Issue.record("You haven't opened Candra", sourceLocation: sourceLocation)
+            return
+        }
+        candra.chooseHexFolder(other.folder.url)
+    }
+
+    /// You press "Use default" in Settings.
+    public func usesTheDefaultHexFolder(sourceLocation: SourceLocation = #_sourceLocation) async {
+        guard let candra else {
+            Issue.record("You haven't opened Candra", sourceLocation: sourceLocation)
+            return
+        }
+        candra.useDefaultHexFolder()
+    }
+
+    /// No meeting is open.
+    public func seeNoMeetingOpen(sourceLocation: SourceLocation = #_sourceLocation) {
+        if let opened = candra?.opened {
+            Issue.record("You see \(opened) open, expected no meeting", sourceLocation: sourceLocation)
+        }
     }
 
     /// You press Analyse on the opened meeting.
@@ -375,11 +419,16 @@ public final class You: @unchecked Sendable {
     }
 
     public func areToldHexFolderIsMissing(sourceLocation: SourceLocation = #_sourceLocation) {
+        areToldHexFolderIsMissing(at: hex, sourceLocation: sourceLocation)
+    }
+
+    /// The message says the Hex folder is missing and names that folder's path.
+    public func areToldHexFolderIsMissing(at missing: Hex, sourceLocation: SourceLocation = #_sourceLocation) {
         guard let candra else {
             Issue.record("You haven't opened Candra", sourceLocation: sourceLocation)
             return
         }
-        let path = hex.folder.url.path
+        let path = missing.folder.url.path
         let message = candra.message ?? ""
         if !message.contains("Hex folder") || !message.contains(path) {
             Issue.record(
@@ -388,6 +437,16 @@ public final class You: @unchecked Sendable {
             )
         }
     }
+}
+
+/// A settings store of this spec's own, so specs never touch the real preferences.
+final class SpecSettings: @unchecked Sendable {
+    let name = "CandraSpecs-\(UUID().uuidString)"
+    let defaults: UserDefaults
+
+    init() { defaults = UserDefaults(suiteName: name)! }
+
+    deinit { defaults.removePersistentDomain(forName: name) }
 }
 
 /// One fixed week (Monday 23 to Sunday 29 November 2026) that specs name days from.

@@ -1,0 +1,76 @@
+import CandraDSL
+import Testing
+
+final class ChooseTheHexFolderSpecs {
+    let (hex, you) = world()
+
+    @Test("S1 choosing another Hex folder lists its meetings instead")
+    func s1() async throws {
+        let archive = otherHex()
+        hex.hasMeeting(on: "Thursday", at: "09:30")
+        archive.hasMeeting(on: "Tuesday", at: "14:00")
+        try await you.openCandra()
+        await you.seeMeetings(["Thursday 09:30"])
+        await you.choosesTheHexFolder(of: archive)
+        await you.seeMeetings(["Tuesday 14:00"])
+    }
+
+    @Test("S2 the chosen folder is remembered after quitting and reopening")
+    func s2() async throws {
+        let archive = otherHex()
+        hex.hasMeeting(on: "Thursday", at: "09:30")
+        archive.hasMeeting(on: "Tuesday", at: "14:00")
+        try await you.openCandra()
+        await you.choosesTheHexFolder(of: archive)
+        try await you.quitsAndReopensCandra()
+        await you.seeMeetings(["Tuesday 14:00"])
+    }
+
+    @Test("S3 using the default goes back to the usual Hex folder")
+    func s3() async throws {
+        let archive = otherHex()
+        hex.hasMeeting(on: "Thursday", at: "09:30")
+        archive.hasMeeting(on: "Tuesday", at: "14:00")
+        try await you.openCandra()
+        await you.choosesTheHexFolder(of: archive)
+        await you.seeMeetings(["Tuesday 14:00"])
+        await you.usesTheDefaultHexFolder()
+        await you.seeMeetings(["Thursday 09:30"])
+    }
+
+    @Test("S4 a transcript saved in the chosen folder appears, one in the old folder does not")
+    func s4() async throws {
+        let archive = otherHex()
+        hex.hasMeeting(on: "Thursday", at: "09:30")
+        archive.hasMeeting(on: "Tuesday", at: "14:00")
+        try await you.openCandra()
+        await you.choosesTheHexFolder(of: archive)
+        hex.savesMeeting(on: "Friday", at: "10:00")
+        archive.savesMeeting(on: "Wednesday", at: "11:00")
+        await you.seeMeetings(["Wednesday 11:00", "Tuesday 14:00"])
+    }
+
+    @Test("S5 choosing another folder closes the open meeting")
+    func s5() async throws {
+        let archive = otherHex()
+        hex.hasMeeting(on: "Thursday", at: "09:30")
+        archive.hasMeeting(on: "Tuesday", at: "14:00")
+        try await you.openCandra()
+        you.opensMeeting(on: "Thursday", at: "09:30")
+        await you.choosesTheHexFolder(of: archive)
+        you.seeNoMeetingOpen()
+    }
+
+    @Test("S6 a chosen folder that goes missing is reported, not replaced by the default")
+    func s6() async throws {
+        let archive = otherHex()
+        hex.hasMeeting(on: "Thursday", at: "09:30")
+        archive.hasMeeting(on: "Tuesday", at: "14:00")
+        try await you.openCandra()
+        await you.choosesTheHexFolder(of: archive)
+        archive.removesTheFolder()
+        try await you.quitsAndReopensCandra()
+        you.areToldHexFolderIsMissing(at: archive)
+        await you.seeMeetings([])
+    }
+}
