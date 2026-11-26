@@ -102,6 +102,13 @@ public final class CandraApp: @unchecked Sendable {
         await session.analyse(openedMeeting, using: Analyst(command: command))
     }
 
+    /// The overall quadrant the list marks the meeting on that weekday and "HH:mm" with; nil when it has no mark.
+    public func markedQuadrant(day: String, time: String) throws -> Quadrant? {
+        guard let meeting = shelf.meetings.first(where: { Self.describe($0).day == day && Self.describe($0).time == time })
+        else { throw MeetingLibraryError.meetingNotFound("\(day) \(time)") }
+        return session.overall(of: meeting)
+    }
+
     /// The opened meeting's feedback as shown, or nil if there is none.
     public var feedback: Feedback? {
         guard let openedMeeting, case .result(let feedback) = session.state(of: openedMeeting) else { return nil }

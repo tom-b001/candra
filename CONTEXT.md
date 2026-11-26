@@ -37,6 +37,7 @@
 - `hex.savesMeeting(on:at:)`: Hex saves a transcript while Candra is open.
 - `you.seeMeetings(_:)`: the listed meetings, in order, as `Thursday 15:00`.
 - `you.seeMeeting(on:at:lasting:titled:)`: one meeting's details as shown.
+- `you.seeMeetingMarkedAnalysed(on:at:as:)` / `you.seeMeetingNotMarked(on:at:)`: the list marks that meeting with its overall quadrant / has no mark on it.
 - `you.areToldHexFolderIsMissing()`: the message says the Hex folder is missing and names the path.
 - `you.opensMeeting(on:at:)`: pick that meeting in the list.
 - `you.seeOpenMeeting(on:at:lasting:titled:)`: the opened meeting's header as shown.

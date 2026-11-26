@@ -458,6 +458,41 @@ public final class You: @unchecked Sendable {
         }
     }
 
+    /// The list marks that meeting as analysed, with this overall quadrant.
+    public func seeMeetingMarkedAnalysed(
+        on day: String, at time: String, as quadrant: Quadrant, sourceLocation: SourceLocation = #_sourceLocation
+    ) {
+        let marked = marker(on: day, at: time, sourceLocation: sourceLocation)
+        if marked != .some(quadrant) {
+            Issue.record(
+                "You see \(marked.flatMap { $0.map { "\($0)" } } ?? "no mark") on \(day) \(time), expected \(quadrant)",
+                sourceLocation: sourceLocation)
+        }
+    }
+
+    /// The list has no mark on that meeting.
+    public func seeMeetingNotMarked(
+        on day: String, at time: String, sourceLocation: SourceLocation = #_sourceLocation
+    ) {
+        if let marked = marker(on: day, at: time, sourceLocation: sourceLocation), let quadrant = marked {
+            Issue.record("You see \(quadrant) marked on \(day) \(time), expected no mark", sourceLocation: sourceLocation)
+        }
+    }
+
+    /// The mark on the listed meeting: nil when Candra isn't open or the meeting isn't listed, .some(nil) when unmarked.
+    private func marker(on day: String, at time: String, sourceLocation: SourceLocation) -> Quadrant?? {
+        guard let candra else {
+            Issue.record("You haven't opened Candra", sourceLocation: sourceLocation)
+            return nil
+        }
+        do {
+            return .some(try candra.markedQuadrant(day: day, time: time))
+        } catch {
+            Issue.record("You see no such meeting in the list: \(error)", sourceLocation: sourceLocation)
+            return nil
+        }
+    }
+
     /// The opened meeting's header as shown.
     public func seeOpenMeeting(
         on day: String,
