@@ -55,39 +55,43 @@ public struct ShownDot: Equatable, Sendable {
 
 /// Drives Candra in-process through CandraCore's top-level operations, as the app does.
 public final class CandraApp: @unchecked Sendable {
-    private let library: MeetingLibrary
-    private let lock = NSLock()
-    private var meetings: [Meeting] = []
-    private var watcher: MeetingWatcher?
-    private var openedMeeting: Meeting?
-    public private(set) var message: String?
+    private let shelf: MeetingShelf
     private let session: AnalysisSession
     private var selection: Int?
 
-    public init(hexFolder: URL, feedbackFolder: URL) {
-        library = MeetingLibrary(folder: hexFolder)
+    public init(hexFolder: URL, settings: any SettingsStore, feedbackFolder: URL) {
+        shelf = MeetingShelf(setting: HexFolderSetting(store: settings, defaultFolder: hexFolder))
         session = AnalysisSession(store: FeedbackStore(folder: feedbackFolder))
     }
 
     public func open() async throws {
-        do {
-            watcher = try library.watch { [weak self] meetings in self?.show(meetings) }
-            show(try library.meetings())
-        } catch {
-            message = error.localizedDescription
-        }
+        shelf.start()
     }
 
+    /// Picks that folder in Settings.
+    public func chooseHexFolder(_ folder: URL) {
+        shelf.choose(folder)
+        selection = nil
+    }
+
+    /// Presses "Use default" in Settings.
+    public func useDefaultHexFolder() {
+        shelf.useDefault()
+        selection = nil
+    }
+
+    public var message: String? { shelf.problem }
+    private var openedMeeting: Meeting? { shelf.opened }
+
     public var listed: [ListedMeeting] {
-        lock.withLock { meetings }.map(Self.describe)
+        shelf.meetings.map(Self.describe)
     }
 
     /// Picks the listed meeting on that weekday and "HH:mm" in the list.
     public func openMeeting(day: String, time: String) throws {
-        let listed = lock.withLock { meetings }
-        guard let meeting = listed.first(where: { Self.describe($0).day == day && Self.describe($0).time == time })
+        guard let meeting = shelf.meetings.first(where: { Self.describe($0).day == day && Self.describe($0).time == time })
         else { throw MeetingLibraryError.meetingNotFound("\(day) \(time)") }
-        openedMeeting = try library.meeting(fileName: meeting.fileName)
+        try shelf.open(fileName: meeting.fileName)
         selection = nil
     }
 
@@ -196,10 +200,6 @@ public final class CandraApp: @unchecked Sendable {
         while !condition() && Date() < deadline {
             try? await Task.sleep(for: .milliseconds(50))
         }
-    }
-
-    private func show(_ meetings: [Meeting]) {
-        lock.withLock { self.meetings = meetings }
     }
 
     private static func describe(_ meeting: Meeting) -> ListedMeeting {

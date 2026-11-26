@@ -29,6 +29,7 @@ struct ContentView: View {
         }
         .frame(minWidth: 1100, minHeight: 480)
         .task { model.start() }
+        .onChange(of: model.library.folder) { selection = nil }
     }
 }
 
