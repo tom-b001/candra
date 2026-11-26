@@ -53,7 +53,7 @@ No numeric score field. Unknown extra fields are ignored. The answer may be wrap
 
 - `CandraCore` gets `Feedback` (Codable; validation against the meeting is candra-bdv.3), `Analyst` and a prompt builder. `Analyst.analyse(meeting)` runs the machine's agent command and returns feedback or a typed error (nothing of yours to analyse, agent failed with last error line, invalid answer with a reason, cancelled).
 - The agent command comes from `~/.config/agents/bin/agentcmd opus` (a JSON array to run); the prompt goes in as the last argument, or on stdin when the command is `claude`. Injectable, so specs use `FakeAgentCommand`.
-- The app view model holds the state per meeting (idle, running with start time, result, error). Mockup: `mockup.html`.
+- `AnalysisSession` in `CandraCore` holds the state per meeting, keyed by file name (idle, running with start time, result, error). A second Analyse on a meeting that is running is ignored; a cancelled run restores the previous state. Mockup: `mockup.html`.
 
 ## Key decisions
 
