@@ -12,7 +12,7 @@ Feedback survives quitting Candra, opens instantly, and the meeting list shows w
 - A successful analysis is saved at once, in `~/Library/Application Support/Candra/`, as one JSON file per transcript, named after the transcript's file name. Candra still never writes to the Hex folder.
 - Reopening Candra, or opening a meeting, shows its saved feedback without calling the AI. The AI is still called only when you press Analyse.
 - Analysing again replaces the saved feedback, but only when the new run succeeds. A failed run (agent error, rejected answer) shows its error as today and leaves the saved file alone, so the old feedback is back next time. A cancel leaves everything as it was, including a "couldn't be saved" note. Only the agent-error case has a spec (S5); the others share its code path.
-- The list marks each analysed meeting with a small dot in its overall quadrant's colour. Un-analysed meetings have no mark. The mark appears as soon as an analysis finishes.
+- The list marks each analysed meeting with a small dot in its overall quadrant's colour. Un-analysed meetings have no mark. The mark appears as soon as an analysis finishes, and is hidden while a re-run is in progress (a cancel brings it back).
 - A saved file that can't be read (damaged, or from an older format) counts as not analysed: no error, no partial feedback. The next Analyse overwrites it.
 - Feedback for a transcript that has left the Hex folder is kept but isn't listed.
 - If saving fails (e.g. the folder can't be written), the new feedback still shows and Candra says it couldn't be saved. It is not marked analysed after a relaunch.
@@ -24,7 +24,7 @@ No change to `contract/feedback.md`. The saved file holds the feedback exactly a
 
 ## Design
 
-- `FeedbackStore` in `CandraCore`: save and load by file name , over a folder (injectable; specs use a temporary one; default Application Support/Candra). Writes are atomic.
+- `FeedbackStore` in `CandraCore`: save and load by file name, over a folder (injectable; specs use a temporary one; default Application Support/Candra). Writes are atomic.
 - `AnalysisSession` takes a store: an unknown meeting loads its saved feedback as `.result`; a successful run saves before it shows. The list asks the session for each meeting's overall (`overall(of:)`), loading only the rows it shows.
 - App: `FeedbackModel` uses the default store; the list rows show the marker (`mockup.html`).
 
