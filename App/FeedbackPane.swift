@@ -163,7 +163,7 @@ private struct MomentView: View {
                     QuadrantBadge(quadrant: moment.quadrant)
                 }
                 LinkedText("“\(moment.quote)”").italic()
-                LinkedText(moment.why)
+                LinkedText(moment.why).padding(.top, 6)
                 if let pointer = moment.pointer {
                     (Text("Pointer: ").bold() + Text(verbatim: pointer))
                         .padding(.horizontal, 10)
