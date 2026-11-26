@@ -8,7 +8,8 @@
 - **You / Them**: Hex's speaker labels. You is your microphone. Them is everyone else, merged.
 - **Analysis**: running one kind of AI review on a meeting. In the MVP the only kind is candor.
 - **Feedback**: the result of a candor analysis: an overall quadrant, moments, tips and reliability.
-- **Analysis session**: each meeting's analysis state (idle, running, result or error) while Candra is open. It is gone on quit.
+- **Analysis session**: each meeting's analysis state (idle, running, result or error) while Candra is open. A meeting starts from its saved feedback, and a successful run is saved.
+- **Feedback store**: one JSON file per transcript (named `<transcript file name>.json`) in `~/Library/Application Support/Candra/`. An unreadable file counts as not analysed.
 - **Quadrant**: one of Radical Candor, Ruinous Empathy, Obnoxious Aggression or Manipulative
   Insincerity. It comes from two axes, Care Personally and Challenge Directly.
 - **Overall**: the meeting's quadrant as a whole.
@@ -47,6 +48,12 @@
 - `agent.willAnswerWith(_:)`: the AI returns this raw text.
 - `agent.willFail(saying:)`: the agent command exits with an error.
 - `agent.wasNotCalled()` / `agent.wasCalledTimes(_:)`: how often the AI ran.
+- `you.quitsAndReopensCandra()`: quit and open Candra again on the same Hex folder; what it saved stays, what it only held in memory is gone.
+- `you.seeSavedFeedbackFile(forMeetingOn:at:)` / `you.seeNoSavedFeedbackFile(forMeetingOn:at:)`: Candra has / hasn't saved feedback for that meeting in its own folder.
+- `you.savedFeedbackIsDamaged(forMeetingOn:at:)`: that meeting's saved feedback can't be read.
+- `you.feedbackCannotBeSaved()`: Candra's own folder can't be written to.
+- `you.areToldFeedbackWasNotSaved()`: the message says the feedback couldn't be saved.
+- `hex.removesMeeting(on:at:)`: the transcript is deleted from the Hex folder.
 - `agent.wasGivenTheMeeting(saying:)`: the prompt had those turns.
 - `you.seePlot(overall:dots:)`: the 2×2 emphasises that quadrant and has one dot per moment, in order, as `.dot(at:quadrant:)`.
 - `you.seeMoment(at:placedFurtherRightThanMomentAt:)`: the first moment's dot sits further right than the second's.

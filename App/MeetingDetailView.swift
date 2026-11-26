@@ -61,6 +61,7 @@ struct OpenedMeetingView: View {
                 Divider()
                 FeedbackPane(
                     state: state,
+                    saveProblem: feedback.saveProblem(of: meeting),
                     selectedMoment: jump?.timestamp,
                     analyse: { feedback.analyse(meeting) },
                     cancel: { feedback.cancel(meeting) },

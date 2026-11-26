@@ -8,17 +8,35 @@ public enum AnalysisState: Equatable, Sendable {
     case error(String)
 }
 
-/// Keeps each meeting's analysis for as long as the app is open. Nothing is saved: quitting drops it.
+/// Keeps each meeting's analysis. A meeting not yet seen in this session starts from its saved feedback, and a
+/// successful run is saved before it shows. A failed or cancelled run leaves the saved file alone.
 /// Analysing a meeting again replaces whatever it had.
 public final class AnalysisSession: @unchecked Sendable {
     private let lock = NSLock()
     private var states: [String: AnalysisState] = [:]
+    private var saveProblems: [String: String] = [:]
+    private let store: FeedbackStore?
 
-    public init() {}
+    /// Without a store, nothing is saved.
+    public init(store: FeedbackStore? = nil) {
+        self.store = store
+    }
 
-    /// The state of a meeting, by its file name. A meeting never analysed is idle.
+    /// The state of a meeting, by its file name. A meeting never analysed, and with nothing readable saved, is idle.
     public func state(of meeting: Meeting) -> AnalysisState {
-        lock.withLock { states[meeting.fileName] ?? .idle }
+        lock.withLock { stateLocked(of: meeting) }
+    }
+
+    private func stateLocked(of meeting: Meeting) -> AnalysisState {
+        if let state = states[meeting.fileName] { return state }
+        let state = store?.load(fileName: meeting.fileName).map(AnalysisState.result) ?? .idle
+        states[meeting.fileName] = state
+        return state
+    }
+
+    /// Plain words saying the meeting's last feedback couldn't be saved, or nil.
+    public func saveProblem(of meeting: Meeting) -> String? {
+        lock.withLock { saveProblems[meeting.fileName] }
     }
 
     /// Runs the analyst over the meeting, unless it is already running. The old feedback is replaced
@@ -32,18 +50,33 @@ public final class AnalysisSession: @unchecked Sendable {
     /// it (such as no agent command) ends as the error's plain words too.
     public func analyse(_ meeting: Meeting, making makeAnalyst: @Sendable () throws -> Analyst) async {
         let previous: AnalysisState? = lock.withLock {
-            if case .running = states[meeting.fileName] { return nil }
-            let before = states[meeting.fileName] ?? .idle
+            let before = stateLocked(of: meeting)
+            if case .running = before { return nil }
             states[meeting.fileName] = .running(since: Date())
+            saveProblems[meeting.fileName] = nil
             return before
         }
         guard let previous else { return }
         do {
-            set(.result(try await makeAnalyst().analyse(meeting)), for: meeting)
+            let feedback = try await makeAnalyst().analyse(meeting)
+            save(feedback, of: meeting)
+            set(.result(feedback), for: meeting)
         } catch AnalysisError.cancelled {
             set(previous, for: meeting)
         } catch {
             set(.error(error.localizedDescription), for: meeting)
+        }
+    }
+
+    private func save(_ feedback: Feedback, of meeting: Meeting) {
+        guard let store else { return }
+        do {
+            try store.save(feedback, fileName: meeting.fileName)
+        } catch {
+            lock.withLock {
+                saveProblems[meeting.fileName] =
+                    "The feedback couldn't be saved (\(error.localizedDescription)), so it will be gone when you quit."
+            }
         }
     }
 

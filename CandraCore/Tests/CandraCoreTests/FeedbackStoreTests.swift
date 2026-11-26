@@ -1,0 +1,69 @@
+import Foundation
+import Testing
+
+@testable import CandraCore
+
+struct FeedbackStoreTests {
+    let folder = FileManager.default.temporaryDirectory.appending(path: "store-\(UUID().uuidString)")
+    var store: FeedbackStore { FeedbackStore(folder: folder) }
+    let feedback = try! Analyst.feedback(from: AnalystTests.answer, for: AnalystTests.meeting)
+
+    @Test func savesAndLoadsByTranscriptFileName() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try store.save(feedback, fileName: "a.md")
+        #expect(store.load(fileName: "a.md") == feedback)
+        #expect(store.load(fileName: "b.md") == nil)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path) == ["a.md.json"])
+    }
+
+    @Test func savingAgainReplacesTheFile() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try store.save(feedback, fileName: "a.md")
+        let other = Feedback(
+            overall: .init(quadrant: .ruinousEmpathy, summary: "new"), reliability: feedback.reliability,
+            meetingType: "x", moments: feedback.moments, tips: feedback.tips, cantShow: "c")
+        try store.save(other, fileName: "a.md")
+        #expect(store.load(fileName: "a.md") == other)
+    }
+
+    @Test func aDamagedOrContractBreakingFileCountsAsNotSaved() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try "{ nope".write(to: folder.appending(path: "damaged.md.json"), atomically: true, encoding: .utf8)
+        let oneTip = AnalystTests.answer.replacingOccurrences(of: "\"tips\":[\"a\",\"b\"]", with: "\"tips\":[\"a\"]")
+        try oneTip.write(to: folder.appending(path: "broken.md.json"), atomically: true, encoding: .utf8)
+        #expect(store.load(fileName: "damaged.md") == nil)
+        #expect(store.load(fileName: "broken.md") == nil)
+    }
+
+    @Test func savingIntoAFolderThatCantBeMadeThrows() throws {
+        try "x".write(to: folder, atomically: true, encoding: .utf8)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        #expect(throws: (any Error).self) { try store.save(feedback, fileName: "a.md") }
+    }
+}
+
+struct SavedFeedbackSessionTests {
+    let folder = FileManager.default.temporaryDirectory.appending(path: "session-store-\(UUID().uuidString)")
+    let meeting = AnalystTests.meeting
+
+    @Test func aFailedRunKeepsTheSavedFileAndASecondSessionLoadsIt() async throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = FeedbackStore(folder: folder)
+        let saved = try Analyst.feedback(from: AnalystTests.answer, for: meeting)
+        try store.save(saved, fileName: meeting.fileName)
+
+        let session = AnalysisSession(store: store)
+        #expect(session.state(of: meeting) == .result(saved))
+        await session.analyse(meeting, using: Analyst(command: ["/usr/bin/false"]))
+        guard case .error = session.state(of: meeting) else {
+            Issue.record("expected an error")
+            return
+        }
+        #expect(AnalysisSession(store: store).state(of: meeting) == .result(saved))
+    }
+
+    @Test func aMeetingWithNothingSavedIsIdle() {
+        #expect(AnalysisSession(store: FeedbackStore(folder: folder)).state(of: meeting) == .idle)
+    }
+}

@@ -24,7 +24,7 @@ No change to `contract/feedback.md`. The saved file holds the feedback exactly a
 
 ## Design
 
-- `FeedbackStore` in `CandraCore`: save, load and list-saved by file name, over a folder (injectable; specs use a temporary one; default Application Support/Candra). Writes are atomic.
+- `FeedbackStore` in `CandraCore`: save and load by file name (listing what is saved comes with the list marks, candra-ry3.2), over a folder (injectable; specs use a temporary one; default Application Support/Candra). Writes are atomic.
 - `AnalysisSession` takes a store: an unknown meeting loads its saved feedback as `.result`; a successful run saves before it shows. The list asks the session which meetings are analysed and with what overall.
 - App: `FeedbackModel` uses the default store; the list rows show the marker (`mockup.html`).
 

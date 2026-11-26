@@ -61,11 +61,12 @@ public final class CandraApp: @unchecked Sendable {
     private var watcher: MeetingWatcher?
     private var openedMeeting: Meeting?
     public private(set) var message: String?
-    private let session = AnalysisSession()
+    private let session: AnalysisSession
     private var selection: Int?
 
     public init(hexFolder: URL, feedbackFolder: URL) {
         library = MeetingLibrary(folder: hexFolder)
+        session = AnalysisSession(store: FeedbackStore(folder: feedbackFolder))
     }
 
     public func open() async throws {
@@ -104,7 +105,7 @@ public final class CandraApp: @unchecked Sendable {
     }
 
     /// The note that the opened meeting's feedback couldn't be saved, or nil.
-    public var saveMessage: String? { nil }
+    public var saveMessage: String? { openedMeeting.flatMap(session.saveProblem(of:)) }
 
     /// The opened meeting's analysis error as shown, or "No meeting is open".
     public var analysisMessage: String? {
