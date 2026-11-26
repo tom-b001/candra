@@ -13,7 +13,8 @@
   Insincerity. It comes from two axes, Care Personally and Challenge Directly.
 - **Overall**: the meeting's quadrant as a whole.
 - **Moment**: one notable thing You said. It has a quote, a timestamp, its quadrant, why it
-  landed there and, where it helps, a pointer.
+  landed there and, where it helps, a pointer. It also has care and challenge (0 to 1), which only
+  place its dot on the 2×2 and are never shown; its quadrant must agree with them.
 - **Pointer**: a short hint on what to do instead at that moment. Left out when there is
   nothing useful to say, e.g. a moment that went well.
 - **Tip**: one concrete thing to try next time.
@@ -40,7 +41,8 @@
 - `you.seeTranscript(_:)`: the opened meeting's turns, in order, as shown.
 - `you.seeNothingWasSaid()`: the opened meeting says nothing was said.
 - `worldWithAgent()`: like `world()`, plus `agent`, the AI Candra asks for feedback (never a real model).
-- `agent.willAnswer(overall:reliability:meetingType:moments:tips:)`: the AI returns a valid answer (with a made-up score added, as models do); moments as `.moment(at:quote:quadrant:why:pointer:)`; `inACodeFence: true` wraps it in a markdown code fence.
+- `agent.willAnswer(overall:reliability:meetingType:moments:tips:)`: the AI returns a valid answer (with a made-up score added, as models do); moments as `.moment(at:quote:quadrant:why:pointer:care:challenge:)` (`care`/`challenge` default to the middle of the quadrant); `inACodeFence: true` wraps it in a markdown code fence.
+- `agent.willAnswerWithoutAxes(onMomentAt:)` / `agent.willAnswerWithAxes(care:challenge:onMomentAt:)`: the last scripted answer, except that moment has no care/challenge / has those values (out of range, or on the wrong side of its quadrant).
 - `agent.willAnswerWith(_:)`: the AI returns this raw text.
 - `agent.willFail(saying:)`: the agent command exits with an error.
 - `agent.wasNotCalled()` / `agent.wasCalledTimes(_:)`: how often the AI ran.

@@ -14,6 +14,8 @@ prompt (`docs/features/get-candor-feedback.md`) and asks for exactly this.
       "quote": "Can we agree a date?",
       "quadrant": "radical-candor",
       "why": "Specific and caring.",
+      "care": 0.8,
+      "challenge": 0.7,
       "pointer": "Name the date yourself."
     }
   ],
@@ -33,11 +35,13 @@ prompt (`docs/features/get-candor-feedback.md`) and asks for exactly this.
 | `moments[].timestamp` | seconds from the start; must equal the offset of one of You's turns |
 | `moments[].quote` | non-empty; approximate |
 | `moments[].quadrant` | as `overall.quadrant` |
+| `moments[].care`, `moments[].challenge` | numbers from 0 to 1, required; care is the horizontal axis (more is further right), challenge the vertical (more is higher). They place the moment's dot and are never shown |
+| `moments[].quadrant` vs numbers | must agree: radical candor is care and challenge both above 0.5, ruinous empathy high care and low challenge, obnoxious aggression low care and high challenge, manipulative insincerity both below. Exactly 0.5 is on neither side and is rejected |
 | `moments[].why` | non-empty |
 | `moments[].pointer` | optional; left out when there is nothing useful to say (e.g. a moment that went well); `null` counts as left out. If present, non-empty text |
 | `tips` | 2 or 3 non-empty strings |
 | `cantShow` | one non-empty line on what the transcript can't show |
 
-- No numeric score field. Unknown extra fields are ignored.
+- No numeric score field (a moment's care and challenge only place it). Unknown extra fields are ignored.
 - The answer may be wrapped in a markdown code fence, which Candra strips.
 - Anything else breaks the contract and the whole answer is rejected (candra-bdv.3).

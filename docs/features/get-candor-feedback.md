@@ -42,6 +42,7 @@ New `contract/feedback.md` (approved): the JSON the AI must return.
 | `moments[].timestamp` | seconds from the start; must equal the offset of one of You's turns |
 | `moments[].quote` | non-empty; approximate |
 | `moments[].quadrant` | as `overall.quadrant` |
+| `moments[].care`, `moments[].challenge` | 0 to 1, required, agree with the quadrant; see `contract/feedback.md` and `see-where-your-moments-fell.md` |
 | `moments[].why` | non-empty |
 | `moments[].pointer` | optional; left out when there is nothing useful to say (e.g. a moment that went well); `null` counts as left out. If present, non-empty text |
 | `tips` | 2 or 3 non-empty strings |

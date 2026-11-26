@@ -7,8 +7,8 @@ struct AnalystTests {
     static let answer = """
         {"overall":{"quadrant":"ruinous-empathy","summary":"s"},
          "reliability":{"level":"low","note":"n"},"meetingType":"stand-up",
-         "moments":[{"timestamp":130,"quote":"q","quadrant":"manipulative-insincerity","why":"w","pointer":"r"},
-                    {"timestamp":300,"quote":"q2","quadrant":"radical-candor","why":"w","pointer":"r"}],
+         "moments":[{"timestamp":130,"quote":"q","quadrant":"manipulative-insincerity","care":0.2,"challenge":0.3,"why":"w","pointer":"r"},
+                    {"timestamp":300,"quote":"q2","quadrant":"radical-candor","care":0.8,"challenge":0.9,"why":"w","pointer":"r"}],
          "tips":["a","b"],"cantShow":"c","score":87}
         """
 
@@ -57,8 +57,15 @@ struct AnalystTests {
         ("\"cantShow\":\"c\"", "\"cantShow\":\"\"", "can't show is empty"),
         ("\"quote\":\"q\"", "\"quote\":\"\"", "moment 1 has no quote"),
         ("\"why\":\"w\",\"pointer\":\"r\"},\n", "\"why\":\"\",\"pointer\":\"r\"},\n", "moment 1 has no reason"),
-        ("\"quote\":\"q2\",\"quadrant\":\"radical-candor\",\"why\":\"w\",\"pointer\":\"r\"",
-         "\"quote\":\"q2\",\"quadrant\":\"radical-candor\",\"why\":\"w\",\"pointer\":\" \"", "moment 2 has a blank pointer"),
+        ("\"quote\":\"q2\",\"quadrant\":\"radical-candor\",\"care\":0.8,\"challenge\":0.9,\"why\":\"w\",\"pointer\":\"r\"",
+         "\"quote\":\"q2\",\"quadrant\":\"radical-candor\",\"care\":0.8,\"challenge\":0.9,\"why\":\"w\",\"pointer\":\" \"", "moment 2 has a blank pointer"),
+        ("\"care\":0.2,", "", "moments[1].care is missing"),
+        ("\"challenge\":0.3,", "", "moments[1].challenge is missing"),
+        ("\"care\":0.2", "\"care\":-0.1", "moment 1 has a care or challenge outside 0 to 1"),
+        ("\"challenge\":0.3", "\"challenge\":1.01", "moment 1 has a care or challenge outside 0 to 1"),
+        ("\"care\":0.2", "\"care\":0.8", "moment 1 is manipulative-insincerity, which doesn't match"),
+        ("\"care\":0.2", "\"care\":0.5", "moment 1 is manipulative-insincerity, which doesn't match"),
+        ("\"challenge\":0.9", "\"challenge\":0.5", "moment 2 is radical-candor, which doesn't match"),
         ("\"timestamp\":300", "\"timestamp\":135", "moment 2 is at 02:15, when you didn't speak"),
         ("\"timestamp\":130", "\"timestamp\":131", "moment 1 is at 02:11"),
         ("\"timestamp\":130", "\"timestamp\":400", "moment 1 is at 06:40"),
@@ -79,7 +86,7 @@ struct AnalystTests {
     }
 
     @Test func rejectsTooFewOrTooManyMoments() throws {
-        let moment = "{\"timestamp\":130,\"quote\":\"q\",\"quadrant\":\"radical-candor\",\"why\":\"w\",\"pointer\":\"r\"}"
+        let moment = "{\"timestamp\":130,\"quote\":\"q\",\"quadrant\":\"radical-candor\",\"care\":0.8,\"challenge\":0.9,\"why\":\"w\",\"pointer\":\"r\"}"
         func answer(moments: Int) -> String {
             let list = Array(repeating: moment, count: moments).joined(separator: ",")
             return """
@@ -113,6 +120,18 @@ struct AnalystTests {
             let feedback = try Analyst.feedback(from: answer, for: Self.meeting)
             #expect(feedback.moments.allSatisfy { $0.pointer == nil })
         }
+    }
+
+    @Test func acceptsCareAndChallengeAtTheEdgesOfTheirQuadrant() throws {
+        let edge = Self.answer.replacingOccurrences(of: "\"care\":0.2,\"challenge\":0.3", with: "\"care\":0,\"challenge\":0")
+            .replacingOccurrences(of: "\"care\":0.8,\"challenge\":0.9", with: "\"care\":1,\"challenge\":1")
+        #expect(Self.rejection(of: edge) == nil)
+    }
+
+    @Test func promptAsksForCareAndChallengeAgreeingWithTheQuadrant() {
+        let prompt = Analyst.prompt(for: Self.meeting)
+        #expect(prompt.contains("\"care\":<0 to 1>,\"challenge\":<0 to 1>"))
+        #expect(prompt.contains("must agree"))
     }
 
     @Test func promptAsksForAPointerOnlyWhereItHelps() {
