@@ -174,6 +174,64 @@ public final class You: @unchecked Sendable {
         }
     }
 
+    /// The 2×2 emphasises the overall quadrant and has one dot per moment, in order, each in its quadrant.
+    public func seePlot(
+        overall: Quadrant, dots: [ShownDot], sourceLocation: SourceLocation = #_sourceLocation
+    ) {
+        guard let plot = candra?.plot else {
+            Issue.record("You see no 2×2", sourceLocation: sourceLocation)
+            return
+        }
+        if plot.overall != overall {
+            Issue.record("You see \(plot.overall) emphasised, expected \(overall)", sourceLocation: sourceLocation)
+        }
+        if plot.dots != dots {
+            Issue.record("You see dots \(plot.dots), expected \(dots)", sourceLocation: sourceLocation)
+        }
+    }
+
+    /// The first moment's dot sits higher than the second's.
+    public func seeMoment(
+        at timestamp: String, placedHigherThanMomentAt other: String,
+        sourceLocation: SourceLocation = #_sourceLocation
+    ) {
+        guard let height = candra?.dotHeight(at: timestamp), let otherHeight = candra?.dotHeight(at: other) else {
+            Issue.record("You see no dot for \(timestamp) or \(other)", sourceLocation: sourceLocation)
+            return
+        }
+        if height <= otherHeight {
+            Issue.record("The dot at \(timestamp) doesn't sit higher than the one at \(other)", sourceLocation: sourceLocation)
+        }
+    }
+
+    /// You click the dot of the moment at this time.
+    public func clicksDot(forMomentAt timestamp: String, sourceLocation: SourceLocation = #_sourceLocation) {
+        guard let candra else {
+            Issue.record("You haven't opened Candra", sourceLocation: sourceLocation)
+            return
+        }
+        candra.clickDot(at: timestamp)
+    }
+
+    /// The transcript shows the line at this time as the one scrolled to.
+    public func seeTranscriptLineShown(at timestamp: String, sourceLocation: SourceLocation = #_sourceLocation) {
+        let shown = candra?.shownTranscriptLine
+        if shown != timestamp {
+            Issue.record(
+                "You see \(shown ?? "no line") shown in the transcript, expected \(timestamp)",
+                sourceLocation: sourceLocation)
+        }
+    }
+
+    /// The moment at this time is marked in the list.
+    public func seeMomentMarked(at timestamp: String, sourceLocation: SourceLocation = #_sourceLocation) {
+        let marked = candra?.markedMoment
+        if marked != timestamp {
+            Issue.record(
+                "You see \(marked ?? "no moment") marked, expected \(timestamp)", sourceLocation: sourceLocation)
+        }
+    }
+
     public func seeNoFeedback(sourceLocation: SourceLocation = #_sourceLocation) {
         if let feedback = candra?.feedback {
             Issue.record("You see feedback: \(feedback)", sourceLocation: sourceLocation)

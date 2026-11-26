@@ -8,6 +8,18 @@ public enum Quadrant: String, Codable, CaseIterable, Sendable {
     case manipulativeInsincerity = "manipulative-insincerity"
 }
 
+extension Quadrant {
+    /// Whether care (across) and challenge (up) put a moment in this quadrant. Exactly 0.5 is on neither side.
+    func agrees(care: Double, challenge: Double) -> Bool {
+        switch self {
+        case .radicalCandor: care > 0.5 && challenge > 0.5
+        case .ruinousEmpathy: care > 0.5 && challenge < 0.5
+        case .obnoxiousAggression: care < 0.5 && challenge > 0.5
+        case .manipulativeInsincerity: care < 0.5 && challenge < 0.5
+        }
+    }
+}
+
 public enum ReliabilityLevel: String, Codable, CaseIterable, Sendable {
     case low, medium, high
 }
@@ -21,13 +33,21 @@ public struct Moment: Codable, Equatable, Sendable {
     public let why: String
     /// A short pointer on what to do instead; left out when there is nothing useful to say.
     public let pointer: String?
+    /// Where the moment sits on the two axes, 0 to 1. They only place its dot and are never shown.
+    public let care: Double
+    public let challenge: Double
 
-    public init(timestamp: Int, quote: String, quadrant: Quadrant, why: String, pointer: String? = nil) {
+    public init(
+        timestamp: Int, quote: String, quadrant: Quadrant, why: String, pointer: String? = nil,
+        care: Double, challenge: Double
+    ) {
         self.timestamp = timestamp
         self.quote = quote
         self.quadrant = quadrant
         self.why = why
         self.pointer = pointer
+        self.care = care
+        self.challenge = challenge
     }
 
     /// The timestamp as "mm:ss", or "h:mm:ss" from an hour up.

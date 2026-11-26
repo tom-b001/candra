@@ -42,6 +42,17 @@ public struct ShownMoment: Equatable, Sendable {
     }
 }
 
+/// A dot on the 2×2 as shown: the moment's time and its quadrant.
+public struct ShownDot: Equatable, Sendable {
+    public let timestamp: String
+    public let quadrant: Quadrant
+
+    public init(timestamp: String, quadrant: Quadrant) {
+        self.timestamp = timestamp
+        self.quadrant = quadrant
+    }
+}
+
 /// Drives Candra in-process through CandraCore's top-level operations, as the app does.
 public final class CandraApp: @unchecked Sendable {
     private let library: MeetingLibrary
@@ -51,6 +62,7 @@ public final class CandraApp: @unchecked Sendable {
     private var openedMeeting: Meeting?
     public private(set) var message: String?
     private let session = AnalysisSession()
+    private var selection: Int?
 
     public init(hexFolder: URL) {
         library = MeetingLibrary(folder: hexFolder)
@@ -75,11 +87,13 @@ public final class CandraApp: @unchecked Sendable {
         guard let meeting = listed.first(where: { Self.describe($0).day == day && Self.describe($0).time == time })
         else { throw MeetingLibraryError.meetingNotFound("\(day) \(time)") }
         openedMeeting = try library.meeting(fileName: meeting.fileName)
+        selection = nil
     }
 
     /// Presses Analyse on the opened meeting, running `command` as the agent.
     public func analyse(using command: [String]) async {
         guard let openedMeeting else { return }
+        selection = nil
         await session.analyse(openedMeeting, using: Analyst(command: command))
     }
 
@@ -109,22 +123,52 @@ public final class CandraApp: @unchecked Sendable {
         return moment.map { $0.pointer }
     }
 
-    /// Whether any number, other than a moment's timestamp, is part of the feedback as shown.
+    /// Whether any number, other than a moment's timestamp, is part of the feedback as shown. A moment's care and
+    /// challenge only place its dot, so they are not shown.
     public var feedbackShowsANumber: Bool {
         guard let feedback, let data = try? JSONEncoder().encode(feedback),
             let json = try? JSONSerialization.jsonObject(with: data)
         else { return false }
-        return Self.containsNumber(json, key: nil)
+        return Self.containsNumber(json, key: nil, inMoment: false)
     }
 
-    private static func containsNumber(_ json: Any, key: String?) -> Bool {
+    private static func containsNumber(_ json: Any, key: String?, inMoment: Bool) -> Bool {
         if let object = json as? [String: Any] {
-            return object.contains { containsNumber($0.value, key: $0.key) }
+            return object.contains { containsNumber($0.value, key: $0.key, inMoment: inMoment || $0.key == "moments") }
         }
         if let array = json as? [Any] {
-            return array.contains { containsNumber($0, key: key) }
+            return array.contains { containsNumber($0, key: key, inMoment: inMoment) }
         }
-        return json is NSNumber && key != "timestamp"
+        return json is NSNumber && key != "timestamp" && !(inMoment && (key == "care" || key == "challenge"))
+    }
+
+    /// The 2×2 as shown: the emphasised quadrant and the dots in order. Nil when there is no feedback.
+    public var plot: (overall: Quadrant, dots: [ShownDot])? {
+        feedback.map(QuadrantPlot.init).map { plot in
+            (plot.overall, plot.dots.map { ShownDot(timestamp: $0.timestampText, quadrant: $0.quadrant) })
+        }
+    }
+
+    /// How high the dot at this time sits, 0 (bottom) to 1 (top); nil when there is no such dot.
+    public func dotHeight(at timestamp: String) -> Double? {
+        feedback.map(QuadrantPlot.init)?.dots.first { $0.timestampText == timestamp }?.y
+    }
+
+    /// Clicks the dot of the moment at this time.
+    public func clickDot(at timestamp: String) {
+        selection = feedback.map(QuadrantPlot.init)?.dots
+            .first { $0.timestampText == timestamp }?.selection
+    }
+
+    /// The transcript line scrolled to and highlighted, as its timestamp; nil when none.
+    public var shownTranscriptLine: String? {
+        guard let openedMeeting, let selection, let index = openedMeeting.turnIndex(at: selection) else { return nil }
+        return openedMeeting.turns[index].timestampText
+    }
+
+    /// The timestamp of the moment marked in the list; nil when none.
+    public var markedMoment: String? {
+        feedback?.moments.first { $0.selection == selection }?.timestampText
     }
 
     /// The opened meeting's header as shown.
