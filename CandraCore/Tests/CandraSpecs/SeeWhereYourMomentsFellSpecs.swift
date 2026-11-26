@@ -68,4 +68,42 @@ final class SeeWhereYourMomentsFellSpecs {
         try await analyse()
         you.seeNoScore()
     }
+
+    @Test("S24 the 2x2 has a dot per moment in its quadrant, and the overall quadrant is emphasised")
+    func s24() async throws {
+        aValidAnswer()
+        try await analyse()
+        you.seePlot(overall: .radicalCandor, dots: [
+            .dot(at: "02:10", quadrant: .radicalCandor),
+            .dot(at: "04:30", quadrant: .ruinousEmpathy),
+        ])
+    }
+
+    @Test("S25 of two moments in a quadrant, the one with more challenge sits higher")
+    func s25() async throws {
+        hex.hasMeeting(on: "Thursday", at: "09:30", saying: [
+            .you("Can we agree a date?", at: "02:10"), .them("Friday.", at: "02:15"),
+            .you("I'll write it up", at: "04:30"),
+        ])
+        agent.willAnswer(
+            overall: .radicalCandor, reliability: .high, meetingType: "1:1",
+            moments: [
+                .moment(at: "02:10", quote: "Can we agree a date?", quadrant: .radicalCandor,
+                        why: "Specific and caring", care: 0.8, challenge: 0.9),
+                .moment(at: "04:30", quote: "I'll write it up", quadrant: .radicalCandor,
+                        why: "Takes ownership", care: 0.8, challenge: 0.6),
+            ],
+            tips: ["Ask what stops them", "Agree the follow-up date"])
+        try await analyse()
+        you.seeMoment(at: "02:10", placedHigherThanMomentAt: "04:30")
+    }
+
+    @Test("S26 clicking a moment's dot shows its line in the transcript and marks the moment")
+    func s26() async throws {
+        aValidAnswer()
+        try await analyse()
+        you.clicksDot(forMomentAt: "04:30")
+        you.seeTranscriptLineShown(at: "04:30")
+        you.seeMomentMarked(at: "04:30")
+    }
 }
