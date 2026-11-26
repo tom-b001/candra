@@ -92,12 +92,14 @@ public struct Analyst: Sendable {
         switch error {
         case .keyNotFound(let key, let inner):
             return "\(Self.path(inner.codingPath + [key])) is missing"
+        case .dataCorrupted(let inner) where inner.codingPath.isEmpty:
+            return "it wasn't JSON"
         case .typeMismatch(_, let inner), .valueNotFound(_, let inner), .dataCorrupted(let inner):
             context = inner
         @unknown default:
             return "it doesn't follow the format"
         }
-        if context.codingPath.isEmpty { return "it wasn't JSON" }
+        if context.codingPath.isEmpty { return "it isn't in the expected format" }
         return "\(Self.path(context.codingPath)) is missing or isn't one of the allowed values"
     }
 

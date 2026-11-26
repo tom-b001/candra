@@ -95,7 +95,7 @@ final class GetCandorFeedbackSpecs {
         try await you.openCandra()
         you.opensMeeting(on: "Thursday", at: "09:30")
         await you.analyseTheMeeting()
-        you.areToldAnswerWasRejected()
+        you.areToldAnswerWasRejected(mentioning: "JSON")
         you.seeNoFeedback()
     }
 
@@ -137,7 +137,7 @@ final class GetCandorFeedbackSpecs {
         try await you.openCandra()
         you.opensMeeting(on: "Thursday", at: "09:30")
         await you.analyseTheMeeting()
-        you.areToldAnswerWasRejected(mentioning: "moments")
+        you.areToldAnswerWasRejected(mentioning: "1 moments")
         you.seeNoFeedback()
     }
 
@@ -159,7 +159,7 @@ final class GetCandorFeedbackSpecs {
         try await you.openCandra()
         you.opensMeeting(on: "Thursday", at: "09:30")
         await you.analyseTheMeeting()
-        you.areToldAnswerWasRejected(mentioning: "quote")
+        you.areToldAnswerWasRejected(mentioning: "no quote")
         you.seeNoFeedback()
     }
 

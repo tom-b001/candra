@@ -74,6 +74,10 @@ struct AnalystTests {
         #expect(rejection.contains(reason), "\(rejection)")
     }
 
+    @Test func rejectsJsonOfTheWrongShape() {
+        #expect(Self.rejection(of: "[1, 2]") == "it isn't in the expected format")
+    }
+
     @Test func rejectsTooFewOrTooManyMoments() throws {
         let moment = "{\"timestamp\":130,\"quote\":\"q\",\"quadrant\":\"radical-candor\",\"why\":\"w\",\"rewrite\":\"r\"}"
         func answer(moments: Int) -> String {
