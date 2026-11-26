@@ -14,9 +14,9 @@ final class GetCandorFeedbackSpecs {
             overall: .radicalCandor, reliability: .high, meetingType: "1:1",
             moments: [
                 .moment(at: "02:10", quote: "Can we agree a date?", quadrant: .radicalCandor,
-                        why: "Specific and caring", rewrite: "Keep it."),
+                        why: "Specific and caring", pointer: "Keep it."),
                 .moment(at: "04:30", quote: "I'll write it up", quadrant: .radicalCandor,
-                        why: "Takes ownership", rewrite: "Keep it."),
+                        why: "Takes ownership", pointer: "Keep it."),
             ],
             tips: ["Ask what stops them", "Agree the follow-up date"])
         try await you.openCandra()
@@ -49,9 +49,9 @@ final class GetCandorFeedbackSpecs {
             overall: .radicalCandor, reliability: .high, meetingType: "1:1",
             moments: [
                 .moment(at: "02:10", quote: "Can we agree a date?", quadrant: .radicalCandor,
-                        why: "Specific and caring", rewrite: "Keep it."),
+                        why: "Specific and caring", pointer: "Keep it."),
                 .moment(at: "04:30", quote: "I'll write it up", quadrant: .radicalCandor,
-                        why: "Takes ownership", rewrite: "Keep it."),
+                        why: "Takes ownership", pointer: "Keep it."),
             ],
             tips: ["Ask what stops them", "Agree the follow-up date"])
         try await you.openCandra()
@@ -109,9 +109,9 @@ final class GetCandorFeedbackSpecs {
             overall: .radicalCandor, reliability: .high, meetingType: "1:1",
             moments: [
                 .moment(at: "02:15", quote: "Friday.", quadrant: .radicalCandor,
-                        why: "Specific and caring", rewrite: "Keep it."),
+                        why: "Specific and caring", pointer: "Keep it."),
                 .moment(at: "04:30", quote: "I'll write it up", quadrant: .radicalCandor,
-                        why: "Takes ownership", rewrite: "Keep it."),
+                        why: "Takes ownership", pointer: "Keep it."),
             ],
             tips: ["Ask what stops them", "Agree the follow-up date"])
         try await you.openCandra()
@@ -131,7 +131,7 @@ final class GetCandorFeedbackSpecs {
             overall: .radicalCandor, reliability: .high, meetingType: "1:1",
             moments: [
                 .moment(at: "02:10", quote: "Can we agree a date?", quadrant: .radicalCandor,
-                        why: "Specific and caring", rewrite: "Keep it."),
+                        why: "Specific and caring", pointer: "Keep it."),
             ],
             tips: ["Ask what stops them", "Agree the follow-up date"])
         try await you.openCandra()
@@ -151,9 +151,9 @@ final class GetCandorFeedbackSpecs {
             overall: .radicalCandor, reliability: .high, meetingType: "1:1",
             moments: [
                 .moment(at: "02:10", quote: "", quadrant: .radicalCandor,
-                        why: "Specific and caring", rewrite: "Keep it."),
+                        why: "Specific and caring", pointer: "Keep it."),
                 .moment(at: "04:30", quote: "I'll write it up", quadrant: .radicalCandor,
-                        why: "Takes ownership", rewrite: "Keep it."),
+                        why: "Takes ownership", pointer: "Keep it."),
             ],
             tips: ["Ask what stops them", "Agree the follow-up date"])
         try await you.openCandra()
@@ -173,9 +173,9 @@ final class GetCandorFeedbackSpecs {
             overall: .radicalCandor, reliability: .high, meetingType: "1:1",
             moments: [
                 .moment(at: "02:10", quote: "Can we agree a date?", quadrant: .radicalCandor,
-                        why: "Specific and caring", rewrite: "Keep it."),
+                        why: "Specific and caring", pointer: "Keep it."),
                 .moment(at: "04:30", quote: "I'll write it up", quadrant: .radicalCandor,
-                        why: "Takes ownership", rewrite: "Keep it."),
+                        why: "Takes ownership", pointer: "Keep it."),
             ],
             tips: ["Ask what stops them", "Agree the follow-up date"],
             inACodeFence: true)
@@ -200,9 +200,9 @@ final class GetCandorFeedbackSpecs {
             overall: .radicalCandor, reliability: .high, meetingType: "1:1",
             moments: [
                 .moment(at: "02:10", quote: "Can we agree a date?", quadrant: .radicalCandor,
-                        why: "Specific and caring", rewrite: "Keep it."),
+                        why: "Specific and caring", pointer: "Keep it."),
                 .moment(at: "04:30", quote: "I'll write it up", quadrant: .radicalCandor,
-                        why: "Takes ownership", rewrite: "Keep it."),
+                        why: "Takes ownership", pointer: "Keep it."),
             ],
             tips: ["Ask what stops them", "Agree the follow-up date"])
         try await you.openCandra()
@@ -229,9 +229,9 @@ final class GetCandorFeedbackSpecs {
             overall: .radicalCandor, reliability: .high, meetingType: "1:1",
             moments: [
                 .moment(at: "02:10", quote: "Can we agree a date?", quadrant: .radicalCandor,
-                        why: "Specific and caring", rewrite: "Keep it."),
+                        why: "Specific and caring", pointer: "Keep it."),
                 .moment(at: "04:30", quote: "I'll write it up", quadrant: .radicalCandor,
-                        why: "Takes ownership", rewrite: "Keep it."),
+                        why: "Takes ownership", pointer: "Keep it."),
             ],
             tips: ["Ask what stops them", "Agree the follow-up date"])
         try await you.openCandra()
@@ -241,9 +241,9 @@ final class GetCandorFeedbackSpecs {
             overall: .ruinousEmpathy, reliability: .medium, meetingType: "status",
             moments: [
                 .moment(at: "02:10", quote: "Can we agree a date?", quadrant: .ruinousEmpathy,
-                        why: "Too soft", rewrite: "Say the date."),
+                        why: "Too soft", pointer: "Say the date."),
                 .moment(at: "04:30", quote: "I'll write it up", quadrant: .radicalCandor,
-                        why: "Takes ownership", rewrite: "Keep it."),
+                        why: "Takes ownership", pointer: "Keep it."),
             ],
             tips: ["Name the date", "Say what you need", "Pause for the answer"])
         await you.analyseTheMeeting()
@@ -265,14 +265,78 @@ final class GetCandorFeedbackSpecs {
             overall: .radicalCandor, reliability: .high, meetingType: "1:1",
             moments: [
                 .moment(at: "02:10", quote: "Can we agree a date?", quadrant: .radicalCandor,
-                        why: "Specific and caring", rewrite: "Keep it."),
+                        why: "Specific and caring", pointer: "Keep it."),
                 .moment(at: "04:30", quote: "I'll write it up", quadrant: .radicalCandor,
-                        why: "Takes ownership", rewrite: "Keep it."),
+                        why: "Takes ownership", pointer: "Keep it."),
             ],
             tips: ["Ask what stops them", "Agree the follow-up date"])
         try await you.openCandra()
         you.opensMeeting(on: "Thursday", at: "09:30")
         await you.analyseTheMeeting()
         agent.wasToldMomentsMayOnlyBeAt(["02:10", "04:30"])
+    }
+
+    @Test("S15 a moment with a pointer shows it")
+    func s15() async throws {
+        hex.hasMeeting(on: "Thursday", at: "09:30", saying: [
+            .you("Can we agree a date?", at: "02:10"), .them("Friday.", at: "02:15"),
+            .you("I'll write it up", at: "04:30"),
+        ])
+        agent.willAnswer(
+            overall: .ruinousEmpathy, reliability: .high, meetingType: "1:1",
+            moments: [
+                .moment(at: "02:10", quote: "Can we agree a date?", quadrant: .ruinousEmpathy,
+                        why: "Too soft", pointer: "Name the date yourself."),
+                .moment(at: "04:30", quote: "I'll write it up", quadrant: .radicalCandor,
+                        why: "Takes ownership"),
+            ],
+            tips: ["Ask what stops them", "Agree the follow-up date"])
+        try await you.openCandra()
+        you.opensMeeting(on: "Thursday", at: "09:30")
+        await you.analyseTheMeeting()
+        you.seeMoment(at: "02:10", withPointer: "Name the date yourself.")
+    }
+
+    @Test("S16 a moment with no pointer is accepted and shows none")
+    func s16() async throws {
+        hex.hasMeeting(on: "Thursday", at: "09:30", saying: [
+            .you("Can we agree a date?", at: "02:10"), .them("Friday.", at: "02:15"),
+            .you("I'll write it up", at: "04:30"),
+        ])
+        agent.willAnswer(
+            overall: .radicalCandor, reliability: .high, meetingType: "1:1",
+            moments: [
+                .moment(at: "02:10", quote: "Can we agree a date?", quadrant: .radicalCandor,
+                        why: "Specific and caring"),
+                .moment(at: "04:30", quote: "I'll write it up", quadrant: .radicalCandor,
+                        why: "Takes ownership"),
+            ],
+            tips: ["Ask what stops them", "Agree the follow-up date"])
+        try await you.openCandra()
+        you.opensMeeting(on: "Thursday", at: "09:30")
+        await you.analyseTheMeeting()
+        you.seeNoPointer(onMomentAt: "02:10")
+    }
+
+    @Test("S17 a moment with a blank pointer rejects the whole answer")
+    func s17() async throws {
+        hex.hasMeeting(on: "Thursday", at: "09:30", saying: [
+            .you("Can we agree a date?", at: "02:10"), .them("Friday.", at: "02:15"),
+            .you("I'll write it up", at: "04:30"),
+        ])
+        agent.willAnswer(
+            overall: .radicalCandor, reliability: .high, meetingType: "1:1",
+            moments: [
+                .moment(at: "02:10", quote: "Can we agree a date?", quadrant: .radicalCandor,
+                        why: "Specific and caring", pointer: "  "),
+                .moment(at: "04:30", quote: "I'll write it up", quadrant: .radicalCandor,
+                        why: "Takes ownership"),
+            ],
+            tips: ["Ask what stops them", "Agree the follow-up date"])
+        try await you.openCandra()
+        you.opensMeeting(on: "Thursday", at: "09:30")
+        await you.analyseTheMeeting()
+        you.areToldAnswerWasRejected(mentioning: "pointer")
+        you.seeNoFeedback()
     }
 }

@@ -3,18 +3,18 @@ import CandraDriver
 import Foundation
 import Testing
 
-/// A moment the AI returns, as a spec says it: `.moment(at: "02:10", quote: …, quadrant: …, why: …, rewrite: …)`.
+/// A moment the AI returns, as a spec says it: `.moment(at: "02:10", quote: …, quadrant: …, why: …, pointer: …)`; leave `pointer` out for a moment with none.
 public struct SaidMoment: Sendable {
     let timestamp: String
     let quote: String
     let quadrant: Quadrant
     let why: String
-    let rewrite: String
+    let pointer: String?
 
-    public static func moment(at timestamp: String, quote: String, quadrant: Quadrant, why: String, rewrite: String)
+    public static func moment(at timestamp: String, quote: String, quadrant: Quadrant, why: String, pointer: String? = nil)
         -> SaidMoment
     {
-        SaidMoment(timestamp: timestamp, quote: quote, quadrant: quadrant, why: why, rewrite: rewrite)
+        SaidMoment(timestamp: timestamp, quote: quote, quadrant: quadrant, why: why, pointer: pointer)
     }
 }
 
@@ -49,10 +49,12 @@ public final class Agent: @unchecked Sendable {
             "reliability": ["level": reliability.rawValue, "note": "Judged from the transcript alone."],
             "meetingType": meetingType,
             "moments": moments.map {
-                [
+                var moment: [String: Any] = [
                     "timestamp": Self.seconds($0.timestamp), "quote": $0.quote, "quadrant": $0.quadrant.rawValue,
-                    "why": $0.why, "rewrite": $0.rewrite,
+                    "why": $0.why,
                 ]
+                moment["pointer"] = $0.pointer
+                return moment
             },
             "tips": tips,
             "cantShow": "Tone and body language aren't in a transcript.",

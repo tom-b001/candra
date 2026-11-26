@@ -20,6 +20,7 @@ public struct Moment: Codable, Equatable, Sendable {
     public let quadrant: Quadrant
     public let why: String
     public let rewrite: String
+    public var pointer: String?
 
     public init(timestamp: Int, quote: String, quadrant: Quadrant, why: String, rewrite: String) {
         self.timestamp = timestamp

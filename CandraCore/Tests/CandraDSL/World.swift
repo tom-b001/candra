@@ -132,6 +132,26 @@ public final class You: @unchecked Sendable {
         }
     }
 
+    /// The moment at this time shows this pointer.
+    public func seeMoment(at timestamp: String, withPointer expected: String, sourceLocation: SourceLocation = #_sourceLocation) {
+        let shown = candra?.shownPointer(at: timestamp)
+        if shown != .some(expected) {
+            Issue.record(
+                "You see pointer \(String(describing: shown)) on the moment at \(timestamp), expected \(expected)",
+                sourceLocation: sourceLocation)
+        }
+    }
+
+    /// The moment at this time shows no pointer.
+    public func seeNoPointer(onMomentAt timestamp: String, sourceLocation: SourceLocation = #_sourceLocation) {
+        let shown = candra?.shownPointer(at: timestamp)
+        if shown != .some(nil) {
+            Issue.record(
+                "You see \(String(describing: shown)) on the moment at \(timestamp), expected a moment with no pointer",
+                sourceLocation: sourceLocation)
+        }
+    }
+
     public func seeTips(_ count: Int, sourceLocation: SourceLocation = #_sourceLocation) {
         let shown = candra?.feedback?.tips.count ?? 0
         if shown != count {
