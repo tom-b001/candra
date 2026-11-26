@@ -2,7 +2,7 @@ import CandraCore
 import SwiftUI
 
 struct ContentView: View {
-    @State private var model = MeetingListModel()
+    let model: MeetingListModel
     @State private var selection: String?
     @State private var feedback = FeedbackModel()
 
