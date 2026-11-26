@@ -17,6 +17,8 @@
 - **Tip**: one concrete thing to try next time.
 - **Reliability**: how far this meeting can be judged, given its type and how clear the speaker
   labels are. For example, a stand-up gives little signal, and an in-person meeting has no `Them` lines.
+- **Coaching principles**: the rules the candor analysis follows to stay truthful and calibrated.
+  See `docs/coaching-principles.md`.
 - **Meeting type**: the AI's guess, e.g. 1:1, stand-up or large hybrid.
 
 ## Spec words (`CandraCore/Tests/CandraDSL`)
