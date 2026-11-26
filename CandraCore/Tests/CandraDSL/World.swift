@@ -176,7 +176,7 @@ public final class You: @unchecked Sendable {
 
     /// The 2×2 emphasises the overall quadrant and has one dot per moment, in order, each in its quadrant.
     public func seePlot(
-        overall: Quadrant, moments: [ShownDot], sourceLocation: SourceLocation = #_sourceLocation
+        overall: Quadrant, dots: [ShownDot], sourceLocation: SourceLocation = #_sourceLocation
     ) {
         guard let plot = candra?.plot else {
             Issue.record("You see no 2×2", sourceLocation: sourceLocation)
@@ -185,8 +185,8 @@ public final class You: @unchecked Sendable {
         if plot.overall != overall {
             Issue.record("You see \(plot.overall) emphasised, expected \(overall)", sourceLocation: sourceLocation)
         }
-        if plot.dots != moments {
-            Issue.record("You see dots \(plot.dots), expected \(moments)", sourceLocation: sourceLocation)
+        if plot.dots != dots {
+            Issue.record("You see dots \(plot.dots), expected \(dots)", sourceLocation: sourceLocation)
         }
     }
 

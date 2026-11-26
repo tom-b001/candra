@@ -16,7 +16,7 @@ public struct QuadrantPlot: Equatable, Sendable {
         /// The timestamp as "mm:ss", like the moment's.
         public let timestampText: String
 
-        /// The pick of this dot: the same as picking its moment.
+        /// The pick of this dot: the same as picking its moment, so the app has one selection for both.
         public var selection: Int { timestamp }
     }
 

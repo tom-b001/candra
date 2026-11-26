@@ -48,7 +48,7 @@
 - `agent.willFail(saying:)`: the agent command exits with an error.
 - `agent.wasNotCalled()` / `agent.wasCalledTimes(_:)`: how often the AI ran.
 - `agent.wasGivenTheMeeting(saying:)`: the prompt had those turns.
-- `you.seePlot(overall:moments:)`: the 2×2 emphasises that quadrant and has one dot per moment, in order, as `.dot(at:quadrant:)`.
+- `you.seePlot(overall:dots:)`: the 2×2 emphasises that quadrant and has one dot per moment, in order, as `.dot(at:quadrant:)`.
 - `you.seeMoment(at:placedHigherThanMomentAt:)`: the first moment's dot sits higher than the second's.
 - `you.clicksDot(forMomentAt:)`: click that moment's dot.
 - `you.seeTranscriptLineShown(at:)` / `you.seeMomentMarked(at:)`: the transcript is scrolled to that line / the moment is marked in the list.

@@ -73,7 +73,7 @@ final class SeeWhereYourMomentsFellSpecs {
     func s24() async throws {
         aValidAnswer()
         try await analyse()
-        you.seePlot(overall: .radicalCandor, moments: [
+        you.seePlot(overall: .radicalCandor, dots: [
             .dot(at: "02:10", quadrant: .radicalCandor),
             .dot(at: "04:30", quadrant: .ruinousEmpathy),
         ])
@@ -81,7 +81,10 @@ final class SeeWhereYourMomentsFellSpecs {
 
     @Test("S25 of two moments in a quadrant, the one with more challenge sits higher")
     func s25() async throws {
-        aValidAnswer()
+        hex.hasMeeting(on: "Thursday", at: "09:30", saying: [
+            .you("Can we agree a date?", at: "02:10"), .them("Friday.", at: "02:15"),
+            .you("I'll write it up", at: "04:30"),
+        ])
         agent.willAnswer(
             overall: .radicalCandor, reliability: .high, meetingType: "1:1",
             moments: [
