@@ -1,0 +1,87 @@
+import CandraDSL
+import Testing
+
+final class GetCandorFeedbackSpecs {
+    let (hex, you, agent) = worldWithAgent()
+
+    @Test("S1 analysing a meeting gives the overall result, moments and tips, and no score")
+    func s1() async throws {
+        hex.hasMeeting(on: "Thursday", at: "09:30", saying: [
+            .you("Can we agree a date?", at: "02:10"), .them("Friday.", at: "02:15"),
+            .you("I'll write it up", at: "04:30"),
+        ])
+        agent.willAnswer(
+            overall: .radicalCandor, reliability: .high, meetingType: "1:1",
+            moments: [
+                .moment(at: "02:10", quote: "Can we agree a date?", quadrant: .radicalCandor,
+                        why: "Specific and caring", rewrite: "Keep it."),
+                .moment(at: "04:30", quote: "I'll write it up", quadrant: .radicalCandor,
+                        why: "Takes ownership", rewrite: "Keep it."),
+            ],
+            tips: ["Ask what stops them", "Agree the follow-up date"])
+        try await you.openCandra()
+        you.opensMeeting(on: "Thursday", at: "09:30")
+        await you.analyseTheMeeting()
+        you.seeOverall(.radicalCandor, reliability: .high, meetingType: "1:1")
+        you.seeMoments([
+            .moment(at: "02:10", quote: "Can we agree a date?", quadrant: .radicalCandor),
+            .moment(at: "04:30", quote: "I'll write it up", quadrant: .radicalCandor),
+        ])
+        you.seeTips(2)
+        you.seeNoScore()
+    }
+
+    @Test("S2 opening a meeting does not call the AI")
+    func s2() async throws {
+        hex.hasMeeting(on: "Thursday", at: "09:30")
+        try await you.openCandra()
+        you.opensMeeting(on: "Thursday", at: "09:30")
+        agent.wasNotCalled()
+    }
+
+    @Test("S3 analysing gives the AI the meeting's turns")
+    func s3() async throws {
+        hex.hasMeeting(on: "Thursday", at: "09:30", saying: [
+            .you("Can we agree a date?", at: "02:10"), .them("Friday.", at: "02:15"),
+            .you("I'll write it up", at: "04:30"),
+        ])
+        agent.willAnswer(
+            overall: .radicalCandor, reliability: .high, meetingType: "1:1",
+            moments: [
+                .moment(at: "02:10", quote: "Can we agree a date?", quadrant: .radicalCandor,
+                        why: "Specific and caring", rewrite: "Keep it."),
+                .moment(at: "04:30", quote: "I'll write it up", quadrant: .radicalCandor,
+                        why: "Takes ownership", rewrite: "Keep it."),
+            ],
+            tips: ["Ask what stops them", "Agree the follow-up date"])
+        try await you.openCandra()
+        you.opensMeeting(on: "Thursday", at: "09:30")
+        await you.analyseTheMeeting()
+        agent.wasGivenTheMeeting(saying: [
+            .you("Can we agree a date?", at: "02:10"), .them("Friday.", at: "02:15"),
+            .you("I'll write it up", at: "04:30"),
+        ])
+    }
+
+    @Test("S4 a meeting where only Them spoke has nothing of yours to analyse, and the AI is not called")
+    func s4() async throws {
+        hex.hasMeeting(on: "Thursday", at: "09:30", saying: [.them("Status update.", at: "00:20")])
+        try await you.openCandra()
+        you.opensMeeting(on: "Thursday", at: "09:30")
+        await you.analyseTheMeeting()
+        you.areToldNothingOfYoursToAnalyse()
+        agent.wasNotCalled()
+        you.seeNoFeedback()
+    }
+
+    @Test("S5 an agent that fails is reported with its error, and shows no feedback")
+    func s5() async throws {
+        hex.hasMeeting(on: "Thursday", at: "09:30")
+        agent.willFail(saying: "model overloaded")
+        try await you.openCandra()
+        you.opensMeeting(on: "Thursday", at: "09:30")
+        await you.analyseTheMeeting()
+        you.areToldAnalysisFailed(mentioning: "model overloaded")
+        you.seeNoFeedback()
+    }
+}

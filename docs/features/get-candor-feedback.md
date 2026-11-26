@@ -1,0 +1,72 @@
+# Get candor feedback
+
+Open a meeting, press **Analyse**, and get Radical Candor coaching on how you showed up.
+
+## Inputs
+
+- Architecture: `docs/architecture/overview.md`. Glossary: `CONTEXT.md`.
+- How the analysis judges: `docs/coaching-principles.md` (shapes the prompt; the rules below are what specs can check).
+- Builds on `docs/features/read-a-meeting.md` (the opened meeting).
+- Hex transcript format: `contract/hex-transcript.md`. Feedback format: `contract/feedback.md`.
+- Out of scope, other epics: saving feedback (candra-ry3), dots on the 2×2 and click-to-jump (candra-2zr).
+
+## Rules
+
+- The AI is called only when you press **Analyse**, once per press. Opening a meeting never calls it.
+- The prompt contains only the meeting (title, date, duration, turns with speaker and timestamp) and the coaching principles. Nothing you type afterwards can reach it, so pushback can't move a quadrant.
+- The meeting detail shows the transcript and the feedback side by side, so both are on screen at once (the window has the room). Analyse sits in the header. Before any analysis the feedback pane says so and points at Analyse.
+- The feedback pane is a fixed-width column that scrolls on its own; the transcript takes the rest and scrolls on its own. The moments' lines are lightly highlighted in the transcript (click-to-jump is candra-2zr).
+- While it runs, the feedback pane shows a spinner, the elapsed time and a **Cancel** button. Cancel stops the agent and leaves the previous state as it was.
+- Feedback shows: the overall quadrant with one sentence of evidence; reliability (low, medium or high) with a note; the meeting type; the moments; 2–3 tips; and one line on what a transcript can't show.
+- Each moment shows its timestamp, quote, quadrant, why and rewrite, in transcript order.
+- There is no score or number anywhere.
+- Feedback lives in memory: it stays while Candra is open (switching meetings and back keeps it) and is gone on quit. Pressing Analyse again replaces it.
+- A meeting where You said nothing (no turns, or only Them) doesn't call the AI. Feedback says there is nothing of yours to analyse.
+- If the agent command can't start or exits with an error, Candra says so with its last error line. No feedback is shown, and Analyse is offered again.
+- If the AI's answer breaks the contract, Candra rejects the whole answer, says what was wrong in plain words and offers Analyse again. It never retries on its own and never shows a part of it.
+- A moment's timestamp must be a timestamp of one of your turns. The quote text isn't matched against the transcript, because transcripts are noisy.
+- Candra never writes to the Hex folder.
+
+## Contract
+
+New `contract/feedback.md` (approved): the JSON the AI must return.
+
+| Field | Rule |
+|---|---|
+| `overall.quadrant` | one of `radical-candor`, `ruinous-empathy`, `obnoxious-aggression`, `manipulative-insincerity` |
+| `overall.summary` | one sentence of evidence, non-empty |
+| `reliability.level` | `low`, `medium` or `high` |
+| `reliability.note` | why, non-empty |
+| `meetingType` | the AI's guess (1:1, stand-up, large hybrid…), non-empty text |
+| `moments` | 2 to 5, in transcript order |
+| `moments[].timestamp` | seconds from the start; must equal the offset of one of You's turns |
+| `moments[].quote` | non-empty; approximate |
+| `moments[].quadrant` | as `overall.quadrant` |
+| `moments[].why` | non-empty |
+| `moments[].rewrite` | non-empty |
+| `tips` | 2 or 3 non-empty strings |
+| `cantShow` | one non-empty line on what the transcript can't show |
+
+No numeric score field. Unknown extra fields are ignored. The answer may be wrapped in a markdown code fence, which Candra strips.
+
+## Design
+
+- `CandraCore` gets `Feedback` (Codable; validation against the meeting is candra-bdv.3), `Analyst` and a prompt builder. `Analyst.analyse(meeting)` runs the machine's agent command and returns feedback or a typed error (nothing of yours to analyse, agent failed with last error line, invalid answer with a reason, cancelled).
+- The agent command comes from `~/.config/agents/bin/agentcmd opus` (a JSON array to run); the prompt goes in as the last argument, or on stdin when the command is `claude`. Injectable, so specs use `FakeAgentCommand`.
+- The app view model holds the state per meeting (idle, running with start time, result, error). Mockup: `mockup.html`.
+
+## Key decisions
+
+- **Validation is strict and all-or-nothing.** A malformed answer is a failure, never partly shown, because a wrong confident verdict is worse than none.
+- **No automatic retry**: nothing runs unless you press.
+- **Enums for quadrant and reliability** so the app can colour them and later epics can plot them.
+- **Timestamp as seconds** (like turn offsets), formatted in one place; it's what click-to-jump uses later.
+
+## Manual checks
+
+- Open `Candra.app` on a real meeting (window wide): both panes show. Press Analyse: the spinner and elapsed time show, then the feedback; it reads kindly and cites real moments. Press Cancel on another run: it stops.
+- Switch meetings and back: the feedback is still there.
+
+## Spec
+
+`CandraCore/Tests/CandraSpecs/GetCandorFeedbackSpecs.swift`.

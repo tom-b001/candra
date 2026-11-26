@@ -1,7 +1,8 @@
 import Foundation
 
 /// A stand-in for `~/.config/agents/bin/agentcmd`: an executable that records the prompt it is
-/// given on stdin and prints a canned answer, so specs never call a real model.
+/// given (as the last argument, or on stdin) and prints a canned answer or fails with an error,
+/// so specs never call a real model.
 public final class FakeAgentCommand: @unchecked Sendable {
     public let url: URL
     private let folder: URL
@@ -16,8 +17,12 @@ public final class FakeAgentCommand: @unchecked Sendable {
         let script = """
             #!/bin/sh
             here=$(dirname "$0")
+            echo run >> "$here/runs"
             printf '%s\\n' "$@" > "$here/arguments"
+            for last; do :; done
+            printf '%s' "$last" > "$here/last"
             cat > "$here/prompt"
+            if [ -f "$here/error" ]; then cat "$here/error" >&2; exit 1; fi
             cat "$here/answer"
             """
         try script.write(to: url, atomically: true, encoding: .utf8)
@@ -28,9 +33,29 @@ public final class FakeAgentCommand: @unchecked Sendable {
         try? FileManager.default.removeItem(at: folder)
     }
 
-    /// The prompt from the last run, or nil if it hasn't run.
+    /// What the next runs print.
+    public func answer(_ text: String) throws {
+        try? FileManager.default.removeItem(at: folder.appending(path: "error"))
+        try text.write(to: folder.appending(path: "answer"), atomically: true, encoding: .utf8)
+    }
+
+    /// The next runs print this on stderr and exit with an error.
+    public func fail(saying error: String) throws {
+        try error.write(to: folder.appending(path: "error"), atomically: true, encoding: .utf8)
+    }
+
+    /// How many times the command has run.
+    public var runs: Int {
+        (try? String(contentsOf: folder.appending(path: "runs"), encoding: .utf8))
+            .map { $0.split(separator: "\n").count } ?? 0
+    }
+
+    /// The prompt from the last run: what came on stdin, else the last argument. Nil if it hasn't run.
     public var lastPrompt: String? {
-        try? String(contentsOf: folder.appending(path: "prompt"), encoding: .utf8)
+        guard runs > 0 else { return nil }
+        let stdin = try? String(contentsOf: folder.appending(path: "prompt"), encoding: .utf8)
+        if let stdin, !stdin.isEmpty { return stdin }
+        return try? String(contentsOf: folder.appending(path: "last"), encoding: .utf8)
     }
 
     /// The arguments from the last run, or nil if it hasn't run.

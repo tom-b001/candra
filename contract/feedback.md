@@ -1,0 +1,43 @@
+# Feedback format
+
+The JSON the AI must return for a candor analysis (`Analyst` in `CandraCore`). Candra builds the
+prompt (`docs/features/get-candor-feedback.md`) and asks for exactly this.
+
+```json
+{
+  "overall": { "quadrant": "radical-candor", "summary": "You named the delay and asked what was blocking them." },
+  "reliability": { "level": "high", "note": "A 1:1 with clear speaker labels." },
+  "meetingType": "1:1",
+  "moments": [
+    {
+      "timestamp": 130,
+      "quote": "Can we agree a date?",
+      "quadrant": "radical-candor",
+      "why": "Specific and caring.",
+      "rewrite": "Keep it."
+    }
+  ],
+  "tips": ["Ask what stops them", "Agree the follow-up date"],
+  "cantShow": "Tone and body language aren't in a transcript."
+}
+```
+
+| Field | Rule |
+|---|---|
+| `overall.quadrant` | one of `radical-candor`, `ruinous-empathy`, `obnoxious-aggression`, `manipulative-insincerity` |
+| `overall.summary` | one sentence of evidence, non-empty |
+| `reliability.level` | `low`, `medium` or `high` |
+| `reliability.note` | why, non-empty |
+| `meetingType` | the AI's guess (1:1, stand-up, large hybrid…), non-empty text |
+| `moments` | 2 to 5, in transcript order |
+| `moments[].timestamp` | seconds from the start; must equal the offset of one of You's turns |
+| `moments[].quote` | non-empty; approximate |
+| `moments[].quadrant` | as `overall.quadrant` |
+| `moments[].why` | non-empty |
+| `moments[].rewrite` | non-empty |
+| `tips` | 2 or 3 non-empty strings |
+| `cantShow` | one non-empty line on what the transcript can't show |
+
+- No numeric score field. Unknown extra fields are ignored.
+- The answer may be wrapped in a markdown code fence, which Candra strips.
+- Anything else breaks the contract and the whole answer is rejected (candra-bdv.3).

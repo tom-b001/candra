@@ -29,6 +29,19 @@ public struct ShownTurn: Equatable, Sendable {
     }
 }
 
+/// A moment as the feedback shows it.
+public struct ShownMoment: Equatable, Sendable {
+    public let timestamp: String
+    public let quote: String
+    public let quadrant: Quadrant
+
+    public init(timestamp: String, quote: String, quadrant: Quadrant) {
+        self.timestamp = timestamp
+        self.quote = quote
+        self.quadrant = quadrant
+    }
+}
+
 /// Drives Candra in-process through CandraCore's top-level operations, as the app does.
 public final class CandraApp: @unchecked Sendable {
     private let library: MeetingLibrary
@@ -37,6 +50,8 @@ public final class CandraApp: @unchecked Sendable {
     private var watcher: MeetingWatcher?
     private var openedMeeting: Meeting?
     public private(set) var message: String?
+    private var shownFeedback: Feedback?
+    public private(set) var analysisMessage: String?
 
     public init(hexFolder: URL) {
         library = MeetingLibrary(folder: hexFolder)
@@ -61,6 +76,49 @@ public final class CandraApp: @unchecked Sendable {
         guard let meeting = listed.first(where: { Self.describe($0).day == day && Self.describe($0).time == time })
         else { throw MeetingLibraryError.meetingNotFound("\(day) \(time)") }
         openedMeeting = try library.meeting(fileName: meeting.fileName)
+    }
+
+    /// Presses Analyse on the opened meeting, running `command` as the agent.
+    public func analyse(using command: [String]) async {
+        shownFeedback = nil
+        analysisMessage = nil
+        guard let openedMeeting else {
+            analysisMessage = "No meeting is open"
+            return
+        }
+        do {
+            shownFeedback = try await Analyst(command: command).analyse(openedMeeting)
+        } catch {
+            analysisMessage = error.localizedDescription
+        }
+    }
+
+    /// The feedback as shown, or nil if there is none.
+    public var feedback: Feedback? { shownFeedback }
+
+    /// The moments as shown, in order.
+    public var shownMoments: [ShownMoment] {
+        (shownFeedback?.moments ?? []).map {
+            ShownMoment(timestamp: $0.timestampText, quote: $0.quote, quadrant: $0.quadrant)
+        }
+    }
+
+    /// Whether any number, other than a moment's timestamp, is part of the feedback as shown.
+    public var feedbackShowsANumber: Bool {
+        guard let shownFeedback, let data = try? JSONEncoder().encode(shownFeedback),
+            let json = try? JSONSerialization.jsonObject(with: data)
+        else { return false }
+        return Self.containsNumber(json, key: nil)
+    }
+
+    private static func containsNumber(_ json: Any, key: String?) -> Bool {
+        if let object = json as? [String: Any] {
+            return object.contains { containsNumber($0.value, key: $0.key) }
+        }
+        if let array = json as? [Any] {
+            return array.contains { containsNumber($0, key: key) }
+        }
+        return json is NSNumber && key != "timestamp"
     }
 
     /// The opened meeting's header as shown.

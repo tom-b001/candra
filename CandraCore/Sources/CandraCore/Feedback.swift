@@ -1,0 +1,76 @@
+import Foundation
+
+/// The four Radical Candor quadrants. The raw values are the contract's (`contract/feedback.md`).
+public enum Quadrant: String, Codable, CaseIterable, Sendable {
+    case radicalCandor = "radical-candor"
+    case ruinousEmpathy = "ruinous-empathy"
+    case obnoxiousAggression = "obnoxious-aggression"
+    case manipulativeInsincerity = "manipulative-insincerity"
+}
+
+public enum ReliabilityLevel: String, Codable, CaseIterable, Sendable {
+    case low, medium, high
+}
+
+/// One notable thing You said.
+public struct Moment: Codable, Equatable, Sendable {
+    /// Seconds from the start of the meeting.
+    public let timestamp: Int
+    public let quote: String
+    public let quadrant: Quadrant
+    public let why: String
+    public let rewrite: String
+
+    public init(timestamp: Int, quote: String, quadrant: Quadrant, why: String, rewrite: String) {
+        self.timestamp = timestamp
+        self.quote = quote
+        self.quadrant = quadrant
+        self.why = why
+        self.rewrite = rewrite
+    }
+
+    /// The timestamp as "mm:ss", or "h:mm:ss" from an hour up.
+    public var timestampText: String { Meeting.clock(TimeInterval(timestamp)) }
+}
+
+/// The result of a candor analysis. The format is in `contract/feedback.md`. There is no score.
+public struct Feedback: Codable, Equatable, Sendable {
+    public struct Overall: Codable, Equatable, Sendable {
+        public let quadrant: Quadrant
+        public let summary: String
+
+        public init(quadrant: Quadrant, summary: String) {
+            self.quadrant = quadrant
+            self.summary = summary
+        }
+    }
+
+    public struct Reliability: Codable, Equatable, Sendable {
+        public let level: ReliabilityLevel
+        public let note: String
+
+        public init(level: ReliabilityLevel, note: String) {
+            self.level = level
+            self.note = note
+        }
+    }
+
+    public let overall: Overall
+    public let reliability: Reliability
+    public let meetingType: String
+    public let moments: [Moment]
+    public let tips: [String]
+    public let cantShow: String
+
+    public init(
+        overall: Overall, reliability: Reliability, meetingType: String, moments: [Moment],
+        tips: [String], cantShow: String
+    ) {
+        self.overall = overall
+        self.reliability = reliability
+        self.meetingType = meetingType
+        self.moments = moments
+        self.tips = tips
+        self.cantShow = cantShow
+    }
+}
