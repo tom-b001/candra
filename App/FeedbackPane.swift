@@ -1,0 +1,267 @@
+import AppKit
+import CandraCore
+import SwiftUI
+
+/// The feedback column beside the transcript: what to do before any analysis, the run in progress,
+/// the feedback, or why there is none.
+struct FeedbackPane: View {
+    let state: AnalysisState
+    /// The timestamp of the moment last clicked.
+    var selectedMoment: Int? = nil
+    let analyse: () -> Void
+    let cancel: () -> Void
+    /// Scrolls the transcript to the line at a timestamp (a moment's, or one written in the text).
+    var showTime: (Int) -> Void = { _ in }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                switch state {
+                case .idle:
+                    Card {
+                        Text("No feedback yet. Press **Analyse** to get candor feedback on how you showed up.")
+                            .foregroundStyle(.secondary)
+                    }
+                case .running(let since):
+                    RunningCard(since: since, cancel: cancel)
+                case .result(let feedback):
+                    FeedbackView(feedback: feedback, selectedMoment: selectedMoment, showTime: showTime)
+                case .error(let message):
+                    Card {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text(message)
+                            if message != AnalysisError.nothingOfYoursToAnalyse.localizedDescription {
+                                Button("Analyse again", action: analyse)
+                            }
+                        }
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 16)
+        }
+        .background(.background.secondary)
+        .environment(\.openURL, OpenURLAction { url in
+            guard let seconds = LinkedText.seconds(in: url) else { return .systemAction }
+            showTime(seconds)
+            return .handled
+        })
+    }
+}
+
+private struct RunningCard: View {
+    let since: Date
+    let cancel: () -> Void
+
+    var body: some View {
+        Card {
+            VStack(spacing: 14) {
+                ProgressView()
+                TimelineView(.periodic(from: since, by: 1)) { context in
+                    let elapsed = Duration.seconds(max(0, Int(context.date.timeIntervalSince(since))))
+                    Text("Analysing… \(elapsed.formatted(.time(pattern: .minuteSecond)))")
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                }
+                Button("Cancel", action: cancel)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 60)
+        }
+    }
+}
+
+struct FeedbackView: View {
+    let feedback: Feedback
+    var selectedMoment: Int? = nil
+    var showTime: (Int) -> Void = { _ in }
+
+    var body: some View {
+        Card {
+            VStack(alignment: .leading, spacing: 6) {
+                QuadrantBadge(quadrant: feedback.overall.quadrant)
+                Text(feedback.overall.quadrant.meaning)
+                    .font(.title3.bold())
+                    .padding(.top, 2)
+                LinkedText(feedback.overall.summary)
+                ReliabilityView(feedback: feedback)
+                    .padding(.top, 6)
+            }
+        }
+
+        Text("Moments").font(.headline).padding(.top, 4)
+        ForEach(feedback.moments.indices, id: \.self) { index in
+            let moment = feedback.moments[index]
+            MomentView(moment: moment, isSelected: moment.timestamp == selectedMoment) { showTime(moment.timestamp) }
+        }
+
+        Text("Tips").font(.headline).padding(.top, 4)
+        VStack(alignment: .leading, spacing: 4) {
+            ForEach(feedback.tips.indices, id: \.self) { index in
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text("•")
+                    LinkedText(feedback.tips[index])
+                }
+            }
+        }
+
+        LinkedText(feedback.cantShow)
+            .foregroundStyle(.secondary)
+            .padding(.top, 8)
+    }
+}
+
+/// "Reliability: Medium" on one line; why, and the meeting type, are a click away.
+private struct ReliabilityView: View {
+    let feedback: Feedback
+    @State private var isExpanded = false
+
+    var body: some View {
+        DisclosureGroup(isExpanded: $isExpanded) {
+            VStack(alignment: .leading, spacing: 4) {
+                LinkedText(feedback.reliability.note)
+                LinkedText("Meeting type: \(feedback.meetingType)")
+            }
+            .padding(.top, 4)
+        } label: {
+            Text("Reliability: \(feedback.reliability.level.rawValue)")
+        }
+        .foregroundStyle(.secondary)
+    }
+}
+
+/// A moment, as a button: clicking it scrolls the transcript to the line it quotes.
+private struct MomentView: View {
+    let moment: Moment
+    let isSelected: Bool
+    let show: () -> Void
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(action: show) { content }
+            .buttonStyle(.plain)
+            .help("Show in the transcript")
+            .onHover { hovering in
+                isHovered = hovering
+                if hovering { NSCursor.pointingHand.push() } else { NSCursor.pop() }
+            }
+    }
+
+    private var content: some View {
+        HStack(alignment: .top, spacing: 12) {
+            RoundedRectangle(cornerRadius: 2)
+                .fill(moment.quadrant.color)
+                .frame(width: 4)
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 6) {
+                    HStack(spacing: 3) {
+                        Image(systemName: "arrow.left").font(.caption.weight(.semibold))
+                        Text(moment.timestampText).monospacedDigit()
+                    }
+                    .foregroundStyle(.tint)
+                    QuadrantBadge(quadrant: moment.quadrant)
+                }
+                LinkedText("“\(moment.quote)”").italic()
+                LinkedText(moment.why)
+                (Text("Rewrite: ").bold() + Text(verbatim: "“\(moment.rewrite)”"))
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Quadrant.radicalCandor.color.opacity(0.08), in: RoundedRectangle(cornerRadius: 6))
+                    .padding(.top, 2)
+            }
+            .padding(.vertical, 4)
+        }
+        .padding(6)
+        .background(
+            isSelected ? AnyShapeStyle(Color.yellow.opacity(0.2)) : isHovered ? AnyShapeStyle(.quaternary.opacity(0.6)) : AnyShapeStyle(.clear),
+            in: RoundedRectangle(cornerRadius: 8)
+        )
+        .contentShape(Rectangle())
+        .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// Text whose timestamps ("02:10", "1:02:05") are links to that line in the transcript.
+struct LinkedText: View {
+    private static let scheme = "candra-time"
+    let text: String
+
+    init(_ text: String) {
+        self.text = text
+    }
+
+    var body: some View {
+        var linked = AttributedString(text)
+        for mention in Meeting.timestampMentions(in: text) {
+            let start = text.distance(from: text.startIndex, to: mention.range.lowerBound)
+            let length = text.distance(from: mention.range.lowerBound, to: mention.range.upperBound)
+            let lower = linked.index(linked.startIndex, offsetByCharacters: start)
+            let range = lower..<linked.index(lower, offsetByCharacters: length)
+            linked[range].link = URL(string: "\(Self.scheme):\(mention.seconds)")
+            linked[range].underlineStyle = .single
+        }
+        return Text(linked)
+    }
+
+    /// The seconds a link made here points at.
+    static func seconds(in url: URL) -> Int? {
+        url.scheme == scheme ? Int(url.absoluteString.dropFirst(scheme.count + 1)) : nil
+    }
+}
+
+struct QuadrantBadge: View {
+    let quadrant: Quadrant
+
+    var body: some View {
+        Text(quadrant.title)
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 2)
+            .background(quadrant.color, in: Capsule())
+    }
+}
+
+private struct Card<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        content
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(.background, in: RoundedRectangle(cornerRadius: 10))
+            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.separator))
+    }
+}
+
+extension Quadrant {
+    var title: String {
+        switch self {
+        case .radicalCandor: "Radical Candor"
+        case .ruinousEmpathy: "Ruinous Empathy"
+        case .obnoxiousAggression: "Obnoxious Aggression"
+        case .manipulativeInsincerity: "Manipulative Insincerity"
+        }
+    }
+
+    /// Where the quadrant sits on the two axes, Care Personally and Challenge Directly.
+    var meaning: String {
+        switch self {
+        case .radicalCandor: "You cared and you challenged."
+        case .ruinousEmpathy: "You cared, but held back the challenge."
+        case .obnoxiousAggression: "You challenged, but the care didn't come through."
+        case .manipulativeInsincerity: "Neither the care nor the challenge came through."
+        }
+    }
+
+    var color: Color {
+        switch self {
+        case .radicalCandor: Color(red: 0.18, green: 0.62, blue: 0.36)
+        case .ruinousEmpathy: Color(red: 0.85, green: 0.59, blue: 0.17)
+        case .obnoxiousAggression: Color(red: 0.82, green: 0.27, blue: 0.23)
+        case .manipulativeInsincerity: Color(red: 0.54, green: 0.33, blue: 0.78)
+        }
+    }
+}

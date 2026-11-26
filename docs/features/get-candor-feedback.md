@@ -8,16 +8,16 @@ Open a meeting, press **Analyse**, and get Radical Candor coaching on how you sh
 - How the analysis judges: `docs/coaching-principles.md` (shapes the prompt; the rules below are what specs can check).
 - Builds on `docs/features/read-a-meeting.md` (the opened meeting).
 - Hex transcript format: `contract/hex-transcript.md`. Feedback format: `contract/feedback.md`.
-- Out of scope, other epics: saving feedback (candra-ry3), dots on the 2×2 and click-to-jump (candra-2zr).
+- Out of scope, other epics: saving feedback (candra-ry3), dots on the 2×2 (candra-2zr).
 
 ## Rules
 
 - The AI is called only when you press **Analyse**, once per press. Opening a meeting never calls it.
 - The prompt contains only the meeting (title, date, duration, turns with speaker and timestamp) and the coaching principles, plus the seconds of each of your turns as the only timestamps a moment may use (S19). Nothing you type afterwards can reach it, so pushback can't move a quadrant.
 - The meeting detail shows the transcript and the feedback side by side, so both are on screen at once (the window has the room). Analyse sits in the header. Before any analysis the feedback pane says so and points at Analyse.
-- The feedback pane is a fixed-width column that scrolls on its own; the transcript takes the rest and scrolls on its own. The moments' lines are lightly highlighted in the transcript (click-to-jump is candra-2zr).
+- The feedback pane is a fixed-width column that scrolls on its own; the transcript takes the rest and scrolls on its own. The moments' lines are lightly highlighted in the transcript. Clicking a moment scrolls the transcript to its line and highlights it more strongly. Every timestamp written in the feedback (summary, notes, why, tips; not the rewrite) is a link that does the same: your turn at that time, else the turn under way then. Clock times ("9:30 AM") aren't links.
 - While it runs, the feedback pane shows a spinner, the elapsed time and a **Cancel** button. Cancel stops the agent and leaves the previous state as it was.
-- Feedback shows: the overall quadrant with one sentence of evidence; reliability (low, medium or high) with a note; the meeting type; the moments; 2–3 tips; and one line on what a transcript can't show.
+- Feedback shows: the overall quadrant with one sentence of evidence; reliability as one line (low, medium or high), with its note and the meeting type behind a click, collapsed by default; the moments; 2–3 tips; and one line on what a transcript can't show.
 - Each moment shows its timestamp, quote, quadrant, why and rewrite, in transcript order.
 - There is no score or number anywhere.
 - Feedback lives in memory: it stays while Candra is open (switching meetings and back keeps it) and is gone on quit. Pressing Analyse again replaces it.
@@ -54,13 +54,14 @@ No numeric score field. Unknown extra fields are ignored. The answer may be wrap
 - `CandraCore` gets `Feedback` (Codable; validation against the meeting is candra-bdv.3), `Analyst` and a prompt builder. `Analyst.analyse(meeting)` runs the machine's agent command and returns feedback or a typed error (nothing of yours to analyse, agent failed with last error line, invalid answer with a reason, cancelled).
 - The agent command comes from `~/.config/agents/bin/agentcmd opus` (a JSON array to run); the prompt goes in as the last argument, or on stdin when the command is `claude`. Injectable, so specs use `FakeAgentCommand`.
 - `AnalysisSession` in `CandraCore` holds the state per meeting, keyed by file name (idle, running with start time, result, error). A second Analyse on a meeting that is running is ignored; a cancelled run restores the previous state. Mockup: `mockup.html`.
+- The app's `FeedbackModel` owns one session for the window, runs each Analyse as a task (Cancel cancels it, which stops the agent) and resolves the agent command inside the run, so a missing `agentcmd` shows as an error. The overall card's headline restates the quadrant on the two axes (e.g. "You cared and you challenged."); the evidence is the AI's summary.
 
 ## Key decisions
 
 - **Validation is strict and all-or-nothing.** A malformed answer is a failure, never partly shown, because a wrong confident verdict is worse than none.
 - **No automatic retry**: nothing runs unless you press.
 - **Enums for quadrant and reliability** so the app can colour them and later epics can plot them.
-- **Timestamp as seconds** (like turn offsets), formatted in one place; it's what click-to-jump uses later.
+- **Timestamp as seconds** (like turn offsets), formatted in one place; it's what click-to-jump uses.
 
 ## Manual checks
 

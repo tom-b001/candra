@@ -1,10 +1,12 @@
 import CandraCore
 import SwiftUI
 
-/// One meeting's header and transcript. The file is read and parsed off the main thread, and
-/// turns are lazy rows keyed by their position, so a multi-hour meeting opens and scrolls fast.
+/// One meeting's header, with Analyse, over its transcript and feedback side by side. The file is
+/// read and parsed off the main thread, and turns are lazy rows keyed by their position, so a
+/// multi-hour meeting opens and scrolls fast.
 struct MeetingDetailView: View {
     let library: MeetingLibrary
+    let feedback: FeedbackModel
     /// The meeting as the list shows it (no turns). If that changes (Hex rewrote the header), the
     /// transcript is read again; if it leaves the list, the pane goes back to "Pick a meeting".
     let listed: Meeting
@@ -14,7 +16,7 @@ struct MeetingDetailView: View {
         Group {
             switch opened?.fileName == listed.fileName ? opened?.result : nil {
             case .success(let meeting):
-                TranscriptView(meeting: meeting)
+                OpenedMeetingView(meeting: meeting, feedback: feedback)
             case .failure(let error):
                 ContentUnavailableView("Can't open this meeting", systemImage: "exclamationmark.triangle", description: Text(error.localizedDescription))
             case nil:
@@ -30,20 +32,73 @@ struct MeetingDetailView: View {
     }
 }
 
-struct TranscriptView: View {
+struct OpenedMeetingView: View {
     let meeting: Meeting
+    let feedback: FeedbackModel
+    /// The moment last clicked in the feedback; the transcript scrolls to its line.
+    @State private var jump: Jump?
 
     var body: some View {
-        List {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(meeting.title).font(.title2.bold())
-                Text("\(meeting.date.formatted(date: .complete, time: .shortened)) · \(meeting.durationText)")
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
+        let state = feedback.state(of: meeting)
+        VStack(spacing: 0) {
+            HStack(alignment: .center) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(meeting.title).font(.title2.bold())
+                    Text("\(meeting.date.formatted(date: .complete, time: .shortened)) · \(meeting.durationText)")
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                Button(state.hasFeedbackOrError ? "Analyse again" : "Analyse") { feedback.analyse(meeting) }
+                    .disabled(state.isRunning)
             }
-            .padding(.bottom, 12)
-            .listRowSeparator(.hidden)
+            .padding(.horizontal, 24)
+            .padding(.top, 16)
+            .padding(.bottom, 10)
+            Divider()
+            HStack(spacing: 0) {
+                TranscriptView(meeting: meeting, cited: state.citedTimestamps, jump: jump)
+                Divider()
+                FeedbackPane(
+                    state: state,
+                    selectedMoment: jump?.timestamp,
+                    analyse: { feedback.analyse(meeting) },
+                    cancel: { feedback.cancel(meeting) },
+                    showTime: { jump = Jump(timestamp: $0) }
+                )
+                .frame(width: 540)
+            }
+        }
+        .onChange(of: meeting.fileName) { jump = nil }
+        .onChange(of: state) { jump = nil }
+    }
+}
 
+/// A click on a moment or a timestamp. Each click is new, so clicking the same moment again scrolls back to it.
+struct Jump: Equatable {
+    let timestamp: Int
+    let id = UUID()
+}
+
+struct TranscriptView: View {
+    let meeting: Meeting
+    /// Offsets of the turns the feedback's moments quote, lightly highlighted.
+    let cited: Set<Int>
+    /// The clicked moment or timestamp: its line is scrolled to and highlighted strongly.
+    var jump: Jump? = nil
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            list
+                .onChange(of: jump) {
+                    guard let jump, let index = meeting.turnIndex(at: jump.timestamp) else { return }
+                    withAnimation { proxy.scrollTo(index, anchor: .center) }
+                }
+        }
+    }
+
+    private var list: some View {
+        List {
             if let message = meeting.emptyTranscriptMessage {
                 Text(message)
                     .foregroundStyle(.secondary)
@@ -51,7 +106,10 @@ struct TranscriptView: View {
             }
 
             ForEach(meeting.turns.indices, id: \.self) { index in
-                TurnRow(turn: meeting.turns[index])
+                let turn = meeting.turns[index]
+                let isCited = turn.speaker == .you && cited.contains(turn.offset)
+                let isSelected = jump.flatMap { meeting.turnIndex(at: $0.timestamp) } == index
+                TurnRow(turn: turn, highlight: isSelected ? .selected : isCited ? .cited : .none)
                     .listRowSeparator(.hidden)
             }
         }
@@ -61,7 +119,10 @@ struct TranscriptView: View {
 }
 
 struct TurnRow: View {
+    enum Highlight { case none, cited, selected }
+
     let turn: Turn
+    var highlight = Highlight.none
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
@@ -77,5 +138,38 @@ struct TurnRow: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(.vertical, 2)
+        .padding(.horizontal, 4)
+        .background(background, in: RoundedRectangle(cornerRadius: 4))
+        .overlay {
+            if highlight == .selected {
+                RoundedRectangle(cornerRadius: 4).strokeBorder(Color.orange.opacity(0.8), lineWidth: 1.5)
+            }
+        }
+    }
+
+    private var background: Color {
+        switch highlight {
+        case .none: .clear
+        case .cited: .yellow.opacity(0.2)
+        case .selected: .yellow.opacity(0.45)
+        }
+    }
+}
+
+extension AnalysisState {
+    var isRunning: Bool {
+        if case .running = self { true } else { false }
+    }
+
+    var hasFeedbackOrError: Bool {
+        switch self {
+        case .result, .error: true
+        case .idle, .running: false
+        }
+    }
+
+    /// The timestamps of the moments, when there is feedback.
+    var citedTimestamps: Set<Int> {
+        if case .result(let feedback) = self { Set(feedback.moments.map(\.timestamp)) } else { [] }
     }
 }

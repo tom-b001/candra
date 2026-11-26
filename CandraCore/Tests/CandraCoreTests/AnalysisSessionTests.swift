@@ -25,6 +25,16 @@ struct AnalysisSessionTests {
         await session.analyse(other, using: Analyst(command: ["/usr/bin/false"]))
         #expect(session.state(of: other) == .error(AnalysisError.nothingOfYoursToAnalyse.localizedDescription))
     }
+
+    @Test func anAgentCommandThatCantBeFoundEndsInAnError() async {
+        let missing = URL(filePath: "/nonexistent/agentcmd")
+        await session.analyse(AnalystTests.meeting, making: { Analyst(command: try AgentCommand.resolve(agentcmd: missing)) })
+        guard case .error(let message) = session.state(of: AnalystTests.meeting) else {
+            Issue.record("expected an error, got \(session.state(of: AnalystTests.meeting))")
+            return
+        }
+        #expect(message.contains("/nonexistent/agentcmd"))
+    }
 }
 
 struct AnalysisSessionRunTests {
