@@ -21,8 +21,8 @@ public final class AnalysisSession: @unchecked Sendable {
         lock.withLock { states[meeting.fileName] ?? .idle }
     }
 
-    /// Runs the analyst over the meeting, unless it is already running. The old feedback is hidden
-    /// while it runs, and the state ends as the new result or the error's plain words. A cancelled
+    /// Runs the analyst over the meeting, unless it is already running. The old feedback is replaced
+    /// by `running` while it runs, and the state ends as the new result or the error's plain words. A cancelled
     /// run puts the previous state back.
     public func analyse(_ meeting: Meeting, using analyst: Analyst) async {
         let previous: AnalysisState? = lock.withLock {

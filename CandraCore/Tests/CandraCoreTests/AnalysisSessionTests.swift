@@ -37,16 +37,24 @@ struct AnalysisSessionRunTests {
         return [url.path]
     }
 
+    static func waitUntilRunning(_ session: AnalysisSession) async -> Date? {
+        for _ in 0..<250 {
+            if case .running(let since) = session.state(of: meeting) { return since }
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        return nil
+    }
+
     @Test func showsRunningWhileTheAgentWorksAndIgnoresASecondPress() async throws {
         let session = AnalysisSession()
-        let analyst = Analyst(command: try Self.script("sleep 1; cat <<'EOF'\n\(AnalystTests.answer)\nEOF\n"))
+        let analyst = Analyst(command: try Self.script("sleep 3; cat <<'EOF'\n\(AnalystTests.answer)\nEOF\n"))
         let first = Task { await session.analyse(Self.meeting, using: analyst) }
-        try await Task.sleep(for: .milliseconds(300))
-        guard case .running = session.state(of: Self.meeting) else {
+        guard let since = await Self.waitUntilRunning(session) else {
             Issue.record("expected running, got \(session.state(of: Self.meeting))")
             return
         }
         await session.analyse(Self.meeting, using: Analyst(command: ["/usr/bin/false"]))
+        #expect(session.state(of: Self.meeting) == .running(since: since))
         await first.value
         guard case .result = session.state(of: Self.meeting) else {
             Issue.record("expected a result, got \(session.state(of: Self.meeting))")
@@ -61,7 +69,7 @@ struct AnalysisSessionRunTests {
         let before = session.state(of: Self.meeting)
         let slow = Analyst(command: try Self.script("sleep 5"))
         let run = Task { await session.analyse(Self.meeting, using: slow) }
-        try await Task.sleep(for: .milliseconds(300))
+        #expect(await Self.waitUntilRunning(session) != nil)
         run.cancel()
         await run.value
         #expect(session.state(of: Self.meeting) == before)
