@@ -13,8 +13,9 @@
   Insincerity. It comes from two axes, Care Personally and Challenge Directly.
 - **Overall**: the meeting's quadrant as a whole.
 - **Moment**: one notable thing You said. It has a quote, a timestamp, its quadrant, why it
-  landed there and a rewrite.
-- **Rewrite**: how that moment would have sounded as Radical Candor.
+  landed there and, where it helps, a pointer.
+- **Pointer**: a short hint on what to do instead at that moment. Left out when there is
+  nothing useful to say, e.g. a moment that went well.
 - **Tip**: one concrete thing to try next time.
 - **Reliability**: how far this meeting can be judged, given its type and how clear the speaker
   labels are. For example, a stand-up gives little signal, and an in-person meeting has no `Them` lines.
@@ -39,7 +40,7 @@
 - `you.seeTranscript(_:)`: the opened meeting's turns, in order, as shown.
 - `you.seeNothingWasSaid()`: the opened meeting says nothing was said.
 - `worldWithAgent()`: like `world()`, plus `agent`, the AI Candra asks for feedback (never a real model).
-- `agent.willAnswer(overall:reliability:meetingType:moments:tips:)`: the AI returns a valid answer (with a made-up score added, as models do); moments as `.moment(at:quote:quadrant:why:rewrite:)`; `inACodeFence: true` wraps it in a markdown code fence.
+- `agent.willAnswer(overall:reliability:meetingType:moments:tips:)`: the AI returns a valid answer (with a made-up score added, as models do); moments as `.moment(at:quote:quadrant:why:pointer:)`; `inACodeFence: true` wraps it in a markdown code fence.
 - `agent.willAnswerWith(_:)`: the AI returns this raw text.
 - `agent.willFail(saying:)`: the agent command exits with an error.
 - `agent.wasNotCalled()` / `agent.wasCalledTimes(_:)`: how often the AI ran.
@@ -47,6 +48,7 @@
 - `you.analyseTheMeeting()`: press Analyse on the opened meeting.
 - `you.seeOverall(_:reliability:meetingType:)`: the overall result as shown.
 - `you.seeMoments(_:)`: the moments, in order, as `.moment(at:quote:quadrant:)`.
+- `you.seeMoment(at:withPointer:)` / `you.seeNoPointer(onMomentAt:)`: the moment at that time shows that pointer / none.
 - `you.seeTips(_:)`: how many tips.
 - `you.seeNoScore()`: no number is shown for the verdict.
 - `you.seeNoFeedback()`: no feedback is shown.

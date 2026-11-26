@@ -103,6 +103,12 @@ public final class CandraApp: @unchecked Sendable {
         }
     }
 
+    /// The pointer of the moment at this time, nil when it has none or there is no such moment.
+    public func shownPointer(at timestamp: String) -> String?? {
+        let moment = feedback?.moments.first(where: { $0.timestampText == timestamp })
+        return moment.map { $0.pointer }
+    }
+
     /// Whether any number, other than a moment's timestamp, is part of the feedback as shown.
     public var feedbackShowsANumber: Bool {
         guard let feedback, let data = try? JSONEncoder().encode(feedback),

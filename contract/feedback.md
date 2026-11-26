@@ -14,7 +14,7 @@ prompt (`docs/features/get-candor-feedback.md`) and asks for exactly this.
       "quote": "Can we agree a date?",
       "quadrant": "radical-candor",
       "why": "Specific and caring.",
-      "rewrite": "Keep it."
+      "pointer": "Name the date yourself."
     }
   ],
   "tips": ["Ask what stops them", "Agree the follow-up date"],
@@ -34,7 +34,7 @@ prompt (`docs/features/get-candor-feedback.md`) and asks for exactly this.
 | `moments[].quote` | non-empty; approximate |
 | `moments[].quadrant` | as `overall.quadrant` |
 | `moments[].why` | non-empty |
-| `moments[].rewrite` | non-empty |
+| `moments[].pointer` | optional; left out when there is nothing useful to say (e.g. a moment that went well); `null` counts as left out. If present, non-empty text |
 | `tips` | 2 or 3 non-empty strings |
 | `cantShow` | one non-empty line on what the transcript can't show |
 

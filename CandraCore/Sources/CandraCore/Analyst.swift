@@ -74,7 +74,7 @@ public struct Analyst: Sendable {
             let number = "moment \(index + 1)"
             if blank(moment.quote) { return "\(number) has no quote" }
             if blank(moment.why) { return "\(number) has no reason (why)" }
-            if blank(moment.rewrite) { return "\(number) has no rewrite" }
+            if let pointer = moment.pointer, blank(pointer) { return "\(number) has a blank pointer" }
             if !yourTimes.contains(moment.timestamp) {
                 return "\(number) is at \(moment.timestampText), when you didn't speak"
             }

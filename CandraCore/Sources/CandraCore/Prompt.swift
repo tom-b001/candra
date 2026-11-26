@@ -34,10 +34,12 @@ extension Analyst {
             "reliability":{"level":"low|medium|high","note":"<why>"},\
             "meetingType":"<1:1, stand-up, large hybrid…>",\
             "moments":[{"timestamp":<seconds from the start, of one of You's turns>,"quote":"<quote>",\
-            "quadrant":"<quadrant>","why":"<why>","rewrite":"<how it would sound as Radical Candor>"}],\
+            "quadrant":"<quadrant>","why":"<why>","pointer":"<optional: a short pointer>"}],\
             "tips":["<2 or 3 concrete things to try next time>"],\
             "cantShow":"<one line on what a transcript can't show>"}
             Give 2 to 5 moments, in transcript order.
+            Add a "pointer" to a moment only where a short pointer on what to do instead would help. \
+            Leave the key out for a moment that went well: never add a "do better" line to one.
             Allowed moment timestamps (seconds): \(allowed)
             A moment's timestamp must be copied exactly from that list. Never estimate or round one.
 

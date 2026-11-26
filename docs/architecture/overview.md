@@ -48,7 +48,7 @@ follow-ups) plug into the same meeting library. One user (you), one Mac, everyth
    is saved and shown. It has two levels:
    - **Overall:** your quadrant for the meeting and how reliable this meeting is to judge.
    - **Moments:** each notable thing you said, plotted as dots on the 2×2. Each moment has
-     the quote and timestamp, its quadrant, why it landed there and a Radical Candor rewrite.
+     the quote and timestamp, its quadrant, why it landed there and, where it helps, a short pointer.
      Clicking a moment jumps to that line in the transcript.
 
    2–3 tips follow, drawn from the patterns across moments.

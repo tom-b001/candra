@@ -164,12 +164,14 @@ private struct MomentView: View {
                 }
                 LinkedText("“\(moment.quote)”").italic()
                 LinkedText(moment.why)
-                (Text("Rewrite: ").bold() + Text(verbatim: "“\(moment.rewrite)”"))
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Quadrant.radicalCandor.color.opacity(0.08), in: RoundedRectangle(cornerRadius: 6))
-                    .padding(.top, 2)
+                if let pointer = moment.pointer {
+                    (Text("Pointer: ").bold() + Text(verbatim: pointer))
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(Quadrant.radicalCandor.color.opacity(0.08), in: RoundedRectangle(cornerRadius: 6))
+                        .padding(.top, 2)
+                }
             }
             .padding(.vertical, 4)
         }
