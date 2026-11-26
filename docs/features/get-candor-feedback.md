@@ -67,7 +67,7 @@ No numeric score field. Unknown extra fields are ignored. The answer may be wrap
 
 - Open `Candra.app` on a real meeting (window wide): both panes show. Press Analyse: the spinner and elapsed time show, then the feedback; it reads kindly and cites real moments. Press Cancel on another run: it stops.
 - Switch meetings and back: the feedback is still there.
-- S18: on feedback with a mix of moments, those with a pointer show a "Pointer:" line under the moment; those without show no "do better" line.
+- S18: on feedback with a mix of moments, those with a pointer show a "Pointer:" line under the moment; those without show no "Pointer:" line.
 
 ## Spec
 
