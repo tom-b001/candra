@@ -72,9 +72,11 @@
 - `you.areToldAnswerWasRejected(mentioning:)`: the message says the answer couldn't be used (and, if given, what was wrong).
 - `otherHex()`: another Hex folder, with the same `hasMeeting`, `hasNoMeetings`, `savesMeeting` words as `hex`.
 - `hex.removesTheFolder()`: the folder is deleted.
+- `hex.movesTheFolderToTheTrash()`: the folder is moved to the Trash (a rename); it is gone from its path.
 - `you.choosesTheHexFolder(of:)`: pick that folder in Settings.
 - `you.usesTheDefaultHexFolder()`: press "Use default".
 - `you.quitsAndReopensCandra()`: quit and open again; settings stay.
 - `you.areToldHexFolderIsMissing(at:)`: the message says the Hex folder is missing and names that folder's path.
 - `you.areToldHexFolderGoesMissing(at:)`: within a few seconds, the same message, for a folder deleted while Candra is open.
+- `you.areToldNothingAboutTheHexFolder()`: within a few seconds, no message about the Hex folder (the missing message has gone).
 - `you.seeNoMeetingOpen()`: no meeting is open.

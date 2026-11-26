@@ -20,8 +20,9 @@ it reads `~/Documents/Hex Meetings`, as today.
 - A chosen folder that later goes missing is not replaced: Candra keeps the setting and says it
   can't find the Hex folder, naming the chosen path. You fix it in Settings. It never falls back
   to the default silently. This holds while Candra is open too: when the folder is deleted, the
-  message appears and the stale list goes. If the folder is missing at launch and then appears, the
-  list shows its meetings and the message goes, without a relaunch.
+  message appears and the stale list goes. Moving it to the Trash counts as missing. If the folder
+  comes back, the list returns and the message goes. The same holds if it is missing at launch and
+  appears later: no relaunch needed.
 - Saved feedback stays as it is. It is keyed by transcript file name, so it shows for any meeting
   with that file name, whichever folder it is in. Nothing is moved or deleted.
 - Candra still never writes to the chosen folder.

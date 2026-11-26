@@ -90,6 +90,33 @@ final class ChooseTheHexFolderSpecs {
         await you.seeMeetings([])
     }
 
+    @Test("S9 a deleted chosen folder that comes back with a meeting recovers the list")
+    func s9() async throws {
+        let archive = otherHex()
+        hex.hasMeeting(on: "Thursday", at: "09:30")
+        archive.hasMeeting(on: "Tuesday", at: "14:00")
+        try await you.openCandra()
+        await you.choosesTheHexFolder(of: archive)
+        archive.removesTheFolder()
+        await you.areToldHexFolderGoesMissing(at: archive)
+        archive.savesMeeting(on: "Wednesday", at: "11:00")
+        await you.seeMeetings(["Wednesday 11:00"])
+        await you.areToldNothingAboutTheHexFolder()
+    }
+
+    @Test("S10 a chosen folder moved to the Trash is reported, naming its path")
+    func s10() async throws {
+        let archive = otherHex()
+        hex.hasMeeting(on: "Thursday", at: "09:30")
+        archive.hasMeeting(on: "Tuesday", at: "14:00")
+        try await you.openCandra()
+        await you.choosesTheHexFolder(of: archive)
+        await you.seeMeetings(["Tuesday 14:00"])
+        archive.movesTheFolderToTheTrash()
+        await you.areToldHexFolderGoesMissing(at: archive)
+        await you.seeMeetings([])
+    }
+
     @Test("S11 a chosen folder missing at launch shows its meetings once it appears")
     func s11() async throws {
         let archive = otherHex()
@@ -100,6 +127,6 @@ final class ChooseTheHexFolderSpecs {
         you.areToldHexFolderIsMissing(at: archive)
         archive.savesMeeting(on: "Tuesday", at: "14:00")
         await you.seeMeetings(["Tuesday 14:00"])
-        await you.areNoLongerToldHexFolderIsMissing()
+        await you.areToldNothingAboutTheHexFolder()
     }
 }

@@ -30,8 +30,11 @@ public final class HexFolder: @unchecked Sendable {
             .appending(path: "CandraSpecs-\(UUID().uuidString)", directoryHint: .isDirectory)
     }
 
+    private var trashed: URL { url.appendingPathExtension("trashed") }
+
     deinit {
         try? FileManager.default.removeItem(at: url)
+        try? FileManager.default.removeItem(at: trashed)
     }
 
     public func create() throws {
@@ -75,6 +78,11 @@ public final class HexFolder: @unchecked Sendable {
     /// Deletes the folder.
     public func remove() throws {
         try FileManager.default.removeItem(at: url)
+    }
+
+    /// Moves the folder away to a sibling spot, as dragging it to the Trash does (a rename).
+    public func moveAway() throws {
+        try FileManager.default.moveItem(at: url, to: trashed)
     }
 
     /// Saves a file with the given name and text.
