@@ -90,9 +90,17 @@ struct TranscriptView: View {
     var body: some View {
         ScrollViewReader { proxy in
             list
-                .onChange(of: jump) {
+                .task(id: jump) {
                     guard let jump, let index = meeting.turnIndex(at: jump.timestamp) else { return }
-                    withAnimation { proxy.scrollTo(index, anchor: .center) }
+                    // The list is lazy: rows it hasn't drawn yet have estimated heights, so a far
+                    // jump lands off the line. Drawing the rows around it corrects their heights,
+                    // so scrolling again lands exactly (two passes do on a 2,000-turn meeting;
+                    // three for slack). No animation: it would aim at the estimate.
+                    for _ in 0..<3 {
+                        proxy.scrollTo(index, anchor: .center)
+                        try? await Task.sleep(for: .milliseconds(30))
+                        if Task.isCancelled { return }
+                    }
                 }
         }
     }
