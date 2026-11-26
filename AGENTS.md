@@ -1,7 +1,7 @@
 # Candra
 
 A native macOS app that turns Hex meeting transcripts into Radical Candor coaching.
-Architecture: `docs/architecture/overview.md`. Glossary: `CONTEXT.md`. Features: `docs/features/`.
+Architecture: `docs/architecture/overview.md`. Glossary: `CONTEXT.md`. Features: `docs/features/` (one doc per feature).
 
 ## Layout
 
@@ -25,7 +25,7 @@ Architecture: `docs/architecture/overview.md`. Glossary: `CONTEXT.md`. Features:
 - macOS 14+, Swift 6, Swift Testing (`import Testing`), not XCTest.
 - The app is signed with the Apple Development identity (team `5J33PZ2N5K`, automatic signing,
   no sandbox, no provisioning profile). Keep that signature stable: macOS ties the
-  Documents-folder permission to it.
+  Documents-folder permission to it. Building the app needs that certificate in the keychain.
 - Candra never writes to the Hex folder (`~/Documents/Hex Meetings`).
 - Tests never call a real model: use `FakeAgentCommand` in place of `agentcmd`.
 
@@ -38,8 +38,9 @@ Architecture: `docs/architecture/overview.md`. Glossary: `CONTEXT.md`. Features:
   way the app does, against a temporary Hex folder per spec. The UI isn't driven.
 - Specs depend only on `CandraDSL` (`Package.swift`). `CandraCore/Tests/CandraSpecLint` parses
   every spec file with SwiftSyntax and fails on imports other than `CandraDSL`/`Testing`,
-  `#expect`/`#require`, binary or compare operators, loops and subscripts. Checks live in the DSL
-  and record issues in domain words (`Issue.record(…, sourceLocation:)`).
+  `#expect`/`#require`, operators, branches (`if`, `guard`, `switch`, ternaries), loops and
+  subscripts. Checks live in the DSL and record issues in domain words
+  (`Issue.record(…, sourceLocation:)`).
 - A spec suite is a `final class` (a struct can't bind `let (hex, you) = world()`); each test
   gets a fresh world.
 - Run: `make test` (or `cd CandraCore && mise exec -- swift test --filter CandraSpecs`)

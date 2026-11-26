@@ -8,8 +8,8 @@ struct SpecLintTests {
         .appending(path: "CandraSpecs", directoryHint: .isDirectory)
 
     static var specFiles: [URL] {
-        let files = try? FileManager.default
-            .contentsOfDirectory(at: specsFolder, includingPropertiesForKeys: nil)
+        let files = FileManager.default.enumerator(at: specsFolder, includingPropertiesForKeys: nil)?
+            .compactMap { $0 as? URL }
             .filter { $0.pathExtension == "swift" }
         return files ?? []
     }
@@ -55,6 +55,11 @@ struct SpecLintTests {
         ("while a { f() }", "while loop"),
         ("repeat { f() } while a", "repeat loop"),
         ("f(xs[0])", "subscript"),
+        ("f(!a)", "operator !"),
+        ("f(a ? b : c)", "ternary"),
+        ("if a { f() }", "if"),
+        ("guard a else { return }", "guard"),
+        ("switch a { default: f() }", "switch"),
     ])
     func flags(source: String, problem: String) {
         let problems = SpecLint.problems(in: source)

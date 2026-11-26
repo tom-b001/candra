@@ -2,8 +2,8 @@ import Foundation
 import SwiftParser
 import SwiftSyntax
 
-/// Finds what plain-English specs mustn't contain: assertions, operators, loops, subscripts and
-/// imports other than the DSL. Checks belong in the DSL, named in domain words.
+/// Finds what plain-English specs mustn't contain: assertions, operators, branches, loops,
+/// subscripts and imports other than the DSL. Checks belong in the DSL, named in domain words.
 struct SpecLint {
     static let allowedImports: Set<String> = ["CandraDSL", "Testing"]
 
@@ -46,6 +46,31 @@ struct SpecLint {
 
         override func visit(_ node: BinaryOperatorExprSyntax) -> SyntaxVisitorContinueKind {
             flag(node, "operator \(node.operator.text)")
+            return .visitChildren
+        }
+
+        override func visit(_ node: PrefixOperatorExprSyntax) -> SyntaxVisitorContinueKind {
+            flag(node, "operator \(node.operator.text)")
+            return .visitChildren
+        }
+
+        override func visit(_ node: UnresolvedTernaryExprSyntax) -> SyntaxVisitorContinueKind {
+            flag(node, "ternary")
+            return .visitChildren
+        }
+
+        override func visit(_ node: IfExprSyntax) -> SyntaxVisitorContinueKind {
+            flag(node, "if")
+            return .visitChildren
+        }
+
+        override func visit(_ node: GuardStmtSyntax) -> SyntaxVisitorContinueKind {
+            flag(node, "guard")
+            return .visitChildren
+        }
+
+        override func visit(_ node: SwitchExprSyntax) -> SyntaxVisitorContinueKind {
+            flag(node, "switch")
             return .visitChildren
         }
 
