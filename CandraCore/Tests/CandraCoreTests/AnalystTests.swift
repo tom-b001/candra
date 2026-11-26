@@ -7,7 +7,8 @@ struct AnalystTests {
     static let answer = """
         {"overall":{"quadrant":"ruinous-empathy","summary":"s"},
          "reliability":{"level":"low","note":"n"},"meetingType":"stand-up",
-         "moments":[{"timestamp":130,"quote":"q","quadrant":"manipulative-insincerity","why":"w","rewrite":"r"}],
+         "moments":[{"timestamp":130,"quote":"q","quadrant":"manipulative-insincerity","why":"w","rewrite":"r"},
+                    {"timestamp":300,"quote":"q2","quadrant":"radical-candor","why":"w","rewrite":"r"}],
          "tips":["a","b"],"cantShow":"c","score":87}
         """
 
@@ -16,10 +17,18 @@ struct AnalystTests {
         turns: [
             Turn(speaker: .you, offset: 130, text: "Can we agree a date?"),
             Turn(speaker: .them, offset: 135, text: "Friday."),
+            Turn(speaker: .you, offset: 300, text: "I'll write it up"),
         ])
 
+    static func rejection(of answer: String) -> String? {
+        do { _ = try Analyst.feedback(from: answer, for: meeting) } catch AnalysisError.invalidAnswer(let reason) {
+            return reason
+        } catch { return "other error: \(error)" }
+        return nil
+    }
+
     @Test func readsTheContractsNamesAndIgnoresUnknownFields() throws {
-        let feedback = try Analyst.feedback(from: Self.answer)
+        let feedback = try Analyst.feedback(from: Self.answer, for: Self.meeting)
         #expect(feedback.overall.quadrant == .ruinousEmpathy)
         #expect(feedback.reliability.level == .low)
         #expect(feedback.moments.first?.quadrant == .manipulativeInsincerity)
@@ -28,11 +37,69 @@ struct AnalystTests {
 
     @Test func stripsAMarkdownCodeFence() throws {
         let fenced = "```json\n\(Self.answer)\n```\n"
-        #expect(try Analyst.feedback(from: fenced) == Analyst.feedback(from: Self.answer))
+        #expect(
+            try Analyst.feedback(from: fenced, for: Self.meeting)
+                == Analyst.feedback(from: Self.answer, for: Self.meeting))
     }
 
     @Test func rejectsAnswerThatIsNotJson() {
-        #expect(throws: AnalysisError.self) { try Analyst.feedback(from: "Sure! Here is my feedback.") }
+        #expect(Self.rejection(of: "Sure! Here is my feedback.") == "it wasn't JSON")
+    }
+
+    @Test(arguments: [
+        ("\"ruinous-empathy\"", "\"nice\"", "overall.quadrant"),
+        ("\"low\"", "\"very high\"", "reliability.level"),
+        ("\"manipulative-insincerity\"", "\"mean\"", "moments[1].quadrant"),
+        ("\"meetingType\":\"stand-up\",", "", "meetingType is missing"),
+        ("\"summary\":\"s\"", "\"summary\":\" \"", "overall summary is empty"),
+        ("\"note\":\"n\"", "\"note\":\"\"", "reliability note is empty"),
+        ("\"meetingType\":\"stand-up\"", "\"meetingType\":\"\"", "meeting type is empty"),
+        ("\"cantShow\":\"c\"", "\"cantShow\":\"\"", "can't show is empty"),
+        ("\"quote\":\"q\"", "\"quote\":\"\"", "moment 1 has no quote"),
+        ("\"why\":\"w\",\"rewrite\":\"r\"},\n", "\"why\":\"\",\"rewrite\":\"r\"},\n", "moment 1 has no reason"),
+        ("\"quote\":\"q2\",\"quadrant\":\"radical-candor\",\"why\":\"w\",\"rewrite\":\"r\"",
+         "\"quote\":\"q2\",\"quadrant\":\"radical-candor\",\"why\":\"w\",\"rewrite\":\" \"", "moment 2 has no rewrite"),
+        ("\"timestamp\":300", "\"timestamp\":135", "moment 2 is at 02:15, when you didn't speak"),
+        ("\"timestamp\":130", "\"timestamp\":131", "moment 1 is at 02:11"),
+        ("\"timestamp\":130", "\"timestamp\":400", "moment 1 is at 06:40"),
+        ("\"tips\":[\"a\",\"b\"]", "\"tips\":[\"a\"]", "1 tips, and it needs 2 or 3"),
+        ("\"tips\":[\"a\",\"b\"]", "\"tips\":[\"a\",\"b\",\"c\",\"d\"]", "4 tips"),
+        ("\"tips\":[\"a\",\"b\"]", "\"tips\":[\"a\",\"\"]", "a tip is empty"),
+        ("\"tips\":[\"a\",\"b\"]", "\"tips\":[\"a\",3]", "tips"),
+    ])
+    func rejectsABrokenAnswer(old: String, new: String, reason: String) throws {
+        let broken = Self.answer.replacingOccurrences(of: old, with: new)
+        #expect(broken != Self.answer)
+        let rejection = try #require(Self.rejection(of: broken))
+        #expect(rejection.contains(reason), "\(rejection)")
+    }
+
+    @Test func rejectsTooFewOrTooManyMoments() throws {
+        let moment = "{\"timestamp\":130,\"quote\":\"q\",\"quadrant\":\"radical-candor\",\"why\":\"w\",\"rewrite\":\"r\"}"
+        func answer(moments: Int) -> String {
+            let list = Array(repeating: moment, count: moments).joined(separator: ",")
+            return """
+                {"overall":{"quadrant":"radical-candor","summary":"s"},"reliability":{"level":"low","note":"n"},
+                 "meetingType":"1:1","moments":[\(list)],"tips":["a","b"],"cantShow":"c"}
+                """
+        }
+        #expect(Self.rejection(of: answer(moments: 1))?.contains("1 moments") == true)
+        #expect(Self.rejection(of: answer(moments: 2)) == nil)
+        #expect(Self.rejection(of: answer(moments: 5)) == nil)
+        #expect(Self.rejection(of: answer(moments: 6))?.contains("6 moments") == true)
+    }
+
+    @Test func rejectsMomentsOutOfOrder() throws {
+        let swapped = Self.answer
+            .replacingOccurrences(of: "\"timestamp\":130", with: "\"timestamp\":TMP")
+            .replacingOccurrences(of: "\"timestamp\":300", with: "\"timestamp\":130")
+            .replacingOccurrences(of: "\"timestamp\":TMP", with: "\"timestamp\":300")
+        #expect(Self.rejection(of: swapped) == "the moments aren't in transcript order")
+    }
+
+    @Test func acceptsThreeTips() {
+        let three = Self.answer.replacingOccurrences(of: "\"tips\":[\"a\",\"b\"]", with: "\"tips\":[\"a\",\"b\",\"c\"]")
+        #expect(Self.rejection(of: three) == nil)
     }
 
     @Test func promptHasTheMeetingAndThePrinciples() {
