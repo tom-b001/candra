@@ -19,6 +19,41 @@ public final class Hex: @unchecked Sendable {
             Issue.record("Couldn't make an empty Hex folder: \(error)", sourceLocation: sourceLocation)
         }
     }
+
+    /// Hex has saved a transcript. `on` is a weekday of one fixed week; `at` is "HH:mm".
+    public func hasMeeting(
+        on day: String,
+        at time: String,
+        lasting duration: String = "30:00",
+        titled title: String = "Meeting",
+        sourceLocation: SourceLocation = #_sourceLocation
+    ) {
+        do {
+            try folder.saveTranscript(
+                date: try Week.date(on: day, at: time), duration: duration, title: title)
+        } catch {
+            Issue.record("Couldn't save a Hex transcript: \(error)", sourceLocation: sourceLocation)
+        }
+    }
+
+    /// A file in the Hex folder that isn't a Hex transcript: `.md` names are markdown without
+    /// the Hex header; anything else is another file type.
+    public func hasOtherFile(named name: String, sourceLocation: SourceLocation = #_sourceLocation) {
+        do {
+            try folder.saveFile(named: name, text: "# Notes\n\nJust some notes.\n")
+        } catch {
+            Issue.record("Couldn't save \(name): \(error)", sourceLocation: sourceLocation)
+        }
+    }
+
+    public func folderIsMissing() {}
+
+    /// Hex saves a transcript while Candra is open.
+    public func savesMeeting(
+        on day: String, at time: String, sourceLocation: SourceLocation = #_sourceLocation
+    ) {
+        hasMeeting(on: day, at: time, sourceLocation: sourceLocation)
+    }
 }
 
 /// You, the person using Candra.
@@ -41,11 +76,74 @@ public final class You: @unchecked Sendable {
             Issue.record("You haven't opened Candra", sourceLocation: sourceLocation)
             return
         }
-        if !candra.listedMeetings.isEmpty {
+        if !candra.listed.isEmpty {
             Issue.record(
                 "You see meetings: \(candra.listedMeetings.joined(separator: ", "))",
                 sourceLocation: sourceLocation
             )
         }
+    }
+
+    /// The listed meetings, in order, as "Thursday 15:00".
+    public func seeMeetings(_ expected: [String], sourceLocation: SourceLocation = #_sourceLocation) async {
+        guard let candra else {
+            Issue.record("You haven't opened Candra", sourceLocation: sourceLocation)
+            return
+        }
+        let shown = { candra.listed.map { "\($0.day) \($0.time)" } }
+        await candra.wait { shown() == expected }
+        if shown() != expected {
+            Issue.record(
+                "You see \(shown()), expected \(expected)", sourceLocation: sourceLocation)
+        }
+    }
+
+    /// One meeting's details as shown.
+    public func seeMeeting(
+        on day: String,
+        at time: String,
+        lasting duration: String,
+        titled title: String,
+        sourceLocation: SourceLocation = #_sourceLocation
+    ) {
+        guard let candra else {
+            Issue.record("You haven't opened Candra", sourceLocation: sourceLocation)
+            return
+        }
+        let expected = ListedMeeting(day: day, time: time, duration: duration, title: title)
+        if !candra.listed.contains(expected) {
+            Issue.record(
+                "You see \(candra.listed), expected \(expected)", sourceLocation: sourceLocation)
+        }
+    }
+
+    public func areToldHexFolderIsMissing(sourceLocation: SourceLocation = #_sourceLocation) {
+        guard let candra else {
+            Issue.record("You haven't opened Candra", sourceLocation: sourceLocation)
+            return
+        }
+        let path = hex.folder.url.path
+        guard let message = candra.message, message.contains("Hex folder"), message.contains(path) else {
+            Issue.record(
+                "You were told \(candra.message ?? "nothing"), expected the Hex folder is missing at \(path)",
+                sourceLocation: sourceLocation
+            )
+            return
+        }
+    }
+}
+
+/// One fixed week (Monday 23 to Sunday 29 November 2026) that specs name days from.
+enum Week {
+    struct UnknownDay: Error { let name: String }
+
+    static func date(on day: String, at time: String) throws -> Date {
+        let days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+        guard let index = days.firstIndex(of: day) else { throw UnknownDay(name: day) }
+        let parts = time.split(separator: ":").compactMap { Int($0) }
+        var components = DateComponents(year: 2026, month: 11, day: 23 + index)
+        components.hour = parts[0]
+        components.minute = parts[1]
+        return Calendar.current.date(from: components)!
     }
 }
