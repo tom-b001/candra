@@ -149,9 +149,9 @@ public final class CandraApp: @unchecked Sendable {
         }
     }
 
-    /// How high the dot at this time sits, 0 (bottom) to 1 (top); nil when there is no such dot.
-    public func dotHeight(at timestamp: String) -> Double? {
-        feedback.map(QuadrantPlot.init)?.dots.first { $0.timestampText == timestamp }?.y
+    /// How far right the dot at this time sits, 0 (left) to 1 (right); nil when there is no such dot.
+    public func dotAcross(at timestamp: String) -> Double? {
+        feedback.map(QuadrantPlot.init)?.dots.first { $0.timestampText == timestamp }?.x
     }
 
     /// Clicks the dot of the moment at this time.

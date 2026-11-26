@@ -79,21 +79,30 @@ struct FeedbackView: View {
 
     var body: some View {
         Card {
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 0) {
                 QuadrantBadge(quadrant: feedback.overall.quadrant)
-                Text(feedback.overall.quadrant.meaning)
-                    .font(.title3.bold())
-                    .padding(.top, 2)
-                LinkedText(feedback.overall.summary)
-                ReliabilityView(feedback: feedback)
-                    .padding(.top, 6)
+                HStack(alignment: .top, spacing: 22) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(feedback.overall.quadrant.meaning)
+                            .font(.title3.bold())
+                        LinkedText(feedback.overall.summary)
+                        ReliabilityView(feedback: feedback)
+                            .padding(.top, 6)
+                    }
+                    .padding(.top, 4)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    QuadrantPlotView(plot: QuadrantPlot(feedback), pick: showTime)
+                }
+                .padding(.top, 12)
             }
         }
 
         Text("Moments").font(.headline).padding(.top, 4)
         ForEach(feedback.moments.indices, id: \.self) { index in
             let moment = feedback.moments[index]
-            MomentView(moment: moment, isSelected: moment.timestamp == selectedMoment) { showTime(moment.timestamp) }
+            MomentView(moment: moment, number: index + 1, isSelected: moment.selection == selectedMoment) {
+                showTime(moment.selection)
+            }
         }
 
         Text("Tips").font(.headline).padding(.top, 4)
@@ -134,6 +143,8 @@ private struct ReliabilityView: View {
 /// A moment, as a button: clicking it scrolls the transcript to the line it quotes.
 private struct MomentView: View {
     let moment: Moment
+    /// Its place in the list, as on its dot in the 2×2.
+    let number: Int
     let isSelected: Bool
     let show: () -> Void
     @State private var isHovered = false
@@ -155,6 +166,11 @@ private struct MomentView: View {
                 .frame(width: 4)
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 6) {
+                    Text(verbatim: "\(number)")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .frame(width: 16, height: 16)
+                        .background(moment.quadrant.color, in: Circle())
                     HStack(spacing: 3) {
                         Image(systemName: "arrow.left").font(.caption.weight(.semibold))
                         Text(moment.timestampText).monospacedDigit()
@@ -162,8 +178,23 @@ private struct MomentView: View {
                     .foregroundStyle(.tint)
                     QuadrantBadge(quadrant: moment.quadrant)
                 }
-                LinkedText("“\(moment.quote)”").italic()
-                LinkedText(moment.why).padding(.top, 6)
+                HStack(spacing: 8) {
+                    RoundedRectangle(cornerRadius: 1)
+                        .fill(moment.quadrant.color.opacity(0.6))
+                        .frame(width: 2)
+                    LinkedText("“\(moment.quote)”")
+                        .italic()
+                        .foregroundStyle(.secondary)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 2)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Why")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                    LinkedText(moment.why)
+                }
+                .padding(.top, 10)
                 if let pointer = moment.pointer {
                     (Text("Pointer: ").bold() + Text(verbatim: pointer))
                         .padding(.horizontal, 10)

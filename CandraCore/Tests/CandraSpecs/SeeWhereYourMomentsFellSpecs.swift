@@ -79,7 +79,7 @@ final class SeeWhereYourMomentsFellSpecs {
         ])
     }
 
-    @Test("S25 of two moments in a quadrant, the one with more challenge sits higher")
+    @Test("S25 of two moments in a quadrant, the one with more challenge sits further right")
     func s25() async throws {
         hex.hasMeeting(on: "Thursday", at: "09:30", saying: [
             .you("Can we agree a date?", at: "02:10"), .them("Friday.", at: "02:15"),
@@ -95,7 +95,7 @@ final class SeeWhereYourMomentsFellSpecs {
             ],
             tips: ["Ask what stops them", "Agree the follow-up date"])
         try await analyse()
-        you.seeMoment(at: "02:10", placedHigherThanMomentAt: "04:30")
+        you.seeMoment(at: "02:10", placedFurtherRightThanMomentAt: "04:30")
     }
 
     @Test("S26 clicking a moment's dot shows its line in the transcript and marks the moment")
