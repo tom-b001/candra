@@ -21,7 +21,7 @@ public final class HexFolder: @unchecked Sendable {
     /// header date, so a list sorted by modified time would come out in the wrong order.
     public func saveTranscript(date: Date, duration: String, title: String) throws {
         try create()
-        let name = "\(Self.fileStamp.string(from: date)) \(title).md"
+        let name = "\(UUID().uuidString).md"
         let text = """
             # \(title)
 
@@ -51,7 +51,6 @@ public final class HexFolder: @unchecked Sendable {
     }
 
     private static let headerDate = format("EEEE, MMMM d, yyyy, h:mm a")
-    private static let fileStamp = format("yyyy-MM-dd HHmm")
 
     private static func format(_ pattern: String) -> DateFormatter {
         let formatter = DateFormatter()

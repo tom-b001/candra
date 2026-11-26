@@ -36,14 +36,21 @@ public final class Hex: @unchecked Sendable {
         }
     }
 
-    /// A file in the Hex folder that isn't a Hex transcript: `.md` names are markdown without
-    /// the Hex header; anything else is another file type.
+    /// A file in the Hex folder that isn't a Hex transcript.
     public func hasOtherFile(named name: String, sourceLocation: SourceLocation = #_sourceLocation) {
         do {
-            try folder.saveFile(named: name, text: "# Notes\n\nJust some notes.\n")
+            try folder.saveFile(named: name, text: Self.notes(forFileNamed: name))
         } catch {
             Issue.record("Couldn't save \(name): \(error)", sourceLocation: sourceLocation)
         }
+    }
+
+    /// Markdown notes have no Hex header; any other file type holds a valid transcript, so only
+    /// its type keeps it out of the list.
+    private static func notes(forFileNamed name: String) -> String {
+        name.hasSuffix(".md")
+            ? "# Notes\n\nJust some notes.\n"
+            : "# Meeting\n\n- **Date:** Monday, November 23, 2026, 8:00 AM\n- **Duration:** 10:00\n"
     }
 
     public func folderIsMissing() {}
@@ -75,6 +82,9 @@ public final class You: @unchecked Sendable {
         guard let candra else {
             Issue.record("You haven't opened Candra", sourceLocation: sourceLocation)
             return
+        }
+        if let message = candra.message {
+            Issue.record("You were told: \(message)", sourceLocation: sourceLocation)
         }
         if !candra.listed.isEmpty {
             Issue.record(
@@ -141,6 +151,7 @@ enum Week {
         let days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
         guard let index = days.firstIndex(of: day) else { throw UnknownDay(name: day) }
         let parts = time.split(separator: ":").compactMap { Int($0) }
+        guard parts.count == 2 else { throw UnknownDay(name: time) }
         var components = DateComponents(year: 2026, month: 11, day: 23 + index)
         components.hour = parts[0]
         components.minute = parts[1]

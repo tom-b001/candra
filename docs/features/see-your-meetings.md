@@ -1,7 +1,6 @@
 # See your meetings
 
-Open Candra and see your Hex meetings, newest first. This is the walking skeleton: the first
-runnable app and the acceptance harness.
+Open Candra and see your Hex meetings, newest first.
 
 ## Inputs
 
@@ -47,4 +46,4 @@ runnable app and the acceptance harness.
 
 ## Spec
 
-`CandraCore/Tests/CandraSpecs/SeeYourMeetingsSpecs.swift`. The worker may adjust the path to fit the package layout.
+`CandraCore/Tests/CandraSpecs/SeeYourMeetingsSpecs.swift`.

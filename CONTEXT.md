@@ -24,3 +24,10 @@
 - `hex.hasNoMeetings()`: the Hex folder exists and is empty.
 - `you.openCandra()`: open the app.
 - `you.seeNoMeetings()`: the meeting list is empty.
+- `hex.hasMeeting(on:at:lasting:titled:)`: Hex has saved a transcript; `on` is a weekday of one fixed week, `at` is `HH:mm`.
+- `hex.hasOtherFile(named:)`: a file that isn't a Hex transcript.
+- `hex.folderIsMissing()`: there's no Hex folder.
+- `hex.savesMeeting(on:at:)`: Hex saves a transcript while Candra is open.
+- `you.seeMeetings(_:)`: the listed meetings, in order, as `Thursday 15:00`.
+- `you.seeMeeting(on:at:lasting:titled:)`: one meeting's details as shown.
+- `you.areToldHexFolderIsMissing()`: the message says the Hex folder is missing and names the path.
