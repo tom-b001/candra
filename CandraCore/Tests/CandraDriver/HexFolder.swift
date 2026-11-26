@@ -40,9 +40,10 @@ public final class HexFolder: @unchecked Sendable {
 
     /// Saves a transcript the way Hex does. The file's modified time runs opposite to the
     /// header date, so a list sorted by modified time would come out in the wrong order.
+    @discardableResult
     public func saveTranscript(
         date: Date, duration: String, title: String, turns: [SaidTurn]? = nil
-    ) throws {
+    ) throws -> String {
         try create()
         let turns = turns ?? [.you("Hello", at: "00:05"), .them("Hi there", at: "00:09")]
         let body = turns.map { "**\($0.speaker)** · \($0.timestamp)\n\($0.text)\n" }
@@ -63,6 +64,12 @@ public final class HexFolder: @unchecked Sendable {
         let reference = Date(timeIntervalSinceReferenceDate: 1_000_000_000)
         let modified = reference.addingTimeInterval(-date.timeIntervalSince(reference))
         try FileManager.default.setAttributes([.modificationDate: modified], ofItemAtPath: file.path)
+        return name
+    }
+
+    /// Deletes a transcript, as Hex's owner would.
+    public func removeTranscript(named name: String) throws {
+        try FileManager.default.removeItem(at: url.appending(path: name))
     }
 
     /// Deletes the folder.

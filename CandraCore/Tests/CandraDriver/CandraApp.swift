@@ -56,11 +56,12 @@ public struct ShownDot: Equatable, Sendable {
 /// Drives Candra in-process through CandraCore's top-level operations, as the app does.
 public final class CandraApp: @unchecked Sendable {
     private let shelf: MeetingShelf
-    private let session = AnalysisSession()
+    private let session: AnalysisSession
     private var selection: Int?
 
-    public init(hexFolder: URL, settings: any SettingsStore) {
+    public init(hexFolder: URL, settings: any SettingsStore, feedbackFolder: URL) {
         shelf = MeetingShelf(setting: HexFolderSetting(store: settings, defaultFolder: hexFolder))
+        session = AnalysisSession(store: FeedbackStore(folder: feedbackFolder))
     }
 
     public func open() async throws {
@@ -106,6 +107,9 @@ public final class CandraApp: @unchecked Sendable {
         guard let openedMeeting, case .result(let feedback) = session.state(of: openedMeeting) else { return nil }
         return feedback
     }
+
+    /// The note that the opened meeting's feedback couldn't be saved, or nil.
+    public var saveMessage: String? { openedMeeting.flatMap(session.saveProblem(of:)) }
 
     /// The opened meeting's analysis error as shown, or "No meeting is open".
     public var analysisMessage: String? {

@@ -56,11 +56,14 @@ public struct Analyst: Sendable {
         } catch {
             throw AnalysisError.invalidAnswer("it wasn't JSON")
         }
-        if let problem = Self.problem(with: feedback, in: meeting) { throw AnalysisError.invalidAnswer(problem) }
+        let yourTimes = Set(meeting.turns.filter { $0.speaker == .you }.map { $0.offset })
+        if let problem = Self.problem(with: feedback, yourTimes: yourTimes) { throw AnalysisError.invalidAnswer(problem) }
         return feedback
     }
 
-    private static func problem(with feedback: Feedback, in meeting: Meeting) -> String? {
+    /// What breaks the contract in this feedback, in plain words, or nil. Without `yourTimes` (the offsets of
+    /// your turns) a moment's time isn't checked against the meeting.
+    static func problem(with feedback: Feedback, yourTimes: Set<Int>?) -> String? {
         func blank(_ text: String) -> Bool { text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
         if blank(feedback.overall.summary) { return "the overall summary is empty" }
         if blank(feedback.reliability.note) { return "the reliability note is empty" }
@@ -69,7 +72,6 @@ public struct Analyst: Sendable {
         if !(2...5).contains(feedback.moments.count) {
             return "it has \(feedback.moments.count) moments, and it needs 2 to 5"
         }
-        let yourTimes = Set(meeting.turns.filter { $0.speaker == .you }.map { $0.offset })
         for (index, moment) in feedback.moments.enumerated() {
             let number = "moment \(index + 1)"
             if blank(moment.quote) { return "\(number) has no quote" }
@@ -81,7 +83,7 @@ public struct Analyst: Sendable {
             if !moment.quadrant.agrees(care: moment.care, challenge: moment.challenge) {
                 return "\(number) is \(moment.quadrant.rawValue), which doesn't match its care and challenge"
             }
-            if !yourTimes.contains(moment.timestamp) {
+            if let yourTimes, !yourTimes.contains(moment.timestamp) {
                 return "\(number) is at \(moment.timestampText), when you didn't speak"
             }
             if index > 0, moment.timestamp < feedback.moments[index - 1].timestamp {
