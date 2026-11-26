@@ -178,8 +178,23 @@ private struct MomentView: View {
                     .foregroundStyle(.tint)
                     QuadrantBadge(quadrant: moment.quadrant)
                 }
-                LinkedText("“\(moment.quote)”").italic()
-                LinkedText(moment.why).padding(.top, 6)
+                HStack(spacing: 8) {
+                    RoundedRectangle(cornerRadius: 1)
+                        .fill(moment.quadrant.color.opacity(0.6))
+                        .frame(width: 2)
+                    LinkedText("“\(moment.quote)”")
+                        .italic()
+                        .foregroundStyle(.secondary)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 2)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Why")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                    LinkedText(moment.why)
+                }
+                .padding(.top, 10)
                 if let pointer = moment.pointer {
                     (Text("Pointer: ").bold() + Text(verbatim: pointer))
                         .padding(.horizontal, 10)
