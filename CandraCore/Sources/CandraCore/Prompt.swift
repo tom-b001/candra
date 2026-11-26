@@ -34,12 +34,18 @@ extension Analyst {
             "reliability":{"level":"low|medium|high","note":"<why>"},\
             "meetingType":"<1:1, stand-up, large hybrid…>",\
             "moments":[{"timestamp":<seconds from the start, of one of You's turns>,"quote":"<quote>",\
-            "quadrant":"<quadrant>","why":"<why>","pointer":"<optional: a short pointer>"}],\
+            "quadrant":"<quadrant>","care":<0 to 1>,"challenge":<0 to 1>,\
+            "why":"<why>","pointer":"<optional: a short pointer>"}],\
             "tips":["<2 or 3 concrete things to try next time>"],\
             "cantShow":"<one line on what a transcript can't show>"}
             Give 2 to 5 moments, in transcript order.
             Add a "pointer" to a moment only where a short pointer on what to do instead would help. \
             Leave the key out for a moment that went well: never add a "do better" line to one.
+            For each moment give "care" (how much it showed care personally) and "challenge" (how directly it \
+            challenged), each from 0 to 1, where above 0.5 is high and below 0.5 is low, never exactly 0.5. \
+            The moment's quadrant must agree with them: radical-candor is high care and high challenge, \
+            ruinous-empathy high care and low challenge, obnoxious-aggression low care and high challenge, \
+            manipulative-insincerity low care and low challenge.
             Allowed moment timestamps (seconds): \(allowed)
             A moment's timestamp must be copied exactly from that list. Never estimate or round one.
 

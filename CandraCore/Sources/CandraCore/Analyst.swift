@@ -75,6 +75,12 @@ public struct Analyst: Sendable {
             if blank(moment.quote) { return "\(number) has no quote" }
             if blank(moment.why) { return "\(number) has no reason (why)" }
             if let pointer = moment.pointer, blank(pointer) { return "\(number) has a blank pointer" }
+            if !(0...1).contains(moment.care) || !(0...1).contains(moment.challenge) {
+                return "\(number) has a care or challenge outside 0 to 1"
+            }
+            if !moment.quadrant.agrees(care: moment.care, challenge: moment.challenge) {
+                return "\(number) is \(moment.quadrant.rawValue), which doesn't match its care and challenge"
+            }
             if !yourTimes.contains(moment.timestamp) {
                 return "\(number) is at \(moment.timestampText), when you didn't speak"
             }

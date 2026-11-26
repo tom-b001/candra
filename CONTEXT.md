@@ -40,7 +40,8 @@
 - `you.seeTranscript(_:)`: the opened meeting's turns, in order, as shown.
 - `you.seeNothingWasSaid()`: the opened meeting says nothing was said.
 - `worldWithAgent()`: like `world()`, plus `agent`, the AI Candra asks for feedback (never a real model).
-- `agent.willAnswer(overall:reliability:meetingType:moments:tips:)`: the AI returns a valid answer (with a made-up score added, as models do); moments as `.moment(at:quote:quadrant:why:pointer:)`; `inACodeFence: true` wraps it in a markdown code fence.
+- `agent.willAnswer(overall:reliability:meetingType:moments:tips:)`: the AI returns a valid answer (with a made-up score added, as models do); moments as `.moment(at:quote:quadrant:why:pointer:care:challenge:)` (`care`/`challenge` default to the middle of the quadrant); `inACodeFence: true` wraps it in a markdown code fence.
+- `agent.willAnswerWithoutAxes(onMomentAt:)` / `agent.willAnswerWithAxes(care:challenge:onMomentAt:)`: the last scripted answer, except that moment has no care/challenge / has those values (out of range, or on the wrong side of its quadrant).
 - `agent.willAnswerWith(_:)`: the AI returns this raw text.
 - `agent.willFail(saying:)`: the agent command exits with an error.
 - `agent.wasNotCalled()` / `agent.wasCalledTimes(_:)`: how often the AI ran.
