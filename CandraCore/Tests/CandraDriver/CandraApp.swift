@@ -104,8 +104,7 @@ public final class CandraApp: @unchecked Sendable {
 
     /// The overall quadrant the list marks the meeting on that weekday and "HH:mm" with; nil when it has no mark.
     public func markedQuadrant(day: String, time: String) throws -> Quadrant? {
-        let listed = lock.withLock { meetings }
-        guard let meeting = listed.first(where: { Self.describe($0).day == day && Self.describe($0).time == time })
+        guard let meeting = shelf.meetings.first(where: { Self.describe($0).day == day && Self.describe($0).time == time })
         else { throw MeetingLibraryError.meetingNotFound("\(day) \(time)") }
         return session.overall(of: meeting)
     }
