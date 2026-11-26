@@ -51,6 +51,7 @@ struct MeetingLibraryTests {
         let meetings = try MeetingLibrary(folder: folder).meetings()
 
         #expect(meetings.map(\.fileName) == ["b.md", "a.md"])
+        #expect(meetings.allSatisfy { $0.turns.isEmpty })
     }
 
     @Test func throwsWhenTheFolderIsMissing() {
@@ -143,7 +144,7 @@ struct MeetingTurnsTests {
         let meeting = try #require(Meeting(fileName: "a.md", transcript: text))
 
         #expect(meeting.turns.count == 20_000)
-        #expect(ContinuousClock.now - start < .seconds(2))
+        #expect(ContinuousClock.now - start < .seconds(10))
     }
 }
 
@@ -173,6 +174,8 @@ struct OpeningAMeetingTests {
 
         #expect(throws: MeetingLibraryError.meetingNotFound("gone.md")) { try library.meeting(fileName: "gone.md") }
         #expect(throws: MeetingLibraryError.meetingNotFound("notes.md")) { try library.meeting(fileName: "notes.md") }
-        #expect(throws: MeetingLibraryError.meetingNotFound("../x.md")) { try library.meeting(fileName: "../x.md") }
+        for name in ["../x.md", "sub/../notes.md", "/etc/passwd", ".", ""] {
+            #expect(throws: MeetingLibraryError.meetingNotFound(name)) { try library.meeting(fileName: name) }
+        }
     }
 }

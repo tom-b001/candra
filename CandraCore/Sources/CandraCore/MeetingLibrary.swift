@@ -24,7 +24,7 @@ public struct MeetingLibrary: Sendable {
         self.folder = folder
     }
 
-    /// The Hex transcripts in the folder, newest first by the date in their header. Other files
+    /// The Hex transcripts in the folder (headers only, no turns), newest first by the date in their header. Other files
     /// are skipped.
     public func meetings() throws -> [Meeting] {
         try requireFolder()
@@ -33,7 +33,7 @@ public struct MeetingLibrary: Sendable {
             .filter { $0.pathExtension == "md" }
             .compactMap { file in
                 (try? String(contentsOf: file, encoding: .utf8))
-                    .flatMap { Meeting(fileName: file.lastPathComponent, transcript: $0) }
+                    .flatMap { Meeting(fileName: file.lastPathComponent, transcript: $0, parsingTurns: false) }
             }
             .sorted { $0.date > $1.date }
     }
@@ -42,7 +42,7 @@ public struct MeetingLibrary: Sendable {
     public func meeting(fileName: String) throws -> Meeting {
         try requireFolder()
         let file = folder.appending(path: fileName)
-        guard file.deletingLastPathComponent().standardizedFileURL == folder.standardizedFileURL,
+        guard !fileName.isEmpty, !fileName.contains("/"), !fileName.hasPrefix("."),
             let text = try? String(contentsOf: file, encoding: .utf8),
             let meeting = Meeting(fileName: fileName, transcript: text)
         else { throw MeetingLibraryError.meetingNotFound(fileName) }

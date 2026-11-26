@@ -23,7 +23,7 @@ Morning. Morning
   zone (the header has no zone).
 - **Duration:** `- **Duration:** mm:ss`, or `h:mm:ss` for long meetings.
 - **Transcript:** a `## Transcript` section of turns. A turn is `**You** · mm:ss` or
-  `**Them** · mm:ss` (`h:mm:ss` for turns past an hour), then its text. The text is every line
+  `**Them** · mm:ss` (`h:mm:ss` for turns from an hour), then its text. The text is every line
   after the header line up to the next turn header, without leading and trailing blank lines;
   inner line breaks are kept. A transcript with no `## Transcript` section, or no turns in it,
   has zero turns.

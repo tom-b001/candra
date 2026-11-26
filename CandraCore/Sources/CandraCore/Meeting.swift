@@ -43,7 +43,9 @@ public struct Meeting: Equatable, Sendable {
 
     /// Parses a Hex transcript, or returns nil if the text has no Hex `Date` and `Duration`
     /// header. The format is in `contract/hex-transcript.md`.
-    public init?(fileName: String, transcript: String) {
+    ///
+    /// The list only needs the header, so it passes `parsingTurns: false` and gets no turns.
+    public init?(fileName: String, transcript: String, parsingTurns: Bool = true) {
         var title: String?
         var date: Date?
         var duration: TimeInterval?
@@ -65,7 +67,7 @@ public struct Meeting: Equatable, Sendable {
         let hasTranscript = next < lines.count && lines[next].trimmingCharacters(in: .whitespaces) == "## Transcript"
         self.init(
             fileName: fileName, title: title ?? fileName, date: date, duration: duration,
-            turns: hasTranscript ? Self.turns(in: lines[(next + 1)...]) : [])
+            turns: hasTranscript && parsingTurns ? Self.turns(in: lines[(next + 1)...]) : [])
     }
 
     /// Splits the lines after `## Transcript` into turns: a header line `**You** · mm:ss` starts
