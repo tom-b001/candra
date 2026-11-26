@@ -14,7 +14,8 @@
 - **Overall**: the meeting's quadrant as a whole.
 - **Moment**: one notable thing You said. It has a quote, a timestamp, its quadrant, why it
   landed there and, where it helps, a pointer.
-- **Pointer**: a short pointer on what to do instead at that moment. Left out when there is nothing useful to say, e.g. a moment that went well.
+- **Pointer**: a short hint on what to do instead at that moment. Left out when there is
+  nothing useful to say, e.g. a moment that went well.
 - **Tip**: one concrete thing to try next time.
 - **Reliability**: how far this meeting can be judged, given its type and how clear the speaker
   labels are. For example, a stand-up gives little signal, and an in-person meeting has no `Them` lines.

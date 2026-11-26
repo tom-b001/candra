@@ -132,12 +132,18 @@ public final class You: @unchecked Sendable {
         }
     }
 
+    private static func describe(_ shown: String??) -> String {
+        guard let moment = shown else { return "no moment" }
+        guard let pointer = moment else { return "a moment with no pointer" }
+        return "pointer \"\(pointer)\""
+    }
+
     /// The moment at this time shows this pointer.
     public func seeMoment(at timestamp: String, withPointer expected: String, sourceLocation: SourceLocation = #_sourceLocation) {
         let shown = candra?.shownPointer(at: timestamp)
         if shown != .some(expected) {
             Issue.record(
-                "You see pointer \(String(describing: shown)) on the moment at \(timestamp), expected \(expected)",
+                "You see \(Self.describe(shown)) on the moment at \(timestamp), expected pointer \"\(expected)\"",
                 sourceLocation: sourceLocation)
         }
     }
@@ -147,7 +153,7 @@ public final class You: @unchecked Sendable {
         let shown = candra?.shownPointer(at: timestamp)
         if shown != .some(nil) {
             Issue.record(
-                "You see \(String(describing: shown)) on the moment at \(timestamp), expected a moment with no pointer",
+                "You see \(Self.describe(shown)) on the moment at \(timestamp), expected no pointer",
                 sourceLocation: sourceLocation)
         }
     }

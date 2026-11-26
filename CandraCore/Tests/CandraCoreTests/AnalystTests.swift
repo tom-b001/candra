@@ -106,6 +106,15 @@ struct AnalystTests {
         #expect(Self.rejection(of: three) == nil)
     }
 
+    @Test func aNullOrMissingPointerIsNoPointer() throws {
+        let withNull = Self.answer.replacingOccurrences(of: "\"pointer\":\"r\"", with: "\"pointer\":null")
+        let without = Self.answer.replacingOccurrences(of: ",\"pointer\":\"r\"", with: "")
+        for answer in [withNull, without] {
+            let feedback = try Analyst.feedback(from: answer, for: Self.meeting)
+            #expect(feedback.moments.allSatisfy { $0.pointer == nil })
+        }
+    }
+
     @Test func promptAsksForAPointerOnlyWhereItHelps() {
         let prompt = Analyst.prompt(for: Self.meeting)
         #expect(prompt.contains("\"pointer\""))
