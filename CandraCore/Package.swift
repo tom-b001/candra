@@ -12,7 +12,8 @@ let package = Package(
     ],
     targets: [
         .target(name: "CandraCore"),
-        .testTarget(name: "CandraCoreTests", dependencies: ["CandraCore"]),
+        .testTarget(
+            name: "CandraCoreTests", dependencies: ["CandraCore"], resources: [.copy("Fixtures")]),
 
         // Acceptance: specs → DSL → driver → CandraCore. Specs see only the DSL.
         .target(name: "CandraDriver", dependencies: ["CandraCore"], path: "Tests/CandraDriver"),

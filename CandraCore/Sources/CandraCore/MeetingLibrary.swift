@@ -1,12 +1,13 @@
+import CoreServices
 import Foundation
 
-/// A parsed Hex transcript. Parsing arrives with "List your meetings"; for now a meeting is
-/// known only by its transcript's file name.
-public struct Meeting: Equatable, Sendable {
-    public let fileName: String
+public enum MeetingLibraryError: Error, Equatable, LocalizedError {
+    case hexFolderMissing(URL)
 
-    public init(fileName: String) {
-        self.fileName = fileName
+    public var errorDescription: String? {
+        switch self {
+        case .hexFolderMissing(let url): "The Hex folder is missing. Candra looked in \(url.path)."
+        }
     }
 }
 
@@ -21,10 +22,82 @@ public struct MeetingLibrary: Sendable {
         self.folder = folder
     }
 
+    /// The Hex transcripts in the folder, newest first by the date in their header. Other files
+    /// are skipped.
     public func meetings() throws -> [Meeting] {
-        try FileManager.default
+        try requireFolder()
+        return try FileManager.default
             .contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
             .filter { $0.pathExtension == "md" }
-            .map { Meeting(fileName: $0.lastPathComponent) }
+            .compactMap { file in
+                (try? String(contentsOf: file, encoding: .utf8))
+                    .flatMap { Meeting(fileName: file.lastPathComponent, transcript: $0) }
+            }
+            .sorted { $0.date > $1.date }
+    }
+
+    private func requireFolder() throws {
+        var isFolder: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: folder.path, isDirectory: &isFolder), isFolder.boolValue
+        else { throw MeetingLibraryError.hexFolderMissing(folder) }
+    }
+
+    /// Calls `onChange` with the new list whenever the folder changes, until the returned
+    /// watcher is stopped or released.
+    public func watch(onChange: @escaping @Sendable ([Meeting]) -> Void) throws -> MeetingWatcher {
+        try requireFolder()
+        return MeetingWatcher(library: self, onChange: onChange)
+    }
+}
+
+/// Watches a Hex folder with FSEvents.
+public final class MeetingWatcher: @unchecked Sendable {
+    private let library: MeetingLibrary
+    private let onChange: @Sendable ([Meeting]) -> Void
+    private let queue = DispatchQueue(label: "candra.meeting-watcher")
+    private let onQueue = DispatchSpecificKey<Void>()
+    private let lock = NSLock()
+    private var stream: FSEventStreamRef?
+
+    fileprivate init(library: MeetingLibrary, onChange: @escaping @Sendable ([Meeting]) -> Void) {
+        self.library = library
+        self.onChange = onChange
+
+        var context = FSEventStreamContext(
+            version: 0, info: Unmanaged.passUnretained(self).toOpaque(),
+            retain: nil, release: nil, copyDescription: nil)
+        let callback: FSEventStreamCallback = { _, info, _, _, _, _ in
+            Unmanaged<MeetingWatcher>.fromOpaque(info!).takeUnretainedValue().folderChanged()
+        }
+        let stream = FSEventStreamCreate(
+            nil, callback, &context, [library.folder.path] as CFArray,
+            FSEventStreamEventId(kFSEventStreamEventIdSinceNow), 0.1,
+            FSEventStreamCreateFlags(kFSEventStreamCreateFlagFileEvents))!
+        queue.setSpecific(key: onQueue, value: ())
+        FSEventStreamSetDispatchQueue(stream, queue)
+        FSEventStreamStart(stream)
+        self.stream = stream
+    }
+
+    deinit { stop() }
+
+    /// Stops watching. Once it returns, `onChange` is not called again (when called from
+    /// `onChange` itself, it returns without waiting for that call to finish).
+    public func stop() {
+        let stopping = lock.withLock { () -> FSEventStreamRef? in
+            defer { stream = nil }
+            return stream
+        }
+        guard let stopping else { return }
+        FSEventStreamStop(stopping)
+        FSEventStreamInvalidate(stopping)
+        FSEventStreamRelease(stopping)
+        // A callback already running on the queue finishes before this returns.
+        if DispatchQueue.getSpecific(key: onQueue) == nil { queue.sync {} }
+    }
+
+    private func folderChanged() {
+        guard lock.withLock({ stream != nil }) else { return }
+        if let meetings = try? library.meetings() { onChange(meetings) }
     }
 }

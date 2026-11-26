@@ -34,7 +34,7 @@ Architecture: `docs/architecture/overview.md`. Glossary: `CONTEXT.md`. Features:
 
 - Specs: `CandraCore/Tests/CandraSpecs`   DSL: `CandraCore/Tests/CandraDSL`
   Drivers: `CandraCore/Tests/CandraDriver`   Fakes: `CandraCore/Tests/CandraDriver/FakeAgentCommand.swift`
-  Contract: `contract/` (none yet)
+  Contract: `contract/hex-transcript.md`
 - Specs run in-process: the driver (`CandraApp`) calls `CandraCore`'s top-level operations the
   way the app does, against a temporary Hex folder per spec. The UI isn't driven.
 - Specs depend only on `CandraDSL` (`Package.swift`). `CandraCore/Tests/CandraSpecLint` parses
