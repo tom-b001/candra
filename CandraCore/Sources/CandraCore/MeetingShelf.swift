@@ -41,6 +41,16 @@ public final class MeetingShelf: @unchecked Sendable {
                 let current = self.lock.withLock { () -> Bool in
                     guard self.generation == generation else { return false }
                     self.currentMeetings = meetings
+                    self.currentProblem = nil
+                    return true
+                }
+                if current { self.onChange() }
+            } onFailure: { [weak self] error in
+                guard let self else { return }
+                let current = self.lock.withLock { () -> Bool in
+                    guard self.generation == generation else { return false }
+                    self.currentMeetings = []
+                    self.currentProblem = error.localizedDescription
                     return true
                 }
                 if current { self.onChange() }
