@@ -537,6 +537,22 @@ public final class You: @unchecked Sendable {
         areToldHexFolderIsMissing(at: hex, sourceLocation: sourceLocation)
     }
 
+    /// Within a few seconds the message says the Hex folder is missing and names that folder's path.
+    public func areToldHexFolderGoesMissing(at missing: Hex, sourceLocation: SourceLocation = #_sourceLocation) async {
+        guard let candra else {
+            Issue.record("You haven't opened Candra", sourceLocation: sourceLocation)
+            return
+        }
+        let path = missing.folder.url.path
+        let told = { (candra.message ?? "").contains("Hex folder") && (candra.message ?? "").contains(path) }
+        await candra.wait { told() }
+        if !told() {
+            Issue.record(
+                "You were told \(candra.message ?? "nothing"), expected the Hex folder is missing at \(path)",
+                sourceLocation: sourceLocation)
+        }
+    }
+
     /// The message says the Hex folder is missing and names that folder's path.
     public func areToldHexFolderIsMissing(at missing: Hex, sourceLocation: SourceLocation = #_sourceLocation) {
         guard let candra else {

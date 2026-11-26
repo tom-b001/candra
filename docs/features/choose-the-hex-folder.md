@@ -19,7 +19,8 @@ it reads `~/Documents/Hex Meetings`, as today.
 - "Use default" goes back to `~/Documents/Hex Meetings`, and forgets the choice.
 - A chosen folder that later goes missing is not replaced: Candra keeps the setting and says it
   can't find the Hex folder, naming the chosen path. You fix it in Settings. It never falls back
-  to the default silently.
+  to the default silently. This holds while Candra is open too: when the folder is deleted, the
+  message appears and the stale list goes.
 - Saved feedback stays as it is. It is keyed by transcript file name, so it shows for any meeting
   with that file name, whichever folder it is in. Nothing is moved or deleted.
 - Candra still never writes to the chosen folder.

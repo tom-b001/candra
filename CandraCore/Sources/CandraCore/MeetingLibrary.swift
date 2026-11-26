@@ -57,9 +57,13 @@ public struct MeetingLibrary: Sendable {
 
     /// Calls `onChange` with the new list whenever the folder changes, until the returned
     /// watcher is stopped or released.
-    public func watch(onChange: @escaping @Sendable ([Meeting]) -> Void) throws -> MeetingWatcher {
+    /// `onFailure` is called instead when the folder can no longer be listed (say, it was deleted).
+    public func watch(
+        onChange: @escaping @Sendable ([Meeting]) -> Void,
+        onFailure: @escaping @Sendable (Error) -> Void = { _ in }
+    ) throws -> MeetingWatcher {
         try requireFolder()
-        return MeetingWatcher(library: self, onChange: onChange)
+        return MeetingWatcher(library: self, onChange: onChange, onFailure: onFailure)
     }
 }
 
@@ -67,14 +71,19 @@ public struct MeetingLibrary: Sendable {
 public final class MeetingWatcher: @unchecked Sendable {
     private let library: MeetingLibrary
     private let onChange: @Sendable ([Meeting]) -> Void
+    private let onFailure: @Sendable (Error) -> Void
     private let queue = DispatchQueue(label: "candra.meeting-watcher")
     private let onQueue = DispatchSpecificKey<Void>()
     private let lock = NSLock()
     private var stream: FSEventStreamRef?
 
-    fileprivate init(library: MeetingLibrary, onChange: @escaping @Sendable ([Meeting]) -> Void) {
+    fileprivate init(
+        library: MeetingLibrary, onChange: @escaping @Sendable ([Meeting]) -> Void,
+        onFailure: @escaping @Sendable (Error) -> Void
+    ) {
         self.library = library
         self.onChange = onChange
+        self.onFailure = onFailure
 
         var context = FSEventStreamContext(
             version: 0, info: Unmanaged.passUnretained(self).toOpaque(),
@@ -85,7 +94,7 @@ public final class MeetingWatcher: @unchecked Sendable {
         let stream = FSEventStreamCreate(
             nil, callback, &context, [library.folder.path] as CFArray,
             FSEventStreamEventId(kFSEventStreamEventIdSinceNow), 0.1,
-            FSEventStreamCreateFlags(kFSEventStreamCreateFlagFileEvents))!
+            FSEventStreamCreateFlags(kFSEventStreamCreateFlagFileEvents | kFSEventStreamCreateFlagWatchRoot))!
         queue.setSpecific(key: onQueue, value: ())
         FSEventStreamSetDispatchQueue(stream, queue)
         FSEventStreamStart(stream)
@@ -111,6 +120,10 @@ public final class MeetingWatcher: @unchecked Sendable {
 
     private func folderChanged() {
         guard lock.withLock({ stream != nil }) else { return }
-        if let meetings = try? library.meetings() { onChange(meetings) }
+        do {
+            onChange(try library.meetings())
+        } catch {
+            onFailure(error)
+        }
     }
 }
