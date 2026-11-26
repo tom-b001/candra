@@ -5,12 +5,14 @@ import SwiftUI
 /// turns are lazy rows keyed by their position, so a multi-hour meeting opens and scrolls fast.
 struct MeetingDetailView: View {
     let library: MeetingLibrary
-    let fileName: String
+    /// The meeting as the list shows it (no turns). If that changes (Hex rewrote the header), the
+    /// transcript is read again; if it leaves the list, the pane goes back to "Pick a meeting".
+    let listed: Meeting
     @State private var opened: (fileName: String, result: Result<Meeting, any Error>)?
 
     var body: some View {
         Group {
-            switch opened?.fileName == fileName ? opened?.result : nil {
+            switch opened?.fileName == listed.fileName ? opened?.result : nil {
             case .success(let meeting):
                 TranscriptView(meeting: meeting)
             case .failure(let error):
@@ -19,8 +21,9 @@ struct MeetingDetailView: View {
                 ProgressView().controlSize(.small)
             }
         }
-        .task(id: fileName) {
-            let (library, fileName) = (library, fileName)
+        .task(id: listed) {
+            // Copies, so the detached task doesn't capture the view.
+            let (library, fileName) = (library, listed.fileName)
             let result = await Task.detached { Result { try library.meeting(fileName: fileName) } }.value
             if !Task.isCancelled { opened = (fileName, result) }
         }

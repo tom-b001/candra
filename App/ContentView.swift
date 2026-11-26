@@ -20,8 +20,8 @@ struct ContentView: View {
             }
             .navigationSplitViewColumnWidth(min: 220, ideal: 280)
         } detail: {
-            if let selection {
-                MeetingDetailView(library: model.library, fileName: selection)
+            if let listed = model.meetings.first(where: { $0.fileName == selection }) {
+                MeetingDetailView(library: model.library, listed: listed)
             } else if model.problem == nil, !model.meetings.isEmpty {
                 ContentUnavailableView("Pick a meeting", systemImage: "text.bubble")
             }
