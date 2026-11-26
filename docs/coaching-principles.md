@@ -16,7 +16,7 @@ coaches: care personally, challenge directly.
    model inventing labels the transcript doesn't support.
 2. **Say what the words can't show.** A transcript has no tone, body language or reactions.
    Phrase findings as "the transcript shows…", and never claim to know intent.
-3. **Don't change a verdict because the user objects.** If the user disagrees, re-check the quote.
+3. **Don't change a quadrant because the user objects.** If the user disagrees, re-check the quote.
    Change the answer only if the quote doesn't support it.
 4. **Don't overreach either.** A single missed moment is "one moment to look at". It isn't a label
    for the whole meeting. The overall quadrant shouldn't be set by the weakest moment.
@@ -28,10 +28,10 @@ coaches: care personally, challenge directly.
 7. **Only label what the quote supports.** For example, don't call something Manipulative
    Insincerity because a concern was voiced and then dropped. That is a missed follow-through,
    not insincerity.
-8. **Lead with the good, flag one or two moments, give next steps.** More than that is noise.
+8. **Lead with the good, flag one or two moments as needing work, give next steps.** More than that is noise.
 9. **Next steps are concrete.** For example, "ask what stops them", or "agree a date for the
    follow-up". Not "challenge more".
-10. **Praise and challenge aimed at the person's own behaviour.** Candra can note that a pattern
+10. **Aim praise and challenge at the person's own behaviour.** Candra can note that a pattern
     is shared (a gap in how work is routed, for example), but it should separate that from what
     the user could do themselves.
 
@@ -39,7 +39,7 @@ coaches: care personally, challenge directly.
 
 - Overall quadrant, with a plain sentence of evidence and a reliability note.
 - Two to five timestamped moments, with the quadrant, why, and a rewrite.
-- One or two tips.
+- Two or three tips.
 - A line about what the transcript can't show.
 
 ## Failure modes seen in the trial
@@ -57,5 +57,5 @@ Candidates for acceptance scenarios, using fake agent output:
 
 - A feedback result with a moment that has no quote or timestamp is rejected.
 - The overall quadrant is returned with a reliability, never a number.
-- Re-running with the same transcript doesn't change because of a user's reaction (there is no
-  reaction input).
+- The analysis takes only the transcript, so nothing the user says afterwards can change the
+  quadrant.

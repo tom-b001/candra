@@ -77,7 +77,7 @@ follow-ups) plug into the same meeting library. One user (you), one Mac, everyth
 - **No score.** The result is a quadrant plus evidence. A number would look more precise than
   the analysis really is.
 - **Truth over comfort.** The analysis follows `docs/coaching-principles.md`: every claim cites a
-  moment, nothing is claimed beyond what the words show, and the verdict doesn't bend to pushback.
+  moment, nothing is claimed beyond what the words show, and the quadrant doesn't bend to pushback.
 
 ## Constraints
 
