@@ -96,7 +96,7 @@ public final class Hex: @unchecked Sendable {
         do {
             try folder.moveAway()
         } catch {
-            Issue.record("Couldn't move the Hex folder away: \(error)", sourceLocation: sourceLocation)
+            Issue.record("Couldn't move the Hex folder to the Trash: \(error)", sourceLocation: sourceLocation)
         }
     }
 

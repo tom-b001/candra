@@ -99,7 +99,7 @@ final class ChooseTheHexFolderSpecs {
         await you.choosesTheHexFolder(of: archive)
         archive.removesTheFolder()
         await you.areToldHexFolderGoesMissing(at: archive)
-        archive.hasMeeting(on: "Wednesday", at: "11:00")
+        archive.savesMeeting(on: "Wednesday", at: "11:00")
         await you.seeMeetings(["Wednesday 11:00"])
         await you.areToldNothingAboutTheHexFolder()
     }
