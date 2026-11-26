@@ -35,6 +35,7 @@ final class ChooseTheHexFolderSpecs {
         await you.choosesTheHexFolder(of: archive)
         await you.seeMeetings(["Tuesday 14:00"])
         await you.usesTheDefaultHexFolder()
+        try await you.quitsAndReopensCandra()
         await you.seeMeetings(["Thursday 09:30"])
     }
 
@@ -48,6 +49,8 @@ final class ChooseTheHexFolderSpecs {
         hex.savesMeeting(on: "Friday", at: "10:00")
         archive.savesMeeting(on: "Wednesday", at: "11:00")
         await you.seeMeetings(["Wednesday 11:00", "Tuesday 14:00"])
+        archive.savesMeeting(on: "Thursday", at: "16:00")
+        await you.seeMeetings(["Thursday 16:00", "Wednesday 11:00", "Tuesday 14:00"])
     }
 
     @Test("S5 choosing another folder closes the open meeting")

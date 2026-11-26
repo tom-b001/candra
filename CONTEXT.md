@@ -2,7 +2,7 @@
 
 - **Hex**: the app that records meetings and saves their transcripts.
 - **Hex folder**: where Hex saves transcripts, `~/Documents/Hex Meetings/` unless another is chosen in Settings (kept under `HexFolder`).
-- **Transcript**: a markdown file Hex writes to `~/Documents/Hex Meetings/`. It's read-only for Candra.
+- **Transcript**: a markdown file Hex writes to the Hex folder. It's read-only for Candra.
 - **Meeting**: a parsed transcript, with a title, date, duration and turns.
 - **Turn**: one block of speech: a speaker (`You` or `Them`), a timestamp and the text.
 - **You / Them**: Hex's speaker labels. You is your microphone. Them is everyone else, merged.

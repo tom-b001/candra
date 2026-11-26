@@ -59,8 +59,8 @@ public final class CandraApp: @unchecked Sendable {
     private let session = AnalysisSession()
     private var selection: Int?
 
-    public init(hexFolder: URL, settings: UserDefaults = .standard) {
-        shelf = MeetingShelf(setting: HexFolderSetting(defaults: settings, defaultFolder: hexFolder))
+    public init(hexFolder: URL, settings: any SettingsStore) {
+        shelf = MeetingShelf(setting: HexFolderSetting(store: settings, defaultFolder: hexFolder))
     }
 
     public func open() async throws {

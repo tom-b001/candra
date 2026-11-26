@@ -11,6 +11,7 @@ public final class MeetingShelf: @unchecked Sendable {
     private var currentProblem: String?
     private var currentOpen: Meeting?
     private var watcher: MeetingWatcher?
+    private var generation = 0
 
     /// `onChange` is called, from any thread, whenever the list, the problem or the open meeting changes.
     public init(setting: HexFolderSetting = HexFolderSetting(), onChange: @escaping @Sendable () -> Void = {}) {
@@ -28,21 +29,32 @@ public final class MeetingShelf: @unchecked Sendable {
     /// Reads the setting's folder and starts watching it.
     public func start() {
         let library = MeetingLibrary(folder: setting.folder)
-        let old = lock.withLock { () -> MeetingWatcher? in
+        let (generation, old) = lock.withLock { () -> (Int, MeetingWatcher?) in
+            self.generation += 1
             defer { watcher = nil; currentLibrary = library; currentMeetings = []; currentProblem = nil; currentOpen = nil }
-            return watcher
+            return (self.generation, watcher)
         }
         old?.stop()
         do {
             let watching = try library.watch { [weak self] meetings in
-                guard let self, self.library.folder == library.folder else { return }
-                self.lock.withLock { self.currentMeetings = meetings }
-                self.onChange()
+                guard let self else { return }
+                let current = self.lock.withLock { () -> Bool in
+                    guard self.generation == generation else { return false }
+                    self.currentMeetings = meetings
+                    return true
+                }
+                if current { self.onChange() }
             }
             let meetings = try library.meetings()
-            lock.withLock { watcher = watching; currentMeetings = meetings }
+            let kept = lock.withLock { () -> Bool in
+                guard self.generation == generation else { return false }
+                watcher = watching
+                currentMeetings = meetings
+                return true
+            }
+            if !kept { watching.stop() }
         } catch {
-            lock.withLock { currentProblem = error.localizedDescription }
+            lock.withLock { if self.generation == generation { currentProblem = error.localizedDescription } }
         }
         onChange()
     }
@@ -61,11 +73,6 @@ public final class MeetingShelf: @unchecked Sendable {
     public func open(fileName: String) throws {
         let meeting = try library.meeting(fileName: fileName)
         lock.withLock { currentOpen = meeting }
-        onChange()
-    }
-
-    public func closeMeeting() {
-        lock.withLock { currentOpen = nil }
         onChange()
     }
 }

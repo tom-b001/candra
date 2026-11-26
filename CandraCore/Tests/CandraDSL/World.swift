@@ -90,7 +90,7 @@ public final class You: @unchecked Sendable {
     private let hex: Hex
     private var candra: CandraApp?
     private let agent: Agent?
-    private let settings = SpecSettings()
+    private let settings = InMemorySettings()
 
     init(hex: Hex, agent: Agent? = nil) {
         self.hex = hex
@@ -98,7 +98,7 @@ public final class You: @unchecked Sendable {
     }
 
     public func openCandra() async throws {
-        let app = CandraApp(hexFolder: hex.folder.url, settings: settings.defaults)
+        let app = CandraApp(hexFolder: hex.folder.url, settings: settings)
         try await app.open()
         candra = app
     }
@@ -129,7 +129,11 @@ public final class You: @unchecked Sendable {
 
     /// No meeting is open.
     public func seeNoMeetingOpen(sourceLocation: SourceLocation = #_sourceLocation) {
-        if let opened = candra?.opened {
+        guard let candra else {
+            Issue.record("You haven't opened Candra", sourceLocation: sourceLocation)
+            return
+        }
+        if let opened = candra.opened {
             Issue.record("You see \(opened) open, expected no meeting", sourceLocation: sourceLocation)
         }
     }
@@ -437,16 +441,6 @@ public final class You: @unchecked Sendable {
             )
         }
     }
-}
-
-/// A settings store of this spec's own, so specs never touch the real preferences.
-final class SpecSettings: @unchecked Sendable {
-    let name = "CandraSpecs-\(UUID().uuidString)"
-    let defaults: UserDefaults
-
-    init() { defaults = UserDefaults(suiteName: name)! }
-
-    deinit { defaults.removePersistentDomain(forName: name) }
 }
 
 /// One fixed week (Monday 23 to Sunday 29 November 2026) that specs name days from.

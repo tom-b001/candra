@@ -31,7 +31,7 @@ Open Candra and see your Hex meetings, newest first.
 
 - `CandraCore` exposes the meeting library: list the meetings and watch for changes.
 - The SwiftUI app shows the list.
-- The Hex folder is fixed to `~/Documents/Hex Meetings`. Specs pass a temporary folder.
+- The Hex folder is `~/Documents/Hex Meetings` unless another is chosen (see `choose-the-hex-folder.md`). Specs pass a temporary folder.
 
 ## Key decisions
 

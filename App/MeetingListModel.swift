@@ -19,7 +19,10 @@ final class MeetingListModel {
         }
     }
 
-    func start() { shelf.start() }
+    func start() {
+        shelf.start()
+        refresh()
+    }
 
     func choose(_ folder: URL) { shelf.choose(folder) }
 
