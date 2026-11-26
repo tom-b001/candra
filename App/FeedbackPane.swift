@@ -1,3 +1,4 @@
+import AppKit
 import CandraCore
 import SwiftUI
 
@@ -5,8 +6,12 @@ import SwiftUI
 /// the feedback, or why there is none.
 struct FeedbackPane: View {
     let state: AnalysisState
+    /// The timestamp of the moment last clicked.
+    var selectedMoment: Int? = nil
     let analyse: () -> Void
     let cancel: () -> Void
+    /// Scrolls the transcript to a moment's line, by its timestamp.
+    var showMoment: (Int) -> Void = { _ in }
 
     var body: some View {
         ScrollView {
@@ -20,7 +25,7 @@ struct FeedbackPane: View {
                 case .running(let since):
                     RunningCard(since: since, cancel: cancel)
                 case .result(let feedback):
-                    FeedbackView(feedback: feedback)
+                    FeedbackView(feedback: feedback, selectedMoment: selectedMoment, showMoment: showMoment)
                 case .error(let message):
                     Card {
                         VStack(alignment: .leading, spacing: 10) {
@@ -65,6 +70,8 @@ private struct RunningCard: View {
 
 struct FeedbackView: View {
     let feedback: Feedback
+    var selectedMoment: Int? = nil
+    var showMoment: (Int) -> Void = { _ in }
 
     var body: some View {
         Card {
@@ -74,16 +81,15 @@ struct FeedbackView: View {
                     .font(.title3.bold())
                     .padding(.top, 2)
                 Text(feedback.overall.summary)
-                (Text("Reliability: ") + Text(feedback.reliability.level.title).bold()
-                    + Text(verbatim: ". \(feedback.reliability.note) · Meeting type: \(feedback.meetingType)"))
-                    .foregroundStyle(.secondary)
+                ReliabilityView(feedback: feedback)
                     .padding(.top, 6)
             }
         }
 
         Text("Moments").font(.headline).padding(.top, 4)
         ForEach(feedback.moments.indices, id: \.self) { index in
-            MomentView(moment: feedback.moments[index])
+            let moment = feedback.moments[index]
+            MomentView(moment: moment, isSelected: moment.timestamp == selectedMoment) { showMoment(moment.timestamp) }
         }
 
         Text("Tips").font(.headline).padding(.top, 4)
@@ -102,19 +108,55 @@ struct FeedbackView: View {
     }
 }
 
-private struct MomentView: View {
-    let moment: Moment
+/// "Reliability: Medium" on one line; why, and the meeting type, are a click away.
+private struct ReliabilityView: View {
+    let feedback: Feedback
+    @State private var isExpanded = false
 
     var body: some View {
+        DisclosureGroup(isExpanded: $isExpanded) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(feedback.reliability.note)
+                Text(verbatim: "Meeting type: \(feedback.meetingType)")
+            }
+            .padding(.top, 4)
+        } label: {
+            Text("Reliability: \(feedback.reliability.level.rawValue)")
+        }
+        .foregroundStyle(.secondary)
+    }
+}
+
+/// A moment, as a button: clicking it scrolls the transcript to the line it quotes.
+private struct MomentView: View {
+    let moment: Moment
+    let isSelected: Bool
+    let show: () -> Void
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(action: show) { content }
+            .buttonStyle(.plain)
+            .textSelection(.disabled)
+            .help("Show in the transcript")
+            .onHover { hovering in
+                isHovered = hovering
+                if hovering { NSCursor.pointingHand.push() } else { NSCursor.pop() }
+            }
+    }
+
+    private var content: some View {
         HStack(alignment: .top, spacing: 12) {
             RoundedRectangle(cornerRadius: 2)
                 .fill(moment.quadrant.color)
                 .frame(width: 4)
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 6) {
-                    Text(moment.timestampText)
-                        .monospacedDigit()
-                        .foregroundStyle(.tertiary)
+                    HStack(spacing: 3) {
+                        Image(systemName: "arrow.left").font(.caption.weight(.semibold))
+                        Text(moment.timestampText).monospacedDigit()
+                    }
+                    .foregroundStyle(.tint)
                     QuadrantBadge(quadrant: moment.quadrant)
                 }
                 Text(verbatim: "“\(moment.quote)”").italic()
@@ -128,6 +170,12 @@ private struct MomentView: View {
             }
             .padding(.vertical, 4)
         }
+        .padding(6)
+        .background(
+            isSelected ? AnyShapeStyle(Color.yellow.opacity(0.2)) : isHovered ? AnyShapeStyle(.quaternary.opacity(0.6)) : AnyShapeStyle(.clear),
+            in: RoundedRectangle(cornerRadius: 8)
+        )
+        .contentShape(Rectangle())
         .fixedSize(horizontal: false, vertical: true)
     }
 }
@@ -185,8 +233,4 @@ extension Quadrant {
         case .manipulativeInsincerity: Color(red: 0.54, green: 0.33, blue: 0.78)
         }
     }
-}
-
-extension ReliabilityLevel {
-    var title: String { rawValue.capitalized }
 }

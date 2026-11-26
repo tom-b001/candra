@@ -35,6 +35,8 @@ struct MeetingDetailView: View {
 struct OpenedMeetingView: View {
     let meeting: Meeting
     let feedback: FeedbackModel
+    /// The moment last clicked in the feedback; the transcript scrolls to its line.
+    @State private var jump: Jump?
 
     var body: some View {
         let state = feedback.state(of: meeting)
@@ -55,25 +57,52 @@ struct OpenedMeetingView: View {
             .padding(.bottom, 10)
             Divider()
             HStack(spacing: 0) {
-                TranscriptView(meeting: meeting, cited: state.citedTimestamps)
+                TranscriptView(meeting: meeting, cited: state.citedTimestamps, jump: jump)
                 Divider()
                 FeedbackPane(
                     state: state,
+                    selectedMoment: jump?.timestamp,
                     analyse: { feedback.analyse(meeting) },
-                    cancel: { feedback.cancel(meeting) }
+                    cancel: { feedback.cancel(meeting) },
+                    showMoment: { jump = Jump(timestamp: $0) }
                 )
                 .frame(width: 540)
             }
         }
+        .onChange(of: meeting.fileName) { jump = nil }
+        .onChange(of: state) { jump = nil }
     }
+}
+
+/// A click on a moment. Each click is new, so clicking the same moment again scrolls back to it.
+struct Jump: Equatable {
+    let timestamp: Int
+    let id = UUID()
 }
 
 struct TranscriptView: View {
     let meeting: Meeting
     /// Offsets of the turns the feedback's moments quote, lightly highlighted.
     let cited: Set<Int>
+    /// The clicked moment: its line is scrolled to and highlighted strongly.
+    var jump: Jump? = nil
 
     var body: some View {
+        ScrollViewReader { proxy in
+            list
+                .onChange(of: jump) {
+                    guard let jump, let index = line(at: jump.timestamp) else { return }
+                    withAnimation { proxy.scrollTo(index, anchor: .center) }
+                }
+        }
+    }
+
+    /// Your turn at that timestamp.
+    private func line(at timestamp: Int) -> Int? {
+        meeting.turns.firstIndex { $0.speaker == .you && $0.offset == timestamp }
+    }
+
+    private var list: some View {
         List {
             if let message = meeting.emptyTranscriptMessage {
                 Text(message)
@@ -82,7 +111,10 @@ struct TranscriptView: View {
             }
 
             ForEach(meeting.turns.indices, id: \.self) { index in
-                TurnRow(turn: meeting.turns[index], isCited: meeting.turns[index].speaker == .you && cited.contains(meeting.turns[index].offset))
+                let turn = meeting.turns[index]
+                let isCited = turn.speaker == .you && cited.contains(turn.offset)
+                let isSelected = isCited && jump.flatMap { line(at: $0.timestamp) } == index
+                TurnRow(turn: turn, highlight: isSelected ? .selected : isCited ? .cited : .none)
                     .listRowSeparator(.hidden)
             }
         }
@@ -92,8 +124,10 @@ struct TranscriptView: View {
 }
 
 struct TurnRow: View {
+    enum Highlight { case none, cited, selected }
+
     let turn: Turn
-    var isCited = false
+    var highlight = Highlight.none
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
@@ -110,7 +144,20 @@ struct TurnRow: View {
         }
         .padding(.vertical, 2)
         .padding(.horizontal, 4)
-        .background(isCited ? Color.yellow.opacity(0.2) : .clear, in: RoundedRectangle(cornerRadius: 4))
+        .background(background, in: RoundedRectangle(cornerRadius: 4))
+        .overlay {
+            if highlight == .selected {
+                RoundedRectangle(cornerRadius: 4).strokeBorder(Color.orange.opacity(0.8), lineWidth: 1.5)
+            }
+        }
+    }
+
+    private var background: Color {
+        switch highlight {
+        case .none: .clear
+        case .cited: .yellow.opacity(0.2)
+        case .selected: .yellow.opacity(0.45)
+        }
     }
 }
 
