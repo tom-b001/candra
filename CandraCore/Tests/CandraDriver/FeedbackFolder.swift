@@ -10,13 +10,14 @@ public final class FeedbackFolder: @unchecked Sendable {
     }
 
     deinit {
+        try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: url.path)
         try? FileManager.default.removeItem(at: url)
     }
 
     /// The saved file for the transcript with this file name, if Candra has saved one.
     public func savedFile(forTranscript fileName: String) -> URL? {
         let files = (try? FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: nil)) ?? []
-        return files.first { $0.lastPathComponent.hasPrefix(fileName) }
+        return files.first { $0.lastPathComponent == fileName + ".json" }
     }
 
     /// Makes the saved file unreadable. False when there is no saved file.
@@ -26,9 +27,9 @@ public final class FeedbackFolder: @unchecked Sendable {
         return true
     }
 
-    /// Makes the folder impossible to write to: a plain file stands where it should be.
+    /// Makes the folder read-only, so nothing can be saved in it.
     public func makeUnwritable() throws {
-        try? FileManager.default.removeItem(at: url)
-        try "not a folder".write(to: url, atomically: true, encoding: .utf8)
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: url.path)
     }
 }

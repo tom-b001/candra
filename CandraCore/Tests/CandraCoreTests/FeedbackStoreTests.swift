@@ -63,6 +63,23 @@ struct SavedFeedbackSessionTests {
         #expect(AnalysisSession(store: store).state(of: meeting) == .result(saved))
     }
 
+    @Test func aCancelledRunKeepsTheNotSavedWarning() async throws {
+        let blocked = FileManager.default.temporaryDirectory.appending(path: "blocked-\(UUID().uuidString)")
+        try "x".write(to: blocked, atomically: true, encoding: .utf8)
+        defer { try? FileManager.default.removeItem(at: blocked) }
+        let session = AnalysisSession(store: FeedbackStore(folder: blocked))
+        let answer = try AnalysisSessionRunTests.script("cat <<'EOF'\n\(AnalystTests.answer)\nEOF\n")
+        await session.analyse(meeting, using: Analyst(command: answer))
+        #expect(session.saveProblem(of: meeting) != nil)
+
+        let slow = try AnalysisSessionRunTests.script("sleep 30")
+        let run = Task { await session.analyse(meeting, using: Analyst(command: slow)) }
+        _ = await AnalysisSessionRunTests.waitUntilRunning(session)
+        run.cancel()
+        await run.value
+        #expect(session.saveProblem(of: meeting) != nil)
+    }
+
     @Test func aMeetingWithNothingSavedIsIdle() {
         #expect(AnalysisSession(store: FeedbackStore(folder: folder)).state(of: meeting) == .idle)
     }

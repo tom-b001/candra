@@ -49,20 +49,24 @@ public final class AnalysisSession: @unchecked Sendable {
     /// As `analyse(_:using:)`, making the analyst once the meeting is running, so a failure to make
     /// it (such as no agent command) ends as the error's plain words too.
     public func analyse(_ meeting: Meeting, making makeAnalyst: @Sendable () throws -> Analyst) async {
-        let previous: AnalysisState? = lock.withLock {
-            let before = stateLocked(of: meeting)
-            if case .running = before { return nil }
+        let before: (state: AnalysisState, saveProblem: String?)? = lock.withLock {
+            let state = stateLocked(of: meeting)
+            if case .running = state { return nil }
+            let saveProblem = saveProblems[meeting.fileName]
             states[meeting.fileName] = .running(since: Date())
             saveProblems[meeting.fileName] = nil
-            return before
+            return (state, saveProblem)
         }
-        guard let previous else { return }
+        guard let before else { return }
         do {
             let feedback = try await makeAnalyst().analyse(meeting)
             save(feedback, of: meeting)
             set(.result(feedback), for: meeting)
         } catch AnalysisError.cancelled {
-            set(previous, for: meeting)
+            lock.withLock {
+                states[meeting.fileName] = before.state
+                saveProblems[meeting.fileName] = before.saveProblem
+            }
         } catch {
             set(.error(error.localizedDescription), for: meeting)
         }

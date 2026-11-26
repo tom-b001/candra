@@ -58,7 +58,7 @@ public final class Hex: @unchecked Sendable {
     }
 
     func fileName(on day: String, at time: String) throws -> String {
-        guard let name = fileNames["\(day) \(time)"] else { throw Week.UnknownDay(name: "\(day) \(time)") }
+        guard let name = fileNames["\(day) \(time)"] else { throw NoSuchMeeting(day: day, time: time) }
         return name
     }
 
@@ -471,6 +471,8 @@ public final class You: @unchecked Sendable {
         }
     }
 }
+
+struct NoSuchMeeting: Error { let day: String, time: String }
 
 /// One fixed week (Monday 23 to Sunday 29 November 2026) that specs name days from.
 enum Week {
