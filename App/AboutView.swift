@@ -17,7 +17,7 @@ struct AboutView: View {
             Text("Candra")
                 .font(.title2.bold())
             Text("Version \(version)")
-                .font(.caption)
+                .font(.callout)
                 .foregroundStyle(.secondary)
                 .monospacedDigit()
                 .textSelection(.enabled)

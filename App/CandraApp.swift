@@ -16,6 +16,7 @@ struct CandraApp: App {
         .windowResizability(.contentSize)
         .windowStyle(.hiddenTitleBar)
         .defaultPosition(.center)
+        .commandsRemoved()
         Settings {
             SettingsView(model: model)
         }
