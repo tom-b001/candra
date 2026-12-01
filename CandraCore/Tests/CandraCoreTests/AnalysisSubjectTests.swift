@@ -8,10 +8,19 @@ struct AnalysisSubjectTests {
     let meeting = AnalystTests.meeting
     let feedback = try! Analyst.feedback(from: AnalystTests.answer, for: AnalystTests.meeting)
 
+    /// Feedback whose one moment is in this quadrant, so it is the verdict.
     private func feedback(_ quadrant: Quadrant) -> Feedback {
-        Feedback(
-            overall: .init(quadrant: quadrant, summary: "s"), reliability: feedback.reliability,
-            meetingType: "x", moments: feedback.moments, tips: feedback.tips, cantShow: "c")
+        let (care, challenge) =
+            switch quadrant {
+            case .radicalCandor: (0.8, 0.8)
+            case .ruinousEmpathy: (0.8, 0.2)
+            case .obnoxiousAggression: (0.2, 0.8)
+            case .manipulativeInsincerity: (0.2, 0.2)
+            }
+        return Feedback(
+            overall: .init(headline: "h", summary: "s"), reliability: feedback.reliability, meetingType: "x",
+            moments: [Moment(timestamp: 135, quote: "q", quadrant: quadrant, why: "w", care: care, challenge: challenge)],
+            tips: feedback.tips, cantShow: "c")
     }
 
     @Test func eachSubjectHasItsOwnFile() throws {

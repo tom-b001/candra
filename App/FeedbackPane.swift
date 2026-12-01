@@ -134,11 +134,16 @@ struct FeedbackView: View {
     var body: some View {
         Card {
             VStack(alignment: .leading, spacing: 0) {
-                QuadrantBadge(quadrant: feedback.overall.quadrant)
+                QuadrantBadge(quadrant: feedback.verdict)
                 HStack(alignment: .top, spacing: 22) {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(feedback.overall.quadrant.meaning(for: subject))
+                        Text(feedback.headline(for: subject))
                             .font(.title3.bold())
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text(feedback.breakdownText)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
                         LinkedText(feedback.overall.summary)
                             .fixedSize(horizontal: false, vertical: true)
                         ReliabilityView(feedback: feedback)
@@ -331,26 +336,6 @@ private struct Card<Content: View>: View {
 }
 
 extension Quadrant {
-    var title: String {
-        switch self {
-        case .radicalCandor: "Radical Candor"
-        case .ruinousEmpathy: "Ruinous Empathy"
-        case .obnoxiousAggression: "Obnoxious Aggression"
-        case .manipulativeInsincerity: "Manipulative Insincerity"
-        }
-    }
-
-    /// Where the quadrant sits on the two axes, Care Personally and Challenge Directly, for whoever was coached.
-    func meaning(for subject: AnalysisSubject = .you) -> String {
-        let (who, whom) = subject == .you ? ("You", "you") : ("They", "they")
-        return switch self {
-        case .radicalCandor: "\(who) cared and \(whom) challenged."
-        case .ruinousEmpathy: "\(who) cared, but held back the challenge."
-        case .obnoxiousAggression: "\(who) challenged, but the care didn't come through."
-        case .manipulativeInsincerity: "Neither the care nor the challenge came through."
-        }
-    }
-
     var color: Color {
         switch self {
         case .radicalCandor: Color(red: 0.18, green: 0.62, blue: 0.36)

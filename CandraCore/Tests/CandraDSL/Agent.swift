@@ -37,6 +37,13 @@ extension ShownMoment {
     }
 }
 
+extension ShownCount {
+    /// `count` moments fell in `quadrant`.
+    public static func moments(_ count: Int, in quadrant: Quadrant) -> ShownCount {
+        ShownCount(quadrant: quadrant, count: count)
+    }
+}
+
 extension Quadrant {
     fileprivate var caresMore: Bool { self == .radicalCandor || self == .ruinousEmpathy }
     fileprivate var challengesMore: Bool { self == .radicalCandor || self == .obnoxiousAggression }
@@ -66,12 +73,14 @@ public final class Agent: @unchecked Sendable {
     var command: [String] { fake.map { [$0.url.path] } ?? ["/usr/bin/false"] }
 
     /// The AI will return a valid answer, optionally wrapped in a markdown code fence. As real models do, it also adds a made-up score.
+    /// `overall` is the AI's own overall quadrant, which Candra ignores (the verdict comes from the moments).
     public func willAnswer(
-        overall: Quadrant, reliability: ReliabilityLevel, meetingType: String, moments: [SaidMoment], tips: [String],
+        overall: Quadrant, reliability: ReliabilityLevel, meetingType: String,
+        headline: String = "Kept it specific and kind", moments: [SaidMoment], tips: [String],
         inACodeFence: Bool = false, sourceLocation: SourceLocation = #_sourceLocation
     ) {
         let answer: [String: Any] = [
-            "overall": ["quadrant": overall.rawValue, "summary": "The transcript shows it."],
+            "overall": ["quadrant": overall.rawValue, "headline": headline, "summary": "The transcript shows it."],
             "reliability": ["level": reliability.rawValue, "note": "Judged from the transcript alone."],
             "meetingType": meetingType,
             "moments": moments.map {
@@ -89,6 +98,18 @@ public final class Agent: @unchecked Sendable {
         lastAnswer = answer
         lastInACodeFence = inACodeFence
         script(answer, inACodeFence: inACodeFence, sourceLocation: sourceLocation)
+    }
+
+    /// The AI returns the answer it was last told to, except that it has no headline.
+    public func willAnswerWithoutAHeadline(sourceLocation: SourceLocation = #_sourceLocation) {
+        guard var answer = lastAnswer, var overall = answer["overall"] as? [String: Any] else {
+            Issue.record("There is no scripted answer to change", sourceLocation: sourceLocation)
+            return
+        }
+        overall.removeValue(forKey: "headline")
+        answer["overall"] = overall
+        lastAnswer = answer
+        script(answer, inACodeFence: lastInACodeFence, sourceLocation: sourceLocation)
     }
 
     /// The AI will return a valid answer with this many moments, one a minute from 01:00, all in this quadrant at almost the same care and challenge.

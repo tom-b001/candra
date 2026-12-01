@@ -55,7 +55,7 @@ extension Analyst {
             Give no score or number for the verdict.
 
             Answer with only this JSON, no other text:
-            {"overall":{"quadrant":"<quadrant>","summary":"<one sentence of evidence>"},\
+            {"overall":{"headline":"<one short line naming this meeting's pattern>","summary":"<one sentence of evidence>"},\
             "reliability":{"level":"low|medium|high","note":"<why>"},\
             "meetingType":"<1:1, stand-up, large hybrid…>",\
             "moments":[{"timestamp":<seconds from the start, of one of \(owner) turns>,"quote":"<quote>",\
@@ -63,6 +63,10 @@ extension Analyst {
             "why":"<why>","pointer":"<optional: a short pointer>"}],\
             "tips":["<2 or 3 concrete things to try next time>"],\
             "cantShow":"<one line on what a transcript can't show>"}
+            The headline is one short line, about 12 words at most, written for this meeting: it names the pattern of \
+            the moments, e.g. "Pushed hard on cost, but the 'crazy' remarks cost goodwill". It must fit the moments as \
+            a whole: don't call a mostly harsh meeting caring, or a mostly soft one challenging. No quadrant names, \
+            no score.
             Give the moments in transcript order. There is no target number of moments and no balance of praise and \
             problems to hit: include every distinct moment worth coaching on, whether it went well or needed work. \
             A short routine call may have one or two; a long or heated one may have many more.

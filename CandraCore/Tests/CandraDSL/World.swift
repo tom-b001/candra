@@ -203,9 +203,43 @@ public final class You: @unchecked Sendable {
                 "You see no feedback (\(candra?.analysisMessage ?? "no message"))", sourceLocation: sourceLocation)
             return
         }
-        if feedback.overall.quadrant != quadrant {
+        if feedback.verdict != quadrant {
+            Issue.record("You see \(feedback.verdict) overall, expected \(quadrant)", sourceLocation: sourceLocation)
+        }
+    }
+
+    /// The headline over the feedback: the AI's line for this meeting, or the standard sentence for the verdict.
+    public func seeHeadline(_ expected: String, sourceLocation: SourceLocation = #_sourceLocation) {
+        let shown = candra?.shownHeadline
+        if shown != expected {
             Issue.record(
-                "You see \(feedback.overall.quadrant) overall, expected \(quadrant)", sourceLocation: sourceLocation)
+                "You see the headline \(shown.map { "\"\($0)\"" } ?? "nowhere"), expected \"\(expected)\"",
+                sourceLocation: sourceLocation)
+        }
+    }
+
+    /// The breakdown under the headline: how many moments fell in each quadrant, in the order shown.
+    public func seeBreakdown(_ expected: [ShownCount], sourceLocation: SourceLocation = #_sourceLocation) {
+        let shown = candra?.shownBreakdown ?? []
+        if shown != expected {
+            Issue.record("You see the breakdown \(shown), expected \(expected)", sourceLocation: sourceLocation)
+        }
+    }
+
+    /// The saved feedback for that meeting is rewritten as Candra saved it before headlines: the AI's overall quadrant
+    /// and no headline.
+    public func feedbackWasSavedBeforeHeadlines(
+        forMeetingOn day: String, at time: String, withOverall overall: Quadrant,
+        sourceLocation: SourceLocation = #_sourceLocation
+    ) {
+        do {
+            if try !feedbackFolder.rewriteSavedFileAsBeforeHeadlines(
+                forTranscript: try hex.fileName(on: day, at: time), overall: overall.rawValue)
+            {
+                Issue.record("There is no saved feedback for \(day) \(time) to rewrite", sourceLocation: sourceLocation)
+            }
+        } catch {
+            Issue.record("Couldn't rewrite the saved feedback: \(error)", sourceLocation: sourceLocation)
         }
     }
 
@@ -346,9 +380,8 @@ public final class You: @unchecked Sendable {
                 "You see no feedback (\(candra?.analysisMessage ?? "no message"))", sourceLocation: sourceLocation)
             return
         }
-        if feedback.overall.quadrant != quadrant {
-            Issue.record(
-                "You see \(feedback.overall.quadrant) overall, expected \(quadrant)", sourceLocation: sourceLocation)
+        if feedback.verdict != quadrant {
+            Issue.record("You see \(feedback.verdict) overall, expected \(quadrant)", sourceLocation: sourceLocation)
         }
         if feedback.reliability.level != reliability {
             Issue.record(

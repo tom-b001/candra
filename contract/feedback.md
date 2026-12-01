@@ -5,7 +5,10 @@ prompt (`docs/features/get-candor-feedback.md`) and asks for exactly this.
 
 ```json
 {
-  "overall": { "quadrant": "radical-candor", "summary": "You named the delay and asked what was blocking them." },
+  "overall": {
+    "headline": "Named the delay plainly and offered to help",
+    "summary": "You named the delay and asked what was blocking them."
+  },
   "reliability": { "level": "high", "note": "A 1:1 with clear speaker labels." },
   "meetingType": "1:1",
   "moments": [
@@ -26,7 +29,8 @@ prompt (`docs/features/get-candor-feedback.md`) and asks for exactly this.
 
 | Field | Rule |
 |---|---|
-| `overall.quadrant` | one of `radical-candor`, `ruinous-empathy`, `obnoxious-aggression`, `manipulative-insincerity` |
+| `overall.headline` | one short line (about 12 words at most) naming this meeting's pattern, non-empty; it must fit the moments (a mostly harsh meeting isn't called caring). Required in an answer; feedback saved before candra-8cn.8 has none and still loads |
+| `overall.quadrant` | optional and ignored (any value): the verdict is the quadrant with the most moments, worked out by Candra (`docs/features/verdict-from-the-moments.md`) |
 | `overall.summary` | one sentence of evidence, non-empty |
 | `reliability.level` | `low`, `medium` or `high` |
 | `reliability.note` | why, non-empty |
@@ -34,7 +38,7 @@ prompt (`docs/features/get-candor-feedback.md`) and asks for exactly this.
 | `moments` | 1 or more (no upper limit), in transcript order |
 | `moments[].timestamp` | seconds from the start; must equal the offset of one of the allowed turns for the analysed subject: You's turns, except echoes of the Them turn just before (`docs/features/discount-room-echoes.md`), for You; Them's turns for Them |
 | `moments[].quote` | non-empty; approximate |
-| `moments[].quadrant` | as `overall.quadrant` |
+| `moments[].quadrant` | one of `radical-candor`, `ruinous-empathy`, `obnoxious-aggression`, `manipulative-insincerity` |
 | `moments[].care`, `moments[].challenge` | numbers from 0 to 1, required; challenge is the horizontal axis (more is further right), care the vertical (more is higher). They place the moment's dot and are never shown |
 | `moments[].quadrant` vs numbers | must agree: radical candor is care and challenge both above 0.5, ruinous empathy high care and low challenge, obnoxious aggression low care and high challenge, manipulative insincerity both below. Exactly 0.5 is on neither side and is rejected |
 | `moments[].why` | non-empty |

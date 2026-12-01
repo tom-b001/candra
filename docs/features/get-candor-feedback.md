@@ -17,7 +17,7 @@ Open a meeting, press **Analyse**, and get Radical Candor coaching on how you sh
 - The meeting detail shows the transcript and the feedback side by side, so both are on screen at once (the window has the room). Analyse sits in the header. Before any analysis the feedback pane says so and points at Analyse.
 - The feedback pane is a fixed-width column that scrolls on its own; the transcript takes the rest and scrolls on its own. The moments' lines are lightly highlighted in the transcript. Clicking a moment scrolls the transcript to its line and highlights it more strongly. Every timestamp written in the feedback (summary, notes, why, tips; not the pointer) is a link that does the same: your turn at that time, else the turn under way then. Clock times ("9:30 AM") aren't links.
 - While it runs, the feedback pane shows a spinner, the elapsed time and a **Cancel** button. Cancel stops the agent and leaves the previous state as it was.
-- Feedback shows: the overall quadrant with one sentence of evidence; reliability as one line (low, medium or high), with its note and the meeting type behind a click, collapsed by default; the moments; 2–3 tips; and one line on what a transcript can't show.
+- Feedback shows: the verdict (worked out from the moments) with the AI's headline, a breakdown of the moments per quadrant and one sentence of evidence (`docs/features/verdict-from-the-moments.md`); reliability as one line (low, medium or high), with its note and the meeting type behind a click, collapsed by default; the moments; 2–3 tips; and one line on what a transcript can't show.
 - Each moment shows its timestamp, quote, quadrant, why and, if it has one, pointer, in transcript order. The prompt asks for a pointer only where it helps, and none on a moment that went well. A pointer is optional, and a blank one rejects the answer (S15–S17; S18 is the manual look).
 - The prompt asks the AI to read the whole meeting before picking moments, with no target count and no balance of praise and problems: every distinct coachable moment, including the subject's own swearing, insults and dismissive remarks (not words they only quote), with repeats in one stretch grouped into one moment at its first turn. An answer needs at least one moment and has no upper limit.
 - There is no score or number anywhere.
@@ -34,7 +34,8 @@ New `contract/feedback.md` (approved): the JSON the AI must return.
 
 | Field | Rule |
 |---|---|
-| `overall.quadrant` | one of `radical-candor`, `ruinous-empathy`, `obnoxious-aggression`, `manipulative-insincerity` |
+| `overall.headline` | one short line naming this meeting's pattern, non-empty (added in candra-8cn.8; see `verdict-from-the-moments.md`) |
+| `overall.quadrant` | optional and ignored since candra-8cn.8: the verdict comes from the moments |
 | `overall.summary` | one sentence of evidence, non-empty |
 | `reliability.level` | `low`, `medium` or `high` |
 | `reliability.note` | why, non-empty |
@@ -42,7 +43,7 @@ New `contract/feedback.md` (approved): the JSON the AI must return.
 | `moments` | 1 or more (no upper limit), in transcript order |
 | `moments[].timestamp` | seconds from the start; must equal the offset of one of the allowed turns for the analysed subject (see `docs/features/analyse-someone-else.md`; You's turns, except echoes of the room, for You) |
 | `moments[].quote` | non-empty; approximate |
-| `moments[].quadrant` | as `overall.quadrant` |
+| `moments[].quadrant` | one of `radical-candor`, `ruinous-empathy`, `obnoxious-aggression`, `manipulative-insincerity` |
 | `moments[].care`, `moments[].challenge` | 0 to 1, required, agree with the quadrant; see `contract/feedback.md` and `see-where-your-moments-fell.md` |
 | `moments[].why` | non-empty |
 | `moments[].pointer` | optional; left out when there is nothing useful to say (e.g. a moment that went well); `null` counts as left out. If present, non-empty text |
@@ -56,7 +57,7 @@ No numeric score field. Unknown extra fields are ignored. The answer may be wrap
 - `CandraCore` gets `Feedback` (Codable; validation against the meeting is candra-bdv.3), `Analyst` and a prompt builder. `Analyst.analyse(meeting)` runs the machine's agent command and returns feedback or a typed error (nothing of yours to analyse, agent failed with last error line, invalid answer with a reason, cancelled).
 - The agent command is resolved as in `docs/features/use-your-own-agent.md` (a custom command, else `~/.config/agents/bin/agentcmd opus` (a JSON array to run), else `claude`, `opencode` or `pi`); the prompt goes in as the last argument, or on stdin when the command is `claude` or `pi`. Injectable, so specs use `FakeAgentCommand`.
 - `AnalysisSession` in `CandraCore` holds the state per meeting, keyed by file name (idle, running with start time, result, error). A second Analyse on a meeting that is running is ignored; a cancelled run restores the previous state. Mockup: `mockup.html`.
-- The app's `FeedbackModel` owns one session for the window, runs each Analyse as a task (Cancel cancels it, which stops the agent) and resolves the agent command inside the run, so finding no agent (or a failing `agentcmd`) shows as an error. The overall card's headline restates the quadrant on the two axes (e.g. "You cared and you challenged."); the evidence is the AI's summary.
+- The app's `FeedbackModel` owns one session for the window, runs each Analyse as a task (Cancel cancels it, which stops the agent) and resolves the agent command inside the run, so finding no agent (or a failing `agentcmd`) shows as an error. The overall card's headline is the AI's line for the meeting (the verdict's standard sentence, e.g. "You cared and you challenged.", for feedback saved before headlines); the evidence is the AI's summary.
 
 ## Key decisions
 

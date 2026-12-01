@@ -8,18 +8,24 @@
 - **You / Them**: Hex's speaker labels. You is your microphone. Them is everyone else, merged.
 - **Echo**: one of your turns that closely repeats the Them turn just before it, because your mic picked up the room. Analysing You leaves echoes out (the prompt, the times a moment may use) and says how many; the transcript still shows them, dimmed. See `docs/features/discount-room-echoes.md`.
 - **Analysis**: running one kind of AI review on a meeting. In the MVP the only kind is candor.
-- **Feedback**: the result of a candor analysis: an overall quadrant, moments, tips and reliability.
+- **Feedback**: the result of a candor analysis: a headline, a summary, moments, tips and reliability; the verdict comes from its moments.
 - **Subject**: who an analysis coaches: You (the default) or Them, treated as one person and written about as they/them/their. Each subject's feedback is saved and kept apart per meeting; only You's feeds the meeting list's mark.
 - **Analysis session**: each meeting's analysis state, per subject, (idle, running, result or error) while Candra is open. A meeting starts from its saved feedback, and a successful run is saved.
 - **Feedback store**: one JSON file per transcript and subject (`<transcript file name>.json` for You, `.them.json` for Them) in `~/Library/Application Support/Candra/`. An unreadable file counts as not analysed.
 - **AI command**: what Candra runs to ask the AI. A custom one chosen in Settings (kept under `AgentCommand`), else automatic: `~/.config/agents/bin/agentcmd`, then `claude`, `opencode`, `pi` (searching the `PATH` and the mise shims). Commands running `claude` or `pi` get the prompt on stdin; others get it as the last argument.
 - **Quadrant**: one of Radical Candor, Ruinous Empathy, Obnoxious Aggression or Manipulative
   Insincerity. It comes from two axes, Care Personally and Challenge Directly.
-- **Overall**: the meeting's quadrant as a whole.
+- **Verdict / overall**: the meeting's quadrant as a whole, worked out by Candra from the moments (the quadrant with
+  the most; a tie goes to where their mean care and challenge fall, exactly 0.5 counting as low, then to the 2×2's
+  order), never taken from the AI. See `docs/features/verdict-from-the-moments.md`.
+- **Headline**: the AI's one short line naming this meeting's pattern, shown over the summary. Feedback saved before
+  headlines shows the verdict's standard sentence instead ("You cared, but held back the challenge.").
+- **Breakdown**: the quiet line under the headline counting the moments per quadrant, most first, e.g.
+  "3 Ruinous Empathy · 2 Radical Candor".
 - **Moment**: one notable thing You said. It has a quote, a timestamp, its quadrant, why it
   landed there and, where it helps, a pointer. It also has care and challenge (0 to 1), which only
   place its dot on the 2×2 and are never shown; its quadrant must agree with them.
-- **2×2 / plot**: the Radical Candor quadrant chart. The overall quadrant is emphasised and each moment is a numbered dot placed by its challenge (across) and care (up). Picking a dot selects the same thing as picking its moment.
+- **2×2 / plot**: the Radical Candor quadrant chart. The verdict is emphasised and each moment is a numbered dot placed by its challenge (across) and care (up). Picking a dot selects the same thing as picking its moment.
 - **Pointer**: a short hint on what to do instead at that moment. Left out when there is
   nothing useful to say, e.g. a moment that went well.
 - **Tip**: one concrete thing to try next time.
@@ -40,16 +46,20 @@
 - `hex.savesMeeting(on:at:)`: Hex saves a transcript while Candra is open.
 - `you.seeMeetings(_:)`: the listed meetings, in order, as `Thursday 15:00`.
 - `you.seeMeeting(on:at:lasting:titled:)`: one meeting's details as shown.
-- `you.seeMeetingMarkedAnalysed(on:at:as:)` / `you.seeMeetingNotMarked(on:at:)`: the list marks that meeting with its overall quadrant / has no mark on it.
+- `you.seeMeetingMarkedAnalysed(on:at:as:)` / `you.seeMeetingNotMarked(on:at:)`: the list marks that meeting with its verdict / has no mark on it.
 - `you.areToldHexFolderIsMissing()`: the message says the Hex folder is missing and names the path.
 - `you.opensMeeting(on:at:)`: pick that meeting in the list.
 - `you.seeOpenMeeting(on:at:lasting:titled:)`: the opened meeting's header as shown.
 - `you.seeTranscript(_:)`: the opened meeting's turns, in order, as shown.
 - `you.seeNothingWasSaid()`: the opened meeting says nothing was said.
 - `worldWithAgent()`: like `world()`, plus `agent`, the AI Candra asks for feedback (never a real model).
-- `agent.willAnswer(overall:reliability:meetingType:moments:tips:)`: the AI returns a valid answer (with a made-up score added, as models do); moments as `.moment(at:quote:quadrant:why:pointer:care:challenge:)` (`care`/`challenge` default to the middle of the quadrant); `inACodeFence: true` wraps it in a markdown code fence.
+- `agent.willAnswer(overall:reliability:meetingType:headline:moments:tips:)`: the AI returns a valid answer (with a made-up score added, as models do); `overall` is the AI's own quadrant, which Candra ignores; `headline` has a default; moments as `.moment(at:quote:quadrant:why:pointer:care:challenge:)` (`care`/`challenge` default to the middle of the quadrant); `inACodeFence: true` wraps it in a markdown code fence.
 - `agent.willAnswerWithoutAxes(onMomentAt:)` / `agent.willAnswerWithAxes(care:challenge:onMomentAt:)`: the last scripted answer, except that moment has no care/challenge / has those values (out of range, or on the wrong side of its quadrant).
 - `agent.willAnswerWith(_:)`: the AI returns this raw text.
+- `agent.willAnswerWithoutAHeadline()`: the last scripted answer, without its headline.
+- `you.seeHeadline(_:)`: the line over the feedback (the AI's headline, or the verdict's standard sentence).
+- `you.seeBreakdown(_:)`: the breakdown under the headline, in order, as `.moments(3, in: .ruinousEmpathy)`.
+- `you.feedbackWasSavedBeforeHeadlines(forMeetingOn:at:withOverall:)`: that meeting's saved feedback is rewritten as an older Candra saved it: the AI's overall quadrant and no headline.
 - `agent.willFail(saying:)`: the agent command exits with an error.
 - `agent.wasToldMomentsMayOnlyBeAt(_:)`: the prompt lists exactly those times as the only ones a moment may use.
 - `agent.wasNotCalled()` / `agent.wasCalledTimes(_:)`: how often the AI ran.
@@ -64,12 +74,12 @@
 - `agent.wasToldEchoesWereLeftOut(_:)` / `agent.wasToldNoEchoesWereLeftOut()`: the prompt says how many of your lines were left out as echoes / says nothing about it.
 - `you.areToldEchoesWereLeftOut(_:)` / `you.areToldNoEchoesWereLeftOut()`: the quiet line above your feedback says how many of your lines were left out as echoes / there is no such line.
 - `you.seeTranscriptLinesDimmed(_:)` / `you.seeNoTranscriptLinesDimmed()`: the transcript dims exactly the lines at those times (echoes) / none.
-- `you.seePlot(overall:dots:)`: the 2×2 emphasises that quadrant and has one dot per moment, in order, as `.dot(at:quadrant:)`.
+- `you.seePlot(overall:dots:)`: the 2×2 emphasises that quadrant (the verdict) and has one dot per moment, in order, as `.dot(at:quadrant:)`.
 - `you.seeMoment(at:placedFurtherRightThanMomentAt:)`: the first moment's dot sits further right than the second's.
 - `you.clicksDot(forMomentAt:)`: click that moment's dot.
 - `you.seeTranscriptLineShown(at:)` / `you.seeMomentMarked(at:)`: the transcript is scrolled to that line / the moment is marked in the list.
 - `you.analyseTheMeeting()`: press Analyse on the opened meeting.
-- `you.seeOverall(_:reliability:meetingType:)`: the overall result as shown.
+- `you.seeOverall(_:reliability:meetingType:)`: the overall result as shown (the verdict, reliability and meeting type).
 - `you.seeMoments(_:)`: the moments, in order, as `.moment(at:quote:quadrant:)`.
 - `you.seeMoment(at:withPointer:)` / `you.seeNoPointer(onMomentAt:)`: the moment at that time shows that pointer / none.
 - `you.seeTips(_:)`: how many tips.
@@ -79,7 +89,7 @@
 - `you.switchesToYou()` / `you.switchesToThem()`: switch the open meeting's subject to You or Them (opening a meeting starts on You).
 - `you.analyseThem()`: analyse Them.
 - `you.areToldNothingOfTheirsToAnalyse()`: the message says so.
-- `you.seeOverall(_:)`: only the overall quadrant as shown.
+- `you.seeOverall(_:)`: only the verdict as shown.
 - `you.areToldAnalysisFailed(mentioning:)`: the message says it failed and names the agent's error.
 - `you.areToldAnswerWasRejected(mentioning:)`: the message says the answer couldn't be used (and, if given, what was wrong).
 - `otherHex()`: another Hex folder, with the same `hasMeeting`, `hasNoMeetings`, `savesMeeting` words as `hex`.
