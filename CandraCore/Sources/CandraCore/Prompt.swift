@@ -25,7 +25,7 @@ extension Analyst {
                 """
             owner = "Them's"
         case .named:
-            let name = subject.displayName.split(whereSeparator: \.isNewline).joined(separator: " ").prefix(100)
+            let name = subject.displayName.split(whereSeparator: \.isNewline).joined(separator: " ").replacingOccurrences(of: "\"", with: "'").prefix(100)
             target = """
                 give the person named "\(name)" feedback on how they showed up. The transcript labels speakers \
                 only "You" and "Them", so work out from what is said which turns are theirs; audio may have \

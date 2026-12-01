@@ -9,6 +9,7 @@ final class AnalyseSomeoneElseSpecs {
             .you("Here is where we stand.", at: "00:10"),
             .them("This is not good enough.", at: "00:25"),
             .them("Let's focus on two priorities.", at: "00:40"),
+            .you("I'll send the plan.", at: "00:55"),
         ])
     }
 
@@ -85,17 +86,20 @@ final class AnalyseSomeoneElseSpecs {
         try await you.openCandra()
         you.opensMeeting(on: "Thursday", at: "15:00")
         await analyseAsYou(.radicalCandor)
-        await analyse(person: "Alex", as: .obnoxiousAggression)
         await analyse(person: "Sam", as: .ruinousEmpathy)
+        await analyse(person: "Alex", as: .obnoxiousAggression)
+        await analyseThem(as: .manipulativeInsincerity)
 
         try await you.quitsAndReopensCandra()
         you.opensMeeting(on: "Thursday", at: "15:00")
         you.seeOverall(.radicalCandor)
-        you.seeSavedSubjects(["Alex", "Sam"])
+        you.seeSavedPeople(["Alex", "Sam"])
         you.switchesTo(person: "Alex")
         you.seeOverall(.obnoxiousAggression)
         you.switchesTo(person: "Sam")
         you.seeOverall(.ruinousEmpathy)
+        you.switchesToThem()
+        you.seeOverall(.manipulativeInsincerity)
     }
 
     @Test("S5 the list marks a meeting only for You, and analysing someone else leaves that mark alone")
@@ -150,7 +154,7 @@ final class AnalyseSomeoneElseSpecs {
             overall: overall, reliability: .medium, meetingType: "group call",
             moments: [
                 .moment(at: "00:10", quote: "where we stand", quadrant: overall, why: "Shows it"),
-                .moment(at: "00:10", quote: "here is", quadrant: overall, why: "Shows it"),
+                .moment(at: "00:55", quote: "send the plan", quadrant: overall, why: "Shows it"),
             ],
             tips: ["Say what is good", "Name what would be enough"])
         you.switchesToYou()

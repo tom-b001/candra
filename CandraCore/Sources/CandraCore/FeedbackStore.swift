@@ -45,10 +45,11 @@ public struct FeedbackStore: Sendable {
         let files = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
         let people: [SavedSubject] = files.filter { $0.hasPrefix(prefix) && $0.hasSuffix(".json") }.compactMap { name in
             guard let data = try? Data(contentsOf: folder.appending(path: name)),
-                let file = try? JSONDecoder().decode(NamedFile.self, from: data),
-                let feedback = Self.decode(data, subject: .named(file.name))
+                let saved = try? JSONDecoder().decode(NamedFile.self, from: data),
+                file(for: fileName, subject: .named(saved.name)).lastPathComponent == name,
+                let feedback = Self.decode(data, subject: .named(saved.name))
             else { return nil }
-            return SavedSubject(subject: .named(file.name), quadrant: feedback.overall.quadrant)
+            return SavedSubject(subject: .named(saved.name), quadrant: feedback.overall.quadrant)
         }
         saved += people.sorted { $0.subject.displayName.localizedCaseInsensitiveCompare($1.subject.displayName) == .orderedAscending }
         return saved

@@ -188,7 +188,7 @@ public final class You: @unchecked Sendable {
     }
 
     /// The people saved for the opened meeting (besides You and Them), in order.
-    public func seeSavedSubjects(_ expected: [String], sourceLocation: SourceLocation = #_sourceLocation) {
+    public func seeSavedPeople(_ expected: [String], sourceLocation: SourceLocation = #_sourceLocation) {
         let shown = candra?.savedPeople ?? []
         if shown != expected {
             Issue.record("You see saved people \(shown), expected \(expected)", sourceLocation: sourceLocation)

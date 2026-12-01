@@ -50,6 +50,7 @@
 - `agent.willAnswerWithoutAxes(onMomentAt:)` / `agent.willAnswerWithAxes(care:challenge:onMomentAt:)`: the last scripted answer, except that moment has no care/challenge / has those values (out of range, or on the wrong side of its quadrant).
 - `agent.willAnswerWith(_:)`: the AI returns this raw text.
 - `agent.willFail(saying:)`: the agent command exits with an error.
+- `agent.wasToldToFocusOn(_:)`: the prompt names that person or role as who to coach.
 - `agent.wasNotCalled()` / `agent.wasCalledTimes(_:)`: how often the AI ran.
 - `you.quitsAndReopensCandra()`: quit and open Candra again on the same Hex folder; what it saved stays, what it only held in memory is gone.
 - `you.seeSavedFeedbackFile(forMeetingOn:at:)` / `you.seeNoSavedFeedbackFile(forMeetingOn:at:)`: Candra has / hasn't saved feedback for that meeting in its own folder.
@@ -72,10 +73,9 @@
 - `you.areToldNothingOfYoursToAnalyse()`: the message says so.
 - `you.switchesToYou()` / `you.switchesToThem()` / `you.switchesTo(person:)`: switch the open meeting's subject to You, Them or a named person (opening a meeting starts on You).
 - `you.analyseThem()` / `you.analyse(person:)`: analyse Them (unnamed, 1:1) / a named person or role.
-- `you.seeSavedSubjects(_:)`: the named people with feedback saved for the open meeting (besides You and Them), in order.
+- `you.seeSavedPeople(_:)`: the named people with feedback saved for the open meeting (besides You and Them), in order.
 - `you.areToldNothingOfTheirsToAnalyse()`: the message says so.
 - `you.seeOverall(_:)`: only the overall quadrant as shown.
-- `agent.wasToldToFocusOn(_:)`: the prompt names that person or role as who to coach.
 - `you.areToldAnalysisFailed(mentioning:)`: the message says it failed and names the agent's error.
 - `you.areToldAnswerWasRejected(mentioning:)`: the message says the answer couldn't be used (and, if given, what was wrong).
 - `otherHex()`: another Hex folder, with the same `hasMeeting`, `hasNoMeetings`, `savesMeeting` words as `hex`.

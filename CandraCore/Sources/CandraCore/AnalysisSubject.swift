@@ -39,7 +39,12 @@ public enum AnalysisSubject: Equatable, Hashable, Sendable {
         guard case .named = self else { return "" }
         let words = displayName.lowercased().split(whereSeparator: { !$0.isLetter && !$0.isNumber })
         let slug = words.joined(separator: "-")
-        return slug.isEmpty ? displayName.utf8.map { String(format: "%02x", $0) }.joined() : slug
+        let bytes = displayName.utf8
+        if slug.isEmpty || slug.utf8.count > 64 {
+            let hex = bytes.map { String(format: "%02x", $0) }.joined()
+            return "x-" + (slug.isEmpty ? String(hex.prefix(64)) : String(slug.prefix(40)) + "-" + String(hex.suffix(16)))
+        }
+        return slug
     }
 }
 

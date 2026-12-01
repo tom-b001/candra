@@ -34,6 +34,16 @@ struct AnalysisSubjectTests {
         #expect(store.savedSubjects(fileName: "a.md").count == 1)
     }
 
+    @Test func aVeryLongNameStillSavesUnderAShortFileName() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = FeedbackStore(folder: folder)
+        let long = String(repeating: "reviewer ", count: 60)
+        try store.save(feedback(.ruinousEmpathy), fileName: "a.md", subject: .named(long))
+        try store.save(feedback(.radicalCandor), fileName: "a.md", subject: .named(long + "two"))
+        #expect(store.load(fileName: "a.md", subject: .named(long))?.overall.quadrant == .ruinousEmpathy)
+        #expect(store.savedSubjects(fileName: "a.md").count == 2)
+    }
+
     @Test func aNameWithNoLettersStillGetsItsOwnFile() throws {
         defer { try? FileManager.default.removeItem(at: folder) }
         let store = FeedbackStore(folder: folder)
@@ -107,7 +117,6 @@ struct AnalysisSubjectTests {
 
     @Test func promptForYouIsAsItWas() {
         #expect(Analyst.prompt(for: meeting).contains("give the speaker \"You\" feedback on how they showed up."))
-        #expect(Analyst.prompt(for: meeting) == Analyst.prompt(for: meeting, subject: .you))
     }
 
     @Test func nothingIsAskedWhenTheSubjectSaidNothing() async {

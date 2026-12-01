@@ -8,7 +8,6 @@ overwrites your own — or another person's — coaching.
 
 - Architecture: `docs/architecture/overview.md`. Glossary: `CONTEXT.md`.
 - Contract: `contract/feedback.md` (updated `moments[].timestamp` rule).
-- Mockup: `mockup.html` (approved).
 - Builds on `docs/features/get-candor-feedback.md` and `docs/features/keep-your-feedback.md`.
 
 ## Rules
