@@ -94,7 +94,6 @@ public struct Analyst: Sendable {
             let number = "moment \(index + 1)"
             if blank(moment.quote) { return "\(number) has no quote" }
             if blank(moment.why) { return "\(number) has no reason (why)" }
-            if let pointer = moment.pointer, blank(pointer) { return "\(number) has a blank pointer" }
             if !(0...1).contains(moment.care) || !(0...1).contains(moment.challenge) {
                 return "\(number) has a care or challenge outside 0 to 1"
             }
