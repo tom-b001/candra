@@ -14,10 +14,13 @@ written for this meeting instead of the same fixed sentence every time.
 
 ## Rules
 
-- The **verdict** (the overall quadrant) comes from the moments: the mean care and the mean challenge across all of
-  them place it on the 2×2, as a moment's numbers place its dot. A mean must be above 0.5 to count as high; exactly
-  0.5 counts as low (the care or the challenge didn't come through clearly), so a tie never rounds up to Radical
-  Candor.
+- The **verdict** (the overall quadrant) is the quadrant with the most moments, even when the other moments are
+  stronger (3 mild Radical Candor and 2 strong Ruinous Empathy give Radical Candor).
+- A tie for the most goes to the quadrant where the mean care and mean challenge of all the moments fall, if that is
+  one of the tied quadrants. A mean must be above 0.5 to count as high; exactly 0.5 counts as low (the care or the
+  challenge didn't come through clearly), so a tie never rounds up to Radical Candor. If the mean falls in none of the
+  tied quadrants, the first of them in the 2×2's order wins (Radical Candor, Ruinous Empathy, Obnoxious Aggression,
+  Manipulative Insincerity).
 - The AI's own `overall.quadrant` is still accepted (and may be missing or not one of the four) but never used.
 - The verdict drives everything that showed the overall quadrant: the badge, the quadrant at full strength on the 2×2,
   the meeting list's mark and the Them menu's dot.
@@ -42,8 +45,8 @@ Edit `contract/feedback.md` (approved in candra-8cn.8):
 
 ## Design
 
-- `CandraCore/Sources/CandraCore/Verdict.swift`: `Feedback.verdict` (the mean rule, in one place; a mean a rounding
-  error above 0.5 still counts as 0.5), `Feedback.breakdown` and `breakdownText` (counts per quadrant, most first),
+- `CandraCore/Sources/CandraCore/Verdict.swift`: `Feedback.verdict` (the most-moments rule and its tie-breaks, in one
+  place; a mean a rounding error above 0.5 still counts as 0.5), `Feedback.breakdown` and `breakdownText` (counts per quadrant, most first),
   `Feedback.headline(for:)` (the AI's headline, else the standard sentence), and `Quadrant.sentence(for:)` and
   `Quadrant.title` (moved from the app).
 - `Feedback.Overall` no longer holds a quadrant; `headline` is optional so older saves decode. `Analyst` requires it
@@ -53,9 +56,11 @@ Edit `contract/feedback.md` (approved in candra-8cn.8):
 
 ## Key decisions
 
-- **Mean, not majority.** The bead set the mean of care and challenge; it can differ from the biggest count when a few
-  moments are extreme, and the breakdown line shows the counts beside it.
-- **Exactly 0.5 counts as low**, matching "above 0.5 is high" for moments and keeping ties from reading as praise.
+- **Majority, not mean** (Tom, after the first build): the verdict matches the biggest number in the breakdown beside
+  it. The mean only breaks ties, because on its own it let a few extreme moments outvote the rest (3 Radical Candor
+  and 2 Ruinous Empathy came out Ruinous Empathy).
+- **Exactly 0.5 counts as low** in a tie, matching "above 0.5 is high" for moments and keeping ties from reading as
+  praise.
 
 ## Manual checks
 

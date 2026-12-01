@@ -30,7 +30,7 @@ prompt (`docs/features/get-candor-feedback.md`) and asks for exactly this.
 | Field | Rule |
 |---|---|
 | `overall.headline` | one short line (about 12 words at most) naming this meeting's pattern, non-empty; it must fit the moments (a mostly harsh meeting isn't called caring). Required in an answer; feedback saved before candra-8cn.8 has none and still loads |
-| `overall.quadrant` | optional and ignored (any value): Candra works out the verdict from the moments (`docs/features/verdict-from-the-moments.md`) |
+| `overall.quadrant` | optional and ignored (any value): the verdict is the quadrant with the most moments, worked out by Candra (`docs/features/verdict-from-the-moments.md`) |
 | `overall.summary` | one sentence of evidence, non-empty |
 | `reliability.level` | `low`, `medium` or `high` |
 | `reliability.note` | why, non-empty |

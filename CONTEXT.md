@@ -15,8 +15,9 @@
 - **AI command**: what Candra runs to ask the AI. A custom one chosen in Settings (kept under `AgentCommand`), else automatic: `~/.config/agents/bin/agentcmd`, then `claude`, `opencode`, `pi` (searching the `PATH` and the mise shims). Commands running `claude` or `pi` get the prompt on stdin; others get it as the last argument.
 - **Quadrant**: one of Radical Candor, Ruinous Empathy, Obnoxious Aggression or Manipulative
   Insincerity. It comes from two axes, Care Personally and Challenge Directly.
-- **Verdict / overall**: the meeting's quadrant as a whole, worked out by Candra from the moments (their mean care and
-  mean challenge; exactly 0.5 counts as low), never taken from the AI. See `docs/features/verdict-from-the-moments.md`.
+- **Verdict / overall**: the meeting's quadrant as a whole, worked out by Candra from the moments (the quadrant with
+  the most; a tie goes to where their mean care and challenge fall, exactly 0.5 counting as low, then to the 2×2's
+  order), never taken from the AI. See `docs/features/verdict-from-the-moments.md`.
 - **Headline**: the AI's one short line naming this meeting's pattern, shown over the summary. Feedback saved before
   headlines shows the verdict's standard sentence instead ("You cared, but held back the challenge.").
 - **Breakdown**: the quiet line under the headline counting the moments per quadrant, most first, e.g.
