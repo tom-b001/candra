@@ -13,11 +13,12 @@ those lines and leaves them out of your analysis, so your feedback is about what
 ## Rules
 
 - An **echo** is one of your turns that closely repeats the turn just before it, when that turn is Them's. After
-  lowering case and dropping punctuation and extra spaces, it is an echo when your words appear, in order, in
-  Them's turn (the same line, its start, its end or a stretch of it), or when the two share most of their words
-  (at least 60% of the distinct words in either). Hex may split Them's speech into turns around yours, so a repeat
-  that starts in Them's turn may run on into Them's turn just after. A reply that starts with Them's words and goes
-  on with your own is not an echo.
+  lowering case and dropping punctuation and extra spaces, it is an echo when three of your words in a row (all of
+  them, for a shorter line) are a stretch of Them's turn and at least 80% of your distinct words are Them's, or when
+  the two share most of their words (at least 60% of the distinct words in either). Hex may split Them's speech
+  into turns around yours, so a repeat that starts in Them's turn may run on into Them's turn just after. A reply
+  that starts with Them's words and goes on with your own is not an echo. Transcription slips ("12 people" /
+  "twelve people") can still let a few echoes through.
 - Analysing You leaves echoes out of the prompt's transcript and out of the times a moment may use, so a moment at
   an echo is rejected. Them's turns are untouched.
 - If every one of your turns is an echo, analysing You says there is nothing of yours to analyse and doesn't call

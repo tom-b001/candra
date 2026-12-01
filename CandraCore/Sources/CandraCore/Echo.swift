@@ -3,32 +3,46 @@ import Foundation
 /// When your microphone picks up the room, Hex labels other people's words as yours. Such a turn is an echo.
 enum Echo {
     /// Whether your turn closely repeats Them's turn just before it. After lowering case and dropping punctuation and
-    /// extra spaces, it does when your words appear, in order, in Them's (all of it, its start, its end or a stretch),
-    /// or when the two share most of their words. Hex may split Them's speech into turns around yours, so a repeat that
-    /// starts in Them's turn may run on into `next`, Them's turn just after. A longer line that only starts with Them's
-    /// words is yours.
+    /// extra spaces, it does when a few of your words in a row are a stretch of Them's turn and nearly all your words
+    /// are Them's, or when the two share most of their words. Hex may split Them's speech into turns around yours, so a
+    /// repeat that starts in Them's turn may run on into `next`, Them's turn just after. A longer line that only starts
+    /// with Them's words is yours.
     static func repeats(_ yours: String, _ theirs: String, then next: String? = nil) -> Bool {
         let (you, them) = (words(in: yours), words(in: theirs))
         guard !you.isEmpty, !them.isEmpty else { return false }
-        if startsWithin(them.count, of: them + words(in: next ?? ""), run: you) { return true }
-        let (yourWords, theirWords) = (Set(you), Set(them))
-        let shared = Double(yourWords.intersection(theirWords).count)
-        return shared / Double(yourWords.union(theirWords).count) >= sharedWords
+        let heard = them + words(in: next ?? "")
+        let length = min(runWords, you.count)
+        let stretches = Set(runs(of: length, in: heard, startingBefore: them.count))
+        let yourWords = Set(you)
+        if runs(of: length, in: you).contains(where: stretches.contains),
+            share(of: yourWords, in: Set(heard)) >= heardWords
+        {
+            return true
+        }
+        let theirWords = Set(them)
+        return Double(yourWords.intersection(theirWords).count) / Double(yourWords.union(theirWords).count) >= sharedWords
     }
 
-    /// The share of the two turns' distinct words they must have in common.
+    /// How many of your words in a row must be a stretch of Them's turn (all of them, for a shorter line).
+    static let runWords = 3
+    /// The share of your distinct words that must then be in Them's turn and the one just after.
+    static let heardWords = 0.8
+    /// Otherwise, the share of the two turns' distinct words they must have in common.
     static let sharedWords = 0.6
 
     private static func words(in text: String) -> [Substring] {
         text.lowercased().filter { $0 != "'" && $0 != "’" }.split { !($0.isLetter || $0.isNumber) }
     }
 
-    /// Whether `run` appears, in order, in `words`, starting in its first `limit` words.
-    private static func startsWithin(_ limit: Int, of words: [Substring], run: [Substring]) -> Bool {
-        guard run.count <= words.count else { return false }
-        return (0...min(limit - 1, words.count - run.count)).contains {
-            words[$0..<($0 + run.count)].elementsEqual(run)
-        }
+    /// Every `length` words in a row in `words`, starting before `limit`.
+    private static func runs(of length: Int, in words: [Substring], startingBefore limit: Int = .max) -> [[Substring]] {
+        guard words.count >= length else { return [] }
+        return (0...min(limit - 1, words.count - length)).map { Array(words[$0..<($0 + length)]) }
+    }
+
+    /// The share of `words` that are in `other`.
+    private static func share(of words: Set<Substring>, in other: Set<Substring>) -> Double {
+        Double(words.intersection(other).count) / Double(words.count)
     }
 
     /// The positions of your turns that echo Them's turn just before them.

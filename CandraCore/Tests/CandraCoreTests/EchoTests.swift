@@ -41,6 +41,15 @@ struct EchoTests {
         #expect(Echo.repeats("we have a better plan for spring", "Today we have a better", then: "plan for spring. And more."))
         #expect(!Echo.repeats("we have a better plan for spring", "Today we have a better"))
         #expect(!Echo.repeats("plan for spring", "Today we have a better", then: "plan for spring. And more."))
+        #expect(
+            Echo.repeats(
+                "The plan is set, so it's not a big deal.", "the plan is set", then: "so it's not a a big deal so we did"))
+        #expect(Echo.repeats("because you need a day to scale down", "because", then: "you need a day to scale down. Yeah"))
+        #expect(
+            Echo.repeats(
+                "but we don't have a clear plan today so the db is shared", "We don't have a clear plan today.",
+                then: "So the DB is shared by both."))
+        #expect(!Echo.repeats("you need a day to scale down", "because", then: "you need a day to scale down"))
     }
 
     static func meeting(_ turns: [(Speaker, String)]) -> Meeting {
