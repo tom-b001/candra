@@ -85,7 +85,8 @@ struct AnalystTests {
         #expect(Self.rejection(of: "[1, 2]") == "it isn't in the expected format")
     }
 
-    @Test func rejectsTooFewOrTooManyMoments() throws {
+    @Test("S2 any number of moments from one up is accepted, and none is rejected")
+    func s2AcceptsOneOrMoreMoments() throws {
         let moment = "{\"timestamp\":130,\"quote\":\"q\",\"quadrant\":\"radical-candor\",\"care\":0.8,\"challenge\":0.9,\"why\":\"w\",\"pointer\":\"r\"}"
         func answer(moments: Int) -> String {
             let list = Array(repeating: moment, count: moments).joined(separator: ",")
@@ -94,10 +95,25 @@ struct AnalystTests {
                  "meetingType":"1:1","moments":[\(list)],"tips":["a","b"],"cantShow":"c"}
                 """
         }
-        #expect(Self.rejection(of: answer(moments: 1))?.contains("1 moments") == true)
-        #expect(Self.rejection(of: answer(moments: 2)) == nil)
-        #expect(Self.rejection(of: answer(moments: 5)) == nil)
-        #expect(Self.rejection(of: answer(moments: 6))?.contains("6 moments") == true)
+        #expect(Self.rejection(of: answer(moments: 0)) == "it has no moments, and it needs at least 1")
+        #expect(Self.rejection(of: answer(moments: 1)) == nil)
+        #expect(Self.rejection(of: answer(moments: 6)) == nil)
+        #expect(Self.rejection(of: answer(moments: 20)) == nil)
+    }
+
+    @Test("S1 the prompt asks for every coachable moment across the whole meeting", arguments: [AnalysisSubject.you, .them])
+    func s1PromptAsksForEveryMomentAcrossTheMeeting(subject: AnalysisSubject) {
+        let prompt = Analyst.prompt(for: Self.meeting, subject: subject)
+        #expect(prompt.contains("Read the whole transcript, start to finish, before you pick any moments."))
+        #expect(prompt.contains("There is no target number of moments and no balance of praise and problems to hit"))
+        #expect(prompt.contains("every distinct moment worth coaching on"))
+        #expect(prompt.contains("swearing, insults and dismissive remarks"))
+        #expect(prompt.contains("only quoting or reporting"))
+        #expect(prompt.contains("Group repeats of the same behaviour in one stretch into one moment"))
+        #expect(prompt.contains("its timestamp is the first turn of the stretch"))
+        #expect(!prompt.contains("2 to 5"))
+        #expect(!prompt.contains("one or two moments"))
+        #expect(!prompt.contains("Lead with what went well."))
     }
 
     @Test func rejectsMomentsOutOfOrder() throws {

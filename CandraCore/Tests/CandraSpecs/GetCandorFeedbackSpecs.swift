@@ -121,7 +121,7 @@ final class GetCandorFeedbackSpecs {
         you.seeNoFeedback()
     }
 
-    @Test("S8 an answer with only one moment is rejected")
+    @Test("S8 an answer with no moments is rejected")
     func s8() async throws {
         hex.hasMeeting(on: "Thursday", at: "09:30", saying: [
             .you("Can we agree a date?", at: "02:10"), .them("Friday.", at: "02:15"),
@@ -129,15 +129,12 @@ final class GetCandorFeedbackSpecs {
         ])
         agent.willAnswer(
             overall: .radicalCandor, reliability: .high, meetingType: "1:1",
-            moments: [
-                .moment(at: "02:10", quote: "Can we agree a date?", quadrant: .radicalCandor,
-                        why: "Specific and caring", pointer: "Keep it."),
-            ],
+            moments: [],
             tips: ["Ask what stops them", "Agree the follow-up date"])
         try await you.openCandra()
         you.opensMeeting(on: "Thursday", at: "09:30")
         await you.analyseTheMeeting()
-        you.areToldAnswerWasRejected(mentioning: "1 moments")
+        you.areToldAnswerWasRejected(mentioning: "no moments")
         you.seeNoFeedback()
     }
 
