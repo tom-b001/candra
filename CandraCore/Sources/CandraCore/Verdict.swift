@@ -1,13 +1,25 @@
 import Foundation
 
 extension Quadrant {
-    /// The quadrant care (up) and challenge (across) place a point in. Only above 0.5 is high, so exactly 0.5 counts as low.
+    /// The quadrant a mean care (up) and mean challenge (across) place the verdict in. Only above 0.5 is high, so
+    /// exactly 0.5, or a rounding error away from it, counts as low.
     static func at(care: Double, challenge: Double) -> Quadrant {
-        switch (care > 0.5, challenge > 0.5) {
+        let high = 0.5 + 1e-9
+        return switch (care > high, challenge > high) {
         case (true, true): .radicalCandor
         case (true, false): .ruinousEmpathy
         case (false, true): .obnoxiousAggression
         case (false, false): .manipulativeInsincerity
+        }
+    }
+
+    /// The quadrant's name, as the badge and the breakdown show it.
+    public var title: String {
+        switch self {
+        case .radicalCandor: "Radical Candor"
+        case .ruinousEmpathy: "Ruinous Empathy"
+        case .obnoxiousAggression: "Obnoxious Aggression"
+        case .manipulativeInsincerity: "Manipulative Insincerity"
         }
     }
 
@@ -48,6 +60,11 @@ extension Feedback {
             .enumerated()
             .sorted { $0.element.count != $1.element.count ? $0.element.count > $1.element.count : $0.offset < $1.offset }
             .map(\.element)
+    }
+
+    /// The breakdown as the quiet line under the headline shows it: "3 Ruinous Empathy · 2 Radical Candor".
+    public var breakdownText: String {
+        breakdown.map { "\($0.count) \($0.quadrant.title)" }.joined(separator: " · ")
     }
 
     /// The line over the feedback: the AI's headline for this meeting, or the verdict's standard sentence when there is

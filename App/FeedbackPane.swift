@@ -140,7 +140,7 @@ struct FeedbackView: View {
                         Text(feedback.headline(for: subject))
                             .font(.title3.bold())
                             .fixedSize(horizontal: false, vertical: true)
-                        Text(feedback.breakdown.map { "\($0.count) \($0.quadrant.title)" }.joined(separator: " · "))
+                        Text(feedback.breakdownText)
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -336,15 +336,6 @@ private struct Card<Content: View>: View {
 }
 
 extension Quadrant {
-    var title: String {
-        switch self {
-        case .radicalCandor: "Radical Candor"
-        case .ruinousEmpathy: "Ruinous Empathy"
-        case .obnoxiousAggression: "Obnoxious Aggression"
-        case .manipulativeInsincerity: "Manipulative Insincerity"
-        }
-    }
-
     var color: Color {
         switch self {
         case .radicalCandor: Color(red: 0.18, green: 0.62, blue: 0.36)

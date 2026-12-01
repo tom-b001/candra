@@ -42,9 +42,10 @@ Edit `contract/feedback.md` (approved in candra-8cn.8):
 
 ## Design
 
-- `CandraCore/Sources/CandraCore/Verdict.swift`: `Feedback.verdict` (the mean rule, in one place), `Feedback.breakdown`
-  (counts per quadrant, most first), `Feedback.headline(for:)` (the AI's headline, else the standard sentence) and
-  `Quadrant.sentence(for:)` (the standard sentence, moved from the app).
+- `CandraCore/Sources/CandraCore/Verdict.swift`: `Feedback.verdict` (the mean rule, in one place; a mean a rounding
+  error above 0.5 still counts as 0.5), `Feedback.breakdown` and `breakdownText` (counts per quadrant, most first),
+  `Feedback.headline(for:)` (the AI's headline, else the standard sentence), and `Quadrant.sentence(for:)` and
+  `Quadrant.title` (moved from the app).
 - `Feedback.Overall` no longer holds a quadrant; `headline` is optional so older saves decode. `Analyst` requires it
   in an answer; `FeedbackStore` doesn't.
 - `QuadrantPlot.overall` and `AnalysisSession.overall(of:)` return the verdict. The app's `FeedbackPane` shows the

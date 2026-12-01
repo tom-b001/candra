@@ -72,8 +72,9 @@ final class SeeWhereYourMomentsFellSpecs {
     @Test("S24 the 2x2 has a dot per moment in its quadrant, and the overall quadrant is emphasised")
     func s24() async throws {
         aValidAnswer()
+        agent.willAnswerWithAxes(care: 0.9, challenge: 0.9, onMomentAt: "02:10")
         try await analyse()
-        you.seePlot(overall: .ruinousEmpathy, dots: [
+        you.seePlot(overall: .radicalCandor, dots: [
             .dot(at: "02:10", quadrant: .radicalCandor),
             .dot(at: "04:30", quadrant: .ruinousEmpathy),
         ])

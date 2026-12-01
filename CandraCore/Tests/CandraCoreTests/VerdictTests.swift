@@ -55,10 +55,30 @@ struct VerdictTests {
         #expect(tied.map(\.quadrant) == [.ruinousEmpathy, .manipulativeInsincerity])
     }
 
-    @Test("S3 S4 the headline is the AI's line, else the verdict's standard sentence")
-    func theHeadlineFallsBackToTheStandardSentence() {
+    @Test("S2 the breakdown reads as counts and quadrant names, most first")
+    func theBreakdownReads() {
+        let text = feedback([(.ruinousEmpathy, 0.8, 0.2), (.radicalCandor, 0.8, 0.8), (.ruinousEmpathy, 0.8, 0.2)])
+            .breakdownText
+        #expect(text == "2 Ruinous Empathy · 1 Radical Candor")
+    }
+
+    @Test("S1 a mean a rounding error away from 0.5 still counts as exactly 0.5")
+    func aRoundingErrorAboveHalfCountsAsLow() {
+        let moments: [(Quadrant, care: Double, challenge: Double)] = [
+            (.ruinousEmpathy, 0.8, 0.4), (.radicalCandor, 0.8, 0.8), (.ruinousEmpathy, 0.8, 0.3),
+        ]
+        #expect(feedback(moments).verdict == .ruinousEmpathy)
+    }
+
+    @Test("S3 the headline is the AI's line for the meeting")
+    func theHeadlineIsTheAIsLine() {
         let moments: [(Quadrant, care: Double, challenge: Double)] = [(.ruinousEmpathy, 0.8, 0.2)]
         #expect(feedback(moments, headline: "Kind, but never asked for the date").headline() == "Kind, but never asked for the date")
+    }
+
+    @Test("S4 without a headline, the verdict's standard sentence is shown")
+    func theHeadlineFallsBackToTheStandardSentence() {
+        let moments: [(Quadrant, care: Double, challenge: Double)] = [(.ruinousEmpathy, 0.8, 0.2)]
         #expect(feedback(moments).headline() == "You cared, but held back the challenge.")
         #expect(feedback(moments).headline(for: .them) == "They cared, but held back the challenge.")
     }
