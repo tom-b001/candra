@@ -58,8 +58,10 @@ public final class CandraApp: @unchecked Sendable {
     private let shelf: MeetingShelf
     private let session: AnalysisSession
     private var selection: Int?
+    private let commandSetting: AgentCommandSetting
 
     public init(hexFolder: URL, settings: any SettingsStore, feedbackFolder: URL) {
+        commandSetting = AgentCommandSetting(store: settings)
         shelf = MeetingShelf(setting: HexFolderSetting(store: settings, defaultFolder: hexFolder))
         session = AnalysisSession(store: FeedbackStore(folder: feedbackFolder))
     }
@@ -100,6 +102,30 @@ public final class CandraApp: @unchecked Sendable {
         guard let openedMeeting else { return }
         selection = nil
         await session.analyse(openedMeeting, using: Analyst(command: command))
+    }
+
+    /// Presses Analyse on the opened meeting, finding the agent as the app does, on this machine.
+    public func analyse(on machine: AgentEnvironment) async {
+        guard let openedMeeting else { return }
+        selection = nil
+        let custom = commandSetting.custom
+        await session.analyse(
+            openedMeeting,
+            making: {
+                Analyst(
+                    command: try AgentCommand.resolve(
+                        custom: custom, agentcmd: machine.agentcmd, searchPath: machine.searchPath))
+            })
+    }
+
+    /// Sets the custom AI command in Settings.
+    public func setAICommand(_ command: String) {
+        commandSetting.set(command)
+    }
+
+    /// Presses "Use automatic" in Settings.
+    public func useAutomaticAICommand() {
+        commandSetting.useAutomatic()
     }
 
     /// The overall quadrant the list marks the meeting on that weekday and "HH:mm" with; nil when it has no mark.

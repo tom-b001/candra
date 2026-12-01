@@ -16,6 +16,14 @@ public func worldWithAgent() -> (Hex, You, Agent) {
     return (hex, You(hex: hex, agent: agent), agent)
 }
 
+/// The same world, on a machine with its own set of agents installed (none to begin with).
+public func worldWithMachine() -> (Hex, You, Agent, Machine) {
+    let agent = Agent()
+    let hex = Hex()
+    let machine = Machine(agent: agent)
+    return (hex, You(hex: hex, agent: agent, machine: machine), agent, machine)
+}
+
 /// Another Hex folder, apart from the usual one.
 public func otherHex() -> Hex { Hex() }
 
@@ -116,12 +124,14 @@ public final class You: @unchecked Sendable {
     private let hex: Hex
     private var candra: CandraApp?
     private let agent: Agent?
+    private let machine: Machine?
     private let settings = InMemorySettings()
     private let feedbackFolder = FeedbackFolder()
 
-    init(hex: Hex, agent: Agent? = nil) {
+    init(hex: Hex, agent: Agent? = nil, machine: Machine? = nil) {
         self.hex = hex
         self.agent = agent
+        self.machine = machine
     }
 
     public func openCandra() async throws {
@@ -229,7 +239,40 @@ public final class You: @unchecked Sendable {
             Issue.record("You haven't opened Candra, or there's no AI in this world", sourceLocation: sourceLocation)
             return
         }
-        await candra.analyse(using: agent.command)
+        if let machine {
+            await candra.analyse(on: machine.environment)
+        } else {
+            await candra.analyse(using: agent.command)
+        }
+    }
+
+    /// You type a custom AI command in Settings.
+    public func setsTheAICommand(to command: String, sourceLocation: SourceLocation = #_sourceLocation) {
+        guard let candra else {
+            Issue.record("You haven't opened Candra", sourceLocation: sourceLocation)
+            return
+        }
+        candra.setAICommand(command)
+    }
+
+    /// You press "Use automatic" in Settings.
+    public func usesTheAutomaticAICommand(sourceLocation: SourceLocation = #_sourceLocation) {
+        guard let candra else {
+            Issue.record("You haven't opened Candra", sourceLocation: sourceLocation)
+            return
+        }
+        candra.useAutomaticAICommand()
+    }
+
+    /// The message says no AI agent was found, names claude, opencode and pi, and points to Settings.
+    public func areToldNoAgentWasFound(sourceLocation: SourceLocation = #_sourceLocation) {
+        let message = candra?.analysisMessage ?? ""
+        let missing = ["claude", "opencode", "pi", "Settings"].filter { !message.contains($0) }
+        if message.isEmpty || !missing.isEmpty {
+            Issue.record(
+                "You were told \(message.isEmpty ? "nothing" : message), expected no AI agent was found, naming claude, opencode and pi and pointing to Settings",
+                sourceLocation: sourceLocation)
+        }
     }
 
     /// The overall result as shown.

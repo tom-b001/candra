@@ -118,28 +118,3 @@ private final class Cancellation: @unchecked Sendable {
         if running { process.terminate() }
     }
 }
-
-/// The machine's agent command: `agentcmd opus` prints it as a JSON array.
-public enum AgentCommand {
-    public static let agentcmd = FileManager.default.homeDirectoryForCurrentUser
-        .appending(path: ".config/agents/bin/agentcmd")
-
-    public static func resolve(model: String = "opus", agentcmd: URL = AgentCommand.agentcmd) throws -> [String] {
-        let process = Process()
-        process.executableURL = agentcmd
-        process.arguments = [model]
-        let stdout = Pipe()
-        process.standardOutput = stdout
-        do {
-            try process.run()
-        } catch {
-            throw AnalysisError.agentFailed("couldn't run \(agentcmd.path): \(error.localizedDescription)")
-        }
-        let output = stdout.fileHandleForReading.readDataToEndOfFile()
-        process.waitUntilExit()
-        guard process.terminationStatus == 0,
-            let command = try? JSONDecoder().decode([String].self, from: output), !command.isEmpty
-        else { throw AnalysisError.agentFailed("\(agentcmd.lastPathComponent) \(model) gave no command to run") }
-        return command
-    }
-}
