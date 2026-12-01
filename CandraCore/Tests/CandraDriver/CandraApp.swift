@@ -159,11 +159,25 @@ public final class CandraApp: @unchecked Sendable {
         return session.overall(of: meeting)
     }
 
-    /// The opened meeting's feedback as shown, or nil if there is none.
-    public var feedback: Feedback? {
+    /// The opened meeting's feedback as the AI answered it, or nil if there is none.
+    private var analysed: Feedback? {
         guard let openedMeeting, case .result(let feedback) = session.state(of: openedMeeting, subject: subject)
         else { return nil }
         return feedback
+    }
+
+    /// The places of the opened meeting's dismissed moments.
+    private var dismissed: Set<Int> {
+        openedMeeting.map { session.dismissed(in: $0, subject: subject) } ?? []
+    }
+
+    /// The opened meeting's feedback as shown (without its dismissed moments), or nil if there is none.
+    public var feedback: Feedback? { analysed?.without(momentsAt: dismissed) }
+
+    /// The 2×2 as the app draws it; nil without feedback or with every moment dismissed.
+    private var shownPlot: QuadrantPlot? {
+        guard let analysed, feedback?.moments.isEmpty == false else { return nil }
+        return QuadrantPlot(analysed, dismissed: dismissed)
     }
 
     /// The headline over the opened meeting's feedback, or nil if there is none.
@@ -218,19 +232,19 @@ public final class CandraApp: @unchecked Sendable {
 
     /// The 2×2 as shown: the emphasised quadrant and the dots in order. Nil when there is no feedback.
     public var plot: (overall: Quadrant, dots: [ShownDot])? {
-        feedback.map(QuadrantPlot.init).map { plot in
+        shownPlot.map { plot in
             (plot.overall, plot.dots.map { ShownDot(timestamp: $0.timestampText, quadrant: $0.quadrant) })
         }
     }
 
     /// How far right the dot at this time sits, 0 (left) to 1 (right); nil when there is no such dot.
     public func dotAcross(at timestamp: String) -> Double? {
-        feedback.map(QuadrantPlot.init)?.dots.first { $0.timestampText == timestamp }?.x
+        shownPlot?.dots.first { $0.timestampText == timestamp }?.x
     }
 
     /// The pairs of dots (as their numbers) that touch, a dot being `QuadrantPlot.dotSize` across.
     public var overlappingDots: [[Int]] {
-        let dots = feedback.map(QuadrantPlot.init)?.dots ?? []
+        let dots = shownPlot?.dots ?? []
         return dots.indices.flatMap { i in
             dots.indices.filter { $0 > i }.compactMap { j -> [Int]? in
                 let (dx, dy) = (dots[j].x - dots[i].x, dots[j].y - dots[i].y)
@@ -242,8 +256,8 @@ public final class CandraApp: @unchecked Sendable {
     /// The numbers of the dots that are not wholly inside their moment's quadrant.
     public var dotsOutsideTheirQuadrant: [Int] {
         let r = QuadrantPlot.dotSize / 2
-        let moments = feedback?.moments ?? []
-        return (feedback.map(QuadrantPlot.init)?.dots ?? []).filter { dot in
+        let moments = analysed?.moments ?? []
+        return (shownPlot?.dots ?? []).filter { dot in
             let (moreCare, moreChallenge) =
                 switch moments[dot.number - 1].quadrant {
                 case .radicalCandor: (true, true)
@@ -259,7 +273,7 @@ public final class CandraApp: @unchecked Sendable {
 
     /// Clicks the dot of the moment at this time.
     public func clickDot(at timestamp: String) {
-        selection = feedback.map(QuadrantPlot.init)?.dots
+        selection = shownPlot?.dots
             .first { $0.timestampText == timestamp }?.selection
     }
 
@@ -276,19 +290,32 @@ public final class CandraApp: @unchecked Sendable {
 
     /// Dismisses the moment at this time. False when no moment shown is at that time.
     public func dismissMoment(at timestamp: String) -> Bool {
-        feedback?.moments.contains { $0.timestampText == timestamp } ?? false
+        guard let openedMeeting, let index = momentIndex(at: timestamp, dismissed: false) else { return false }
+        session.dismiss(momentAt: index, of: openedMeeting, subject: subject)
+        return true
     }
 
     /// Restores the dismissed moment at this time. False when no dismissed moment is at that time.
     public func restoreMoment(at timestamp: String) -> Bool {
-        false
+        guard let openedMeeting, let index = momentIndex(at: timestamp, dismissed: true) else { return false }
+        session.restore(momentAt: index, of: openedMeeting, subject: subject)
+        return true
+    }
+
+    private func momentIndex(at timestamp: String, dismissed isDismissed: Bool) -> Int? {
+        let dismissed = dismissed
+        return analysed?.moments.indices.first {
+            analysed?.moments[$0].timestampText == timestamp && dismissed.contains($0) == isDismissed
+        }
     }
 
     /// The line saying how many moments are dismissed, or nil when none are.
-    public var dismissedNote: String? { nil }
+    public var dismissedNote: String? { analysed == nil ? nil : Feedback.dismissedText(dismissed.count) }
 
     /// What the feedback says when every moment is dismissed, or nil.
-    public var nothingLeftMessage: String? { nil }
+    public var nothingLeftMessage: String? {
+        feedback?.moments.isEmpty == true ? Feedback.nothingLeftToJudge : nil
+    }
 
     /// The opened meeting's header as shown.
     public var opened: ListedMeeting? { openedMeeting.map(Self.describe) }

@@ -5,7 +5,7 @@ import Foundation
 public struct QuadrantPlot: Equatable, Sendable {
     /// One moment's dot. `x` is challenge and `y` is care, both 0 to 1 (0.5 is the centre; y grows upwards).
     public struct Dot: Equatable, Sendable {
-        /// 1, 2, 3… in transcript order, matching the moment list.
+        /// 1, 2, 3… in transcript order, matching the moment list (a dismissed moment keeps its number).
         public let number: Int
         public internal(set) var x: Double
         public internal(set) var y: Double
@@ -29,10 +29,12 @@ public struct QuadrantPlot: Equatable, Sendable {
     public let overall: Quadrant
     public let dots: [Dot]
 
-    public init(_ feedback: Feedback) {
-        overall = feedback.verdict
+    /// Dismissed moments (places in `feedback.moments`) have no dot and don't count towards the verdict; the other
+    /// dots keep their moments' numbers.
+    public init(_ feedback: Feedback, dismissed: Set<Int> = []) {
+        overall = feedback.without(momentsAt: dismissed).verdict
         dots = Self.nudged(
-            feedback.moments.enumerated().map { index, moment in
+            feedback.moments.enumerated().filter { !dismissed.contains($0.offset) }.map { index, moment in
                 Dot(
                     number: index + 1, x: moment.challenge, y: moment.care, quadrant: moment.quadrant,
                     timestamp: moment.timestamp, timestampText: moment.timestampText, quote: moment.quote)

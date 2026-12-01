@@ -10,7 +10,7 @@ public enum AnalysisState: Equatable, Sendable {
 
 /// Keeps each meeting's analysis, for each subject (You and Them) apart. A meeting not yet seen in this session starts from its saved feedback, and a
 /// successful run is saved before it shows. A failed or cancelled run leaves the saved file alone.
-/// Analysing a meeting again replaces whatever it had.
+/// Analysing a meeting again replaces whatever it had, and brings back its dismissed moments.
 public final class AnalysisSession: @unchecked Sendable {
     private let lock = NSLock()
     private struct Key: Hashable {
@@ -20,6 +20,7 @@ public final class AnalysisSession: @unchecked Sendable {
 
     private var states: [Key: AnalysisState] = [:]
     private var saveProblems: [Key: String] = [:]
+    private var dismissals: [Key: Set<Int>] = [:]
     private let store: FeedbackStore?
 
     /// Without a store, nothing is saved.
@@ -44,10 +45,56 @@ public final class AnalysisSession: @unchecked Sendable {
         return state
     }
 
-    /// The verdict of the meeting's feedback (worked out from its moments), or nil when it has none (never analysed, running, failed).
+    /// The verdict of the meeting's feedback (worked out from the moments not dismissed), or nil when it has none
+    /// (never analysed, running, failed, or every moment dismissed).
     public func overall(of meeting: Meeting, subject: AnalysisSubject = .you) -> Quadrant? {
         guard case .result(let feedback) = state(of: meeting, subject: subject) else { return nil }
-        return feedback.verdict
+        let judged = feedback.without(momentsAt: dismissed(in: meeting, subject: subject))
+        return judged.moments.isEmpty ? nil : judged.verdict
+    }
+
+    /// The moments dismissed from the meeting's feedback, as places in its moments; none when it has no feedback.
+    public func dismissed(in meeting: Meeting, subject: AnalysisSubject = .you) -> Set<Int> {
+        lock.withLock { dismissedLocked(in: meeting, subject: subject) }
+    }
+
+    private func dismissedLocked(in meeting: Meeting, subject: AnalysisSubject) -> Set<Int> {
+        guard case .result(let feedback) = stateLocked(of: meeting, subject: subject) else { return [] }
+        let key = key(meeting, subject)
+        let dismissed = dismissals[key] ?? store?.loadDismissed(fileName: meeting.fileName, subject: subject) ?? []
+        dismissals[key] = dismissed
+        return dismissed.filter(feedback.moments.indices.contains)
+    }
+
+    /// Dismisses the moment at this place in the meeting's feedback, and saves that. Nothing happens without feedback.
+    public func dismiss(momentAt index: Int, of meeting: Meeting, subject: AnalysisSubject = .you) {
+        change(meeting, subject: subject) { $0.insert(index) }
+    }
+
+    /// Brings back a dismissed moment, and saves that.
+    public func restore(momentAt index: Int, of meeting: Meeting, subject: AnalysisSubject = .you) {
+        change(meeting, subject: subject) { $0.remove(index) }
+    }
+
+    private func change(_ meeting: Meeting, subject: AnalysisSubject, _ edit: (inout Set<Int>) -> Void) {
+        let key = key(meeting, subject)
+        let changed: Set<Int>? = lock.withLock {
+            guard case .result(let feedback) = stateLocked(of: meeting, subject: subject) else { return nil }
+            var dismissed = dismissedLocked(in: meeting, subject: subject)
+            edit(&dismissed)
+            dismissed = dismissed.filter(feedback.moments.indices.contains)
+            dismissals[key] = dismissed
+            return dismissed
+        }
+        guard let changed, let store else { return }
+        do {
+            try store.saveDismissed(changed, fileName: meeting.fileName, subject: subject)
+        } catch {
+            lock.withLock {
+                saveProblems[key] =
+                    "Dismissed moments couldn't be saved (\(error.localizedDescription)), so they will be back when you quit."
+            }
+        }
     }
 
     /// Plain words saying the meeting's last feedback couldn't be saved, or nil.
@@ -78,7 +125,10 @@ public final class AnalysisSession: @unchecked Sendable {
         do {
             let feedback = try await makeAnalyst().analyse(meeting, subject: subject)
             save(feedback, of: meeting, subject: subject)
-            set(.result(feedback), for: meeting, subject: subject)
+            lock.withLock {
+                states[key] = .result(feedback)
+                dismissals[key] = []
+            }
         } catch AnalysisError.cancelled {
             lock.withLock {
                 states[key] = before.state
@@ -89,9 +139,11 @@ public final class AnalysisSession: @unchecked Sendable {
         }
     }
 
+    /// Saves the new feedback, with none of its moments dismissed.
     private func save(_ feedback: Feedback, of meeting: Meeting, subject: AnalysisSubject) {
         guard let store else { return }
         do {
+            try store.saveDismissed([], fileName: meeting.fileName, subject: subject)
             try store.save(feedback, fileName: meeting.fileName, subject: subject)
         } catch {
             lock.withLock {
