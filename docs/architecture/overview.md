@@ -36,7 +36,7 @@ follow-ups) plug into the same meeting library. One user (you), one Mac, everyth
   turns its JSON answer into feedback. An analysis is one kind; later kinds (summary, actions)
   sit beside it.
 - **Feedback store**: one JSON file per analysed meeting in Application Support, keyed by
-  the transcript's file name.
+  the transcript's file name, with any dismissed moments in a file beside it.
 - **Mac app**: a thin SwiftUI shell over `CandraCore`.
 
 ## Main flow
