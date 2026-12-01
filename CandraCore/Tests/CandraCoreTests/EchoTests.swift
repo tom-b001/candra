@@ -82,6 +82,9 @@ struct EchoTests {
             ("Yes, gladly.", "Yes, please."),
             ("I agree with the plan.", "But next, do you agree?"),
             ("Fair point. So I can't quite follow", "Fair point."),
+            ("the plan works", "Can we ship the plan on Friday?"),
+            ("the budget is twelve", "What is the budget for twelve people"),
+            ("we ship the plan next week", "Can we ship the plan on Friday?"),
         ])
     func notEchoWithSharedWords(yours: String, theirs: String) {
         #expect(!Echo.repeats(yours, theirs))

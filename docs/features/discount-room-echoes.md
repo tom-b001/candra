@@ -17,9 +17,11 @@ those lines and leaves them out of your analysis, so your feedback is about what
   echo when:
   - three of your words in a row are a stretch of Them's turn and at least 80% of your distinct words are Them's, or
     the two share most of their words (at least 60% of the distinct words in either);
-  - or your words line up with a stretch of Them's with at most one slip for every three of your words. A slip is a
-    word that doesn't match, or one missed or added. A word matches with a letter wrong, added or missed (two in a
-    word of six letters or more; numbers must be exact), and two words heard as one ("code base" / "codebase") match;
+  - or your words line up with Them's with at most one slip for every three of your words: a line of under six words
+    with all of Them's turn, a longer one with a stretch of it that ends on your last word (a reply that goes on with
+    its own words doesn't). A slip is a word that doesn't match, or one missed or added. A word matches with a letter
+    wrong, added or missed (two in a word of six letters or more; numbers must be exact), and two words heard as one
+    ("code base" / "codebase") match;
   - or your line is all of Them's turn (two words or more, allowing slips in words), then up to four more words, at
     least half of which are among the first six words of Them's turn just after.
 - Hex may split Them's speech into turns around yours, so a repeat that starts in Them's turn may run on into Them's
@@ -28,14 +30,14 @@ those lines and leaves them out of your analysis, so your feedback is about what
   echo only when it is the start or the end of Them's turn, allowing slips in words: "Friday." after "Can we do
   Friday?" counts (one or two words carry little to coach), "Yes." after "Is that a yes or a no?" doesn't.
 - Heavily garbled repeats and one- or two-word fragments can still get through; on the real 100-minute meeting about
-  40 of 1,226 lines stay, against 0–2 per clean meeting left out before and after.
+  60 of 1,226 lines stay (1,169 left out, from 1,138), while clean meetings leave out the same 0–2 lines as before.
 - Analysing You leaves echoes out of the prompt's transcript and out of the times a moment may use, so a moment at
   an echo is rejected. Them's turns are untouched.
 - If every one of your turns is an echo, analysing You says there is nothing of yours to analyse and doesn't call
   the AI.
 - When echoes were left out, the prompt says how many, and your feedback shows one quiet line above it: "Left out
   704 of your lines that repeat what someone else just said (your mic picked up the room)."
-- The transcript hides echoes (Candra never edits the Hex file). A quiet line at its top says "1,184 echoed lines
+- The transcript hides echoes (Candra never edits the Hex file). A quiet line at its top says "1,169 echoed lines
   hidden · Show"; Show brings them back slightly dimmed and the line says "… shown · Hide". The choice is for every
   meeting and kept after quitting. A meeting without echoes has no such line.
 - Clicking a moment or timestamp whose line is a hidden echo shows that line (dimmed) rather than jumping nowhere.

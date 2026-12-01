@@ -7,8 +7,9 @@ enum Echo {
     /// - a few of your words in a row are a stretch of Them's turn and nearly all your words are Them's (a shorter
     ///   line must be the start or the end of Them's turn, allowing a slip in a word), or the two share most of their
     ///   words;
-    /// - or your words line up with a stretch of Them's words with only a few slips: a word with a letter or two
-    ///   wrong, two words heard as one or one as two, a word missed or added;
+    /// - or your words line up with Them's with only a few slips (a word with a letter or two wrong, two words heard as
+    ///   one or one as two, a word missed or added): a short line with all of Them's turn, a longer one with a stretch
+    ///   of it that ends on your last word;
     /// - or your line starts with all of Them's turn and goes on with a few words that Them's turn just after starts
     ///   with.
     ///
@@ -29,7 +30,7 @@ enum Echo {
             {
                 return true
             }
-            if slips(aligning: you, with: heard, startingBefore: them.count) <= you.count / wordsPerSlip { return true }
+            if linesUp(you, with: them, then: heard, startingBefore: them.count) { return true }
             if runsOn(you, after: them, into: after) { return true }
         }
         let theirWords = Set(them)
@@ -44,6 +45,8 @@ enum Echo {
     private static let sharedWords = 0.6
     /// Lining up with Them's words allows one slip for every this many of your words.
     private static let wordsPerSlip = 3
+    /// A line shorter than this must line up with all of Them's turn.
+    private static let stretchWords = 6
     /// The most words your line may go on with after all of Them's turn, and how many of the start of Them's next
     /// turn they are looked for in.
     private static let runOnWords = 4
@@ -110,32 +113,67 @@ enum Echo {
         a.count == b.count && zip(a, b).allSatisfy(same)
     }
 
-    /// The fewest slips with which your words line up with a stretch of `heard` that starts before `limit`: a word
-    /// that doesn't match, one of your words that isn't heard or a heard word you don't have each count one; a word
-    /// heard as two ("open spec" / "openspec") counts none.
-    private static func slips(aligning you: [Substring], with heard: [Substring], startingBefore limit: Int) -> Int {
+    /// Whether your words line up with Them's with at most one slip for every `wordsPerSlip` of your words: a word that
+    /// doesn't match, or one missed or added, counts one; two words heard as one ("code base" / "codebase") count none.
+    /// A line shorter than `stretchWords` must line up with all of Them's turn; a longer one with a stretch of
+    /// `heard` that starts before `limit` and ends on your last word, as a reply that goes on with its own words
+    /// doesn't.
+    private static func linesUp(_ you: [Substring], with them: [Substring], then heard: [Substring], startingBefore limit: Int) -> Bool {
         let allowed = you.count / wordsPerSlip
-        var best = Int.max
-        // A stretch starts at a heard word that matches one of your first few words (the ones before it are slips).
-        for start in 0..<min(limit, heard.count) where you.prefix(allowed + 1).contains(where: { same($0, heard[start]) }) {
-            let stretch = Array(heard[start...])
-            // cost[i][j]: slips lining up your first i words with the stretch's first j.
-            var cost = Array(repeating: Array(repeating: Int.max / 2, count: stretch.count + 1), count: you.count + 1)
-            for j in 0...stretch.count { cost[0][j] = j }
-            for i in 1...you.count {
-                cost[i][0] = i
-                for j in 1...stretch.count {
-                    var c = min(cost[i - 1][j] + 1, cost[i][j - 1] + 1)
-                    c = min(c, cost[i - 1][j - 1] + (same(you[i - 1], stretch[j - 1]) ? 0 : 1))
-                    if j >= 2, you[i - 1] == stretch[j - 2] + stretch[j - 1] { c = min(c, cost[i - 1][j - 2]) }
-                    if i >= 2, you[i - 2] + you[i - 1] == stretch[j - 1] { c = min(c, cost[i - 2][j - 1]) }
-                    cost[i][j] = c
-                }
-            }
-            best = min(best, cost[you.count].min()!)
-            if best == 0 { break }
+        // matching[i][k]: whether your i-th word and the k-th heard word are the same, worked out once.
+        let matching = you.map { word in heard.map { same(word, $0) } }
+        guard you.count >= stretchWords else {
+            return slips(aligning: you, with: 0..<them.count, of: heard, matching, wholly: true, allowed: allowed) <= allowed
         }
-        return best
+        // A stretch starts at a heard word that matches one of your first few words (the ones before it are slips),
+        // and is at most as long as all your words heard as two each, plus the slips.
+        return (0..<min(limit, heard.count)).contains { start in
+            let range = start..<min(heard.count, start + 2 * you.count + allowed)
+            return matching.prefix(allowed + 1).contains { $0[start] }
+                && (matching[you.count - 1][range].contains(true) || range.contains { last(you, joins: heard, at: $0) })
+                && slips(aligning: you, with: range, of: heard, matching, wholly: false, allowed: allowed) <= allowed
+        }
+    }
+
+    /// Whether your last word is the heard word at `index` and the one before it written as one, or your last two words
+    /// are the heard word at `index` split in two.
+    private static func last(_ you: [Substring], joins heard: [Substring], at index: Int) -> Bool {
+        let n = you.count
+        return (index >= 1 && you[n - 1] == heard[index - 1] + heard[index]) || (n >= 2 && you[n - 2] + you[n - 1] == heard[index])
+    }
+
+    /// The fewest slips lining up your words with the stretch `range` of `heard`: all of it (`wholly`), or a start of
+    /// it that ends on your last word. More than `allowed` when that's all that matters.
+    private static func slips(
+        aligning you: [Substring], with range: Range<Int>, of heard: [Substring], _ matching: [[Bool]], wholly: Bool,
+        allowed: Int
+    ) -> Int {
+        let stretch = Array(heard[range])
+        let same = { (i: Int, j: Int) in matching[i][range.lowerBound + j] }
+        let over = allowed + 1
+        // cost[i][j]: slips lining up your first i words with the stretch's first j.
+        var cost = [Array(0...stretch.count)]
+        for i in 1...you.count {
+            var row = [i] + Array(repeating: over, count: stretch.count)
+            for j in stride(from: 1, through: stretch.count, by: 1) {
+                var c = min(cost[i - 1][j] + 1, row[j - 1] + 1, cost[i - 1][j - 1] + (same(i - 1, j - 1) ? 0 : 1))
+                if j >= 2, you[i - 1] == stretch[j - 2] + stretch[j - 1] { c = min(c, cost[i - 1][j - 2]) }
+                if i >= 2, you[i - 2] + you[i - 1] == stretch[j - 1] { c = min(c, cost[i - 2][j - 1]) }
+                row[j] = min(c, over)
+            }
+            // Slips only add up, so once every way is over the limit, it stays over.
+            if row.min()! >= over { return over }
+            cost.append(row)
+        }
+        if wholly { return cost[you.count][stretch.count] }
+        let (n, last) = (you.count, you[you.count - 1])
+        return stretch.indices.map { k in
+            var c = over
+            if same(n - 1, k) { c = min(c, cost[n - 1][k]) }
+            if k >= 1, last == stretch[k - 1] + stretch[k] { c = min(c, cost[n - 1][k - 1]) }
+            if n >= 2, you[n - 2] + last == stretch[k] { c = min(c, cost[n - 2][k]) }
+            return c
+        }.min() ?? over
     }
 
     /// Whether your line is all of Them's turn (two words or more), then a few words, half of which the start of Them's
