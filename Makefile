@@ -8,7 +8,7 @@ PACKAGE_DERIVED_DATA := build/PackageDerivedData
 PACKAGE_APP := $(PACKAGE_DERIVED_DATA)/Build/Products/Release/Candra.app
 PACKAGE_ZIP := build/Candra-macos-arm64.zip
 
-.PHONY: check setup project test app open install package release
+.PHONY: check setup project test app open install package release icon
 
 # Everything, from a fresh checkout.
 check: setup test app
@@ -29,6 +29,10 @@ app: project
 
 open: app
 	open $(APP)
+
+# Redraws the app icon PNGs in App/Assets.xcassets/AppIcon.appiconset.
+icon:
+	mise exec -- swift scripts/make-app-icon.swift
 
 # Release build, copied to ~/Applications/Candra.app (replacing any previous copy).
 install: project
