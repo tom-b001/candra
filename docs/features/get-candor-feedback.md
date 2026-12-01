@@ -19,6 +19,7 @@ Open a meeting, press **Analyse**, and get Radical Candor coaching on how you sh
 - While it runs, the feedback pane shows a spinner, the elapsed time and a **Cancel** button. Cancel stops the agent and leaves the previous state as it was.
 - Feedback shows: the overall quadrant with one sentence of evidence; reliability as one line (low, medium or high), with its note and the meeting type behind a click, collapsed by default; the moments; 2–3 tips; and one line on what a transcript can't show.
 - Each moment shows its timestamp, quote, quadrant, why and, if it has one, pointer, in transcript order. The prompt asks for a pointer only where it helps, and none on a moment that went well. A pointer is optional, and a blank one rejects the answer (S15–S17; S18 is the manual look).
+- The prompt asks the AI to read the whole meeting before picking moments, with no target count and no balance of praise and problems: every distinct coachable moment, including the subject's own swearing, insults and dismissive remarks (not words they only quote), with repeats in one stretch grouped into one moment at its first turn. An answer needs at least one moment and has no upper limit (candra-8cn.5).
 - There is no score or number anywhere.
 - Feedback is kept: switching meetings and back keeps it, and it is saved so it survives quitting (`docs/features/keep-your-feedback.md`). Pressing Analyse again replaces it.
 - A meeting where You said nothing (no turns, or only Them) doesn't call the AI. Feedback says there is nothing of yours to analyse.
@@ -38,7 +39,7 @@ New `contract/feedback.md` (approved): the JSON the AI must return.
 | `reliability.level` | `low`, `medium` or `high` |
 | `reliability.note` | why, non-empty |
 | `meetingType` | the AI's guess (1:1, stand-up, large hybrid…), non-empty text |
-| `moments` | 2 to 5, in transcript order |
+| `moments` | 1 or more (no upper limit), in transcript order |
 | `moments[].timestamp` | seconds from the start; must equal the offset of one of the allowed turns for the analysed subject (see `docs/features/analyse-someone-else.md`; You's turns for You) |
 | `moments[].quote` | non-empty; approximate |
 | `moments[].quadrant` | as `overall.quadrant` |
