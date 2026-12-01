@@ -200,7 +200,11 @@ final class DiscountRoomEchoesSpecs {
 
         you.hidesEchoedLines()
         you.areToldEchoedLinesAreHidden(2)
-        you.seeNoTranscriptLinesDimmed()
+        you.seeTranscript([
+            .them("Can you see my slide?", at: "00:10"),
+            .you("Yes, it looks good.", at: "00:20"),
+            .them("Let's look at the numbers for the third quarter.", at: "00:30"),
+        ])
     }
 
     @Test("S7 Show or Hide holds for every meeting and is kept after quitting")
