@@ -10,7 +10,7 @@ final class AgentCommandModel {
     var custom: String {
         didSet {
             setting.set(custom)
-            refresh()
+            update()
         }
     }
     private(set) var usingAutomatic: Bool
@@ -18,7 +18,9 @@ final class AgentCommandModel {
     private(set) var caption: String?
 
     @ObservationIgnored private let setting: AgentCommandSetting
-    @ObservationIgnored private var resolving: Task<Void, Never>?
+    /// What automatic detection found when Settings was last opened, so typing doesn't rerun `agentcmd`.
+    @ObservationIgnored private var automatic: String?
+    @ObservationIgnored private var detecting: Task<Void, Never>?
 
     init(setting: AgentCommandSetting = AgentCommandSetting()) {
         self.setting = setting
@@ -30,23 +32,29 @@ final class AgentCommandModel {
         custom = ""
     }
 
-    /// Works out the command off the main thread: in automatic mode it may run `agentcmd`.
+    /// Detects the automatic command afresh (it may have been installed since), off the main thread: it may
+    /// run `agentcmd`. Called when Settings opens.
     func refresh() {
-        usingAutomatic = setting.custom == nil
-        let custom = setting.custom
-        resolving?.cancel()
-        resolving = Task {
-            let caption = await Task.detached { Self.caption(custom: custom) }.value
-            guard !Task.isCancelled else { return }
-            self.caption = caption
+        automatic = nil
+        guard detecting == nil else { return }
+        detecting = Task {
+            let found = await Task.detached { Self.automaticCaption() }.value
+            automatic = found
+            detecting = nil
+            update()
         }
+        update()
     }
 
-    private nonisolated static func caption(custom: String?) -> String {
+    private func update() {
+        let custom = setting.custom
+        usingAutomatic = custom == nil
+        caption = custom.map(Self.customCaption) ?? automatic
+    }
+
+    private nonisolated static func automaticCaption() -> String {
         do {
-            let command = try AgentCommand.resolve(custom: custom)
-            let words = [(command[0] as NSString).abbreviatingWithTildeInPath] + command.dropFirst()
-            return (custom == nil ? "Automatic: " : "Candra will run: ") + words.joined(separator: " ")
+            return "Automatic: " + shown(try AgentCommand.resolve())
         } catch AnalysisError.noAgentFound {
             return "No AI agent found. Install claude, opencode or pi, or enter a command."
         } catch AnalysisError.agentFailed(let message) {
@@ -54,5 +62,20 @@ final class AgentCommandModel {
         } catch {
             return error.localizedDescription
         }
+    }
+
+    /// A custom command is only looked up, never run, so this is quick enough for every keystroke.
+    private static func customCaption(_ custom: String) -> String {
+        guard let command = try? AgentCommand.resolve(custom: custom), let program = command.first,
+            !program.isEmpty
+        else { return "Enter the command that runs your AI." }
+        guard program.contains("/"), FileManager.default.isExecutableFile(atPath: program) else {
+            return "Can't find \(program): Candra won't be able to run it."
+        }
+        return "Candra will run: " + shown(command)
+    }
+
+    private nonisolated static func shown(_ command: [String]) -> String {
+        ([(command[0] as NSString).abbreviatingWithTildeInPath] + command.dropFirst()).joined(separator: " ")
     }
 }

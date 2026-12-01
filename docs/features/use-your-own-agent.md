@@ -46,7 +46,10 @@ None changed (`contract/feedback.md` is unchanged).
   both `claude` and `pi`.
 - The Settings window (`App/SettingsView.swift`) adds an **AI command** row below **Hex folder**:
   a text field for an optional custom command, a **Use automatic** button (disabled while on
-  automatic) and a caption showing the command Candra will run (or that no agent was found).
+  automatic) and a caption showing the command Candra will run (or that no agent was found, or
+  that a custom command's program can't be found). `App/AgentCommandModel.swift` backs the row:
+  it detects the automatic command once each time Settings opens, off the main thread, and only
+  looks up (never runs) a custom command as you type.
 - `Makefile` adds `package` (ad-hoc signed arm64 Release + `ditto` zip) and `release` (calls
   `package` then `gh release create`). `README.md` documents installing and upgrading via `mise`
   (`github:tom-b001/candra`) and `gh release download`.
