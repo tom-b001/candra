@@ -30,11 +30,14 @@ public struct Meeting: Equatable, Sendable {
     public let date: Date
     public let duration: TimeInterval
     public let turns: [Turn]
+    /// The positions in `turns` of your turns that echo the room: they closely repeat Them's turn just before.
+    public let echoes: Set<Int>
 
     public init(
         fileName: String, title: String, date: Date, duration: TimeInterval, turns: [Turn] = []
     ) {
         self.turns = turns
+        self.echoes = Echo.positions(in: turns)
         self.fileName = fileName
         self.title = title
         self.date = date

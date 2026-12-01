@@ -33,7 +33,7 @@ coaching.
 
 `contract/feedback.md`:
 - `moments[].timestamp`: must equal the offset of one of the allowed turns for the analysed
-  subject (`You`'s turns for You; `Them`'s turns for Them).
+  subject (`You`'s turns, except echoes of the room, for You; `Them`'s turns for Them).
 
 ## Design
 

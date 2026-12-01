@@ -10,6 +10,8 @@ struct FeedbackPane: View {
     var subject: AnalysisSubject = .you
     /// Why the feedback shown wasn't saved, if it wasn't.
     var saveProblem: String? = nil
+    /// How many of your lines were left out as echoes of the room, shown quietly above your feedback.
+    var echoNote: String? = nil
     /// The timestamp of the moment last clicked.
     var selectedMoment: Int? = nil
     let analyse: () -> Void
@@ -35,6 +37,12 @@ struct FeedbackPane: View {
                     if let saveProblem {
                         Label(saveProblem, systemImage: "exclamationmark.triangle")
                             .foregroundStyle(.orange)
+                    }
+                    if subject == .you, let echoNote {
+                        Text(echoNote)
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     FeedbackView(feedback: feedback, subject: subject, selectedMoment: selectedMoment, showTime: showTime)
                 case .error(let message):

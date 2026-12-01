@@ -69,14 +69,10 @@ public struct Analyst: Sendable {
         return feedback
     }
 
-    /// The offsets of the turns a moment may cite when coaching the subject, in order: You's turns for You, Them's for
-    /// Them.
+    /// The offsets of the turns a moment may cite when coaching the subject, in order: You's turns, except echoes of
+    /// the room, for You; Them's for Them.
     static func allowedTimes(in meeting: Meeting, for subject: AnalysisSubject) -> [Int] {
-        let turns: [Turn] =
-            switch subject {
-            case .you: meeting.turns.filter { $0.speaker == .you }
-            case .them: meeting.turns.filter { $0.speaker == .them }
-            }
+        let turns = meeting.turnsShown(for: subject).filter { $0.speaker == subject.speaker }
         return Set(turns.map(\.offset)).sorted()
     }
 
