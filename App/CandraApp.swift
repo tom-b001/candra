@@ -9,6 +9,13 @@ struct CandraApp: App {
         WindowGroup {
             ContentView(model: model)
         }
+        .commands { AboutCommands() }
+        Window("About Candra", id: "about") {
+            AboutView()
+        }
+        .windowResizability(.contentSize)
+        .windowStyle(.hiddenTitleBar)
+        .defaultPosition(.center)
         Settings {
             SettingsView(model: model)
         }
