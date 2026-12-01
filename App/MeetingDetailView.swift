@@ -1,3 +1,4 @@
+import AppKit
 import CandraCore
 import SwiftUI
 
@@ -39,7 +40,8 @@ struct OpenedMeetingView: View {
     @State private var jump: Jump?
 
     var body: some View {
-        let state = feedback.state(of: meeting)
+        let subject = feedback.subject(of: meeting)
+        let state = feedback.state(of: meeting, subject: subject)
         VStack(spacing: 0) {
             HStack(alignment: .center) {
                 VStack(alignment: .leading, spacing: 2) {
@@ -49,7 +51,9 @@ struct OpenedMeetingView: View {
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
-                Button(state.hasFeedbackOrError ? "Analyse again" : "Analyse") { feedback.analyse(meeting) }
+                SubjectMenu(meeting: meeting, feedback: feedback)
+                Button(state.hasFeedbackOrError ? "Analyse again" : "Analyse") { feedback.analyse(meeting, subject: subject) }
+                    .buttonStyle(.borderedProminent)
                     .disabled(state.isRunning)
             }
             .padding(.horizontal, 24)
@@ -57,21 +61,112 @@ struct OpenedMeetingView: View {
             .padding(.bottom, 10)
             Divider()
             HStack(spacing: 0) {
-                TranscriptView(meeting: meeting, cited: state.citedTimestamps, jump: jump)
+                TranscriptView(meeting: meeting, cited: state.citedTimestamps, citedSpeaker: subject.speaker, jump: jump)
                 Divider()
                 FeedbackPane(
                     state: state,
-                    saveProblem: feedback.saveProblem(of: meeting),
+                    subject: subject,
+                    saveProblem: feedback.saveProblem(of: meeting, subject: subject),
                     selectedMoment: jump?.timestamp,
-                    analyse: { feedback.analyse(meeting) },
-                    cancel: { feedback.cancel(meeting) },
+                    analyse: { feedback.analyse(meeting, subject: subject) },
+                    cancel: { feedback.cancel(meeting, subject: subject) },
                     showTime: { jump = Jump(timestamp: $0) }
                 )
                 .frame(width: 540)
             }
         }
         .onChange(of: meeting.fileName) { jump = nil }
+        .onChange(of: subject) { jump = nil }
         .onChange(of: state) { jump = nil }
+    }
+}
+
+/// Whose feedback the meeting shows: You, Them, the people saved for this meeting, or someone else named in a
+/// popover, who is analysed straight away.
+private struct SubjectMenu: View {
+    let meeting: Meeting
+    let feedback: FeedbackModel
+    @State private var isNaming = false
+    @State private var name = ""
+
+    var body: some View {
+        let subject = feedback.subject(of: meeting)
+        let people = feedback.people(of: meeting)
+        Menu {
+            item(.you, title: "You")
+            item(.them, title: "Them (1:1)")
+            if !people.isEmpty {
+                Divider()
+                Section("Saved for this meeting") {
+                    ForEach(people, id: \.key) { person in
+                        item(person, title: person.displayName)
+                    }
+                }
+            }
+            Divider()
+            Button("Someone else…") {
+                name = ""
+                isNaming = true
+            }
+        } label: {
+            Text(subject.displayName)
+        }
+        .fixedSize()
+        .help("Whose feedback to show")
+        .popover(isPresented: $isNaming, arrowEdge: .bottom) {
+            SomeoneElseForm(name: $name, cancel: { isNaming = false }) {
+                let person = AnalysisSubject.named(name)
+                isNaming = false
+                feedback.choose(person, for: meeting)
+                feedback.analyse(meeting, subject: person)
+            }
+        }
+    }
+
+    private func item(_ subject: AnalysisSubject, title: String) -> some View {
+        let isChosen = feedback.subject(of: meeting).key == subject.key
+        return Toggle(isOn: Binding(get: { isChosen }, set: { _ in feedback.choose(subject, for: meeting) })) {
+            if let quadrant = feedback.quadrant(of: meeting, subject: subject) {
+                Label { Text(title) } icon: { Image(nsImage: quadrant.menuDot) }
+            } else {
+                Text(title)
+            }
+        }
+    }
+}
+
+private struct SomeoneElseForm: View {
+    @Binding var name: String
+    let cancel: () -> Void
+    let analyse: () -> Void
+    @FocusState private var isFocused: Bool
+
+    private var isEmpty: Bool { name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Analyse someone else").font(.headline)
+            Text("Name a person or role from the meeting (for example *Alex* or *the reviewer*). Saved separately from your own feedback.")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            TextField("Name or role", text: $name)
+                .textFieldStyle(.roundedBorder)
+                .focused($isFocused)
+                .onSubmit { if !isEmpty { analyse() } }
+            HStack {
+                Spacer()
+                Button("Cancel", action: cancel)
+                    .keyboardShortcut(.cancelAction)
+                Button("Analyse", action: analyse)
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(isEmpty)
+            }
+            .padding(.top, 2)
+        }
+        .padding(14)
+        .frame(width: 290)
+        .onAppear { isFocused = true }
     }
 }
 
@@ -85,6 +180,8 @@ struct TranscriptView: View {
     let meeting: Meeting
     /// Offsets of the turns the feedback's moments quote, lightly highlighted.
     let cited: Set<Int>
+    /// Whose turns the moments quote; nil when they may quote anyone's.
+    var citedSpeaker: Speaker? = .you
     /// The clicked moment or timestamp: its line is scrolled to and highlighted strongly.
     var jump: Jump? = nil
 
@@ -117,7 +214,7 @@ struct TranscriptView: View {
 
             ForEach(meeting.turns.indices, id: \.self) { index in
                 let turn = meeting.turns[index]
-                let isCited = turn.speaker == .you && cited.contains(turn.offset)
+                let isCited = (citedSpeaker.map { $0 == turn.speaker } ?? true) && cited.contains(turn.offset)
                 let isSelected = jump.flatMap { meeting.turnIndex(at: $0.timestamp) } == index
                 TurnRow(turn: turn, highlight: isSelected ? .selected : isCited ? .cited : .none)
                     .listRowSeparator(.hidden)
@@ -163,6 +260,31 @@ struct TurnRow: View {
         case .cited: .yellow.opacity(0.2)
         case .selected: .yellow.opacity(0.45)
         }
+    }
+}
+
+extension AnalysisSubject {
+    /// The speaker whose turns this subject's moments quote; nil for a named person, who may be under either label.
+    var speaker: Speaker? {
+        switch self {
+        case .you: .you
+        case .them: .them
+        case .named: nil
+        }
+    }
+}
+
+extension Quadrant {
+    /// A small dot in the quadrant's colour, drawn as an image so a menu keeps its colour.
+    var menuDot: NSImage {
+        let color = NSColor(color)
+        let image = NSImage(size: NSSize(width: 8, height: 8), flipped: false) { rect in
+            color.setFill()
+            NSBezierPath(ovalIn: rect).fill()
+            return true
+        }
+        image.isTemplate = false
+        return image
     }
 }
 
