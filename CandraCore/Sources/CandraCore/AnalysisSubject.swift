@@ -17,7 +17,7 @@ public enum AnalysisSubject: Equatable, Hashable, Sendable {
 
     /// What identifies the subject within one meeting: names that differ only in case, spacing or punctuation
     /// ("Alex", "alex ") are the same person.
-    var key: String {
+    public var key: String {
         switch self {
         case .you: "you"
         case .them: "them"

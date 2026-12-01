@@ -6,6 +6,8 @@ import SwiftUI
 /// the feedback, or why there is none.
 struct FeedbackPane: View {
     let state: AnalysisState
+    /// Whose feedback it is.
+    var subject: AnalysisSubject = .you
     /// Why the feedback shown wasn't saved, if it wasn't.
     var saveProblem: String? = nil
     /// The timestamp of the moment last clicked.
@@ -18,10 +20,13 @@ struct FeedbackPane: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
+                if subject != .you {
+                    SubjectBanner(subject: subject)
+                }
                 switch state {
                 case .idle:
                     Card {
-                        Text("No feedback yet. Press **Analyse** to get candor feedback on how you showed up.")
+                        Text(subject.idleMessage)
                             .foregroundStyle(.secondary)
                     }
                 case .running(let since):
@@ -31,12 +36,12 @@ struct FeedbackPane: View {
                         Label(saveProblem, systemImage: "exclamationmark.triangle")
                             .foregroundStyle(.orange)
                     }
-                    FeedbackView(feedback: feedback, selectedMoment: selectedMoment, showTime: showTime)
+                    FeedbackView(feedback: feedback, subject: subject, selectedMoment: selectedMoment, showTime: showTime)
                 case .error(let message):
                     Card {
                         VStack(alignment: .leading, spacing: 10) {
                             Text(message)
-                            if message != AnalysisError.nothingOfYoursToAnalyse.localizedDescription {
+                            if !AnalysisError.nothingToAnalyseMessages.contains(message) {
                                 Button("Analyse again", action: analyse)
                             }
                         }
@@ -54,6 +59,41 @@ struct FeedbackPane: View {
             return .handled
         })
     }
+}
+
+/// "Feedback for Alex", so someone else's feedback is never mistaken for yours.
+private struct SubjectBanner: View {
+    let subject: AnalysisSubject
+
+    var body: some View {
+        HStack {
+            Text("Feedback for \(subject.displayName)")
+                .fontWeight(.medium)
+                .padding(.horizontal, 9)
+                .padding(.vertical, 3)
+                .background(.quaternary.opacity(0.7), in: Capsule())
+            Spacer()
+            Text("Saved separately from yours")
+                .foregroundStyle(.secondary)
+        }
+        .font(.callout)
+    }
+}
+
+private extension AnalysisSubject {
+    var idleMessage: LocalizedStringKey {
+        switch self {
+        case .you: "No feedback yet. Press **Analyse** to get candor feedback on how you showed up."
+        case .them: "No feedback for them yet. Press **Analyse** to get candor feedback on how they showed up."
+        case .named: "No feedback for \(displayName) yet. Press **Analyse** to get candor feedback on how \(displayName) showed up."
+        }
+    }
+}
+
+private extension AnalysisError {
+    /// The errors no second run can change: there is nothing in the meeting to analyse.
+    static let nothingToAnalyseMessages: Set<String> = Set(
+        [AnalysisError.nothingOfYoursToAnalyse, .nothingOfTheirsToAnalyse, .nothingSaid].map(\.localizedDescription))
 }
 
 private struct RunningCard: View {
@@ -80,6 +120,7 @@ private struct RunningCard: View {
 
 struct FeedbackView: View {
     let feedback: Feedback
+    var subject: AnalysisSubject = .you
     var selectedMoment: Int? = nil
     var showTime: (Int) -> Void = { _ in }
 
@@ -89,7 +130,7 @@ struct FeedbackView: View {
                 QuadrantBadge(quadrant: feedback.overall.quadrant)
                 HStack(alignment: .top, spacing: 22) {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(feedback.overall.quadrant.meaning)
+                        Text(feedback.overall.quadrant.meaning(for: subject))
                             .font(.title3.bold())
                         LinkedText(feedback.overall.summary)
                         ReliabilityView(feedback: feedback)
@@ -285,12 +326,13 @@ extension Quadrant {
         }
     }
 
-    /// Where the quadrant sits on the two axes, Care Personally and Challenge Directly.
-    var meaning: String {
-        switch self {
-        case .radicalCandor: "You cared and you challenged."
-        case .ruinousEmpathy: "You cared, but held back the challenge."
-        case .obnoxiousAggression: "You challenged, but the care didn't come through."
+    /// Where the quadrant sits on the two axes, Care Personally and Challenge Directly, for whoever was coached.
+    func meaning(for subject: AnalysisSubject = .you) -> String {
+        let (who, whom) = subject == .you ? ("You", "you") : ("They", "they")
+        return switch self {
+        case .radicalCandor: "\(who) cared and \(whom) challenged."
+        case .ruinousEmpathy: "\(who) cared, but held back the challenge."
+        case .obnoxiousAggression: "\(who) challenged, but the care didn't come through."
         case .manipulativeInsincerity: "Neither the care nor the challenge came through."
         }
     }
