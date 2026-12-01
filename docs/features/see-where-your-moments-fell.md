@@ -44,7 +44,7 @@ Edit `contract/feedback.md` (approved). New fields (moments only; the overall is
 ## Manual checks
 
 - S27: open `Candra.app` on a real analysed meeting: the 2×2 matches `mockup.html`; dots are numbered like the list; the overall quadrant is at full strength and the others faded; hover shows time and quote; no number appears.
-- M1 (S29): on a long meeting with 20+ moments, every numbered dot is readable.
+- M1 (S1): on a long meeting with 20+ moments, every numbered dot is readable.
 - S28: on a long meeting, click moments, dots and timestamp links, far and near, including the same one twice: the transcript always lands on that line, highlighted.
 
 ## Spec
