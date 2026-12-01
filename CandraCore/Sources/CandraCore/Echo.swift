@@ -172,6 +172,25 @@ enum Echo {
 }
 
 extension Meeting {
+    /// The quiet line at the top of the transcript when the meeting has echoes: how many, and Show or Hide.
+    public struct EchoBar: Equatable, Sendable {
+        public let text: String
+        public let button: String
+    }
+
+    /// The quiet line at the top of the transcript, or nil when the meeting has no echoes.
+    public func echoBar(showingEchoes: Bool) -> EchoBar? {
+        guard !echoes.isEmpty else { return nil }
+        let lines = "\(echoes.count.formatted()) echoed line\(echoes.count == 1 ? "" : "s")"
+        return showingEchoes ? EchoBar(text: "\(lines) shown", button: "Hide") : EchoBar(text: "\(lines) hidden", button: "Show")
+    }
+
+    /// The positions of the turns the transcript shows: every one, or all but your echoes while they're hidden. A line
+    /// jumped to (`revealing`) is shown even if it is a hidden echo.
+    public func shownTurns(showingEchoes: Bool, revealing jumped: Int? = nil) -> [Int] {
+        showingEchoes || echoes.isEmpty ? Array(turns.indices) : turns.indices.filter { !echoes.contains($0) || $0 == jumped }
+    }
+
     /// The quiet line above your feedback when echoes were left out of the analysis, or nil when none were.
     public var echoNote: String? {
         switch echoes.count {

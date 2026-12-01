@@ -131,6 +131,24 @@ struct EchoTests {
                 == "Left out 2 of your lines that repeat what someone else just said (your mic picked up the room).")
     }
 
+    @Test func theTranscriptBarSaysHowManyEchoesAndOffersShowOrHide() {
+        #expect(Self.meeting([(.you, "Hi"), (.them, "Hello")]).echoBar(showingEchoes: false) == nil)
+        #expect(Self.meeting([(.you, "Hi"), (.them, "Hello")]).echoBar(showingEchoes: true) == nil)
+        let one = Self.meeting([(.them, "Hi"), (.you, "Hi")])
+        #expect(one.echoBar(showingEchoes: false) == .init(text: "1 echoed line hidden", button: "Show"))
+        #expect(one.echoBar(showingEchoes: true) == .init(text: "1 echoed line shown", button: "Hide"))
+        let many = Self.meeting(Array(repeating: [(Speaker.them, "Hi there"), (.you, "Hi there")], count: 1_200).flatMap { $0 })
+        #expect(many.echoBar(showingEchoes: false)?.text == "\(1_200.formatted()) echoed lines hidden")
+    }
+
+    @Test func hiddenEchoesLeaveTheTranscriptButALineJumpedToIsShown() {
+        let meeting = Self.meeting([(.them, "Hi"), (.you, "Hi"), (.you, "How are you?"), (.them, "Bye"), (.you, "Bye")])
+        #expect(meeting.shownTurns(showingEchoes: true) == [0, 1, 2, 3, 4])
+        #expect(meeting.shownTurns(showingEchoes: false) == [0, 2, 3])
+        #expect(meeting.shownTurns(showingEchoes: false, revealing: 4) == [0, 2, 3, 4])
+        #expect(meeting.shownTurns(showingEchoes: false, revealing: 2) == [0, 2, 3])
+    }
+
     @Test func analysingThemKeepsEveryLine() {
         let meeting = Self.meeting([(.them, "Can you see my slide?"), (.you, "Can you see my slide?")])
         let prompt = Analyst.prompt(for: meeting, subject: .them)
