@@ -32,7 +32,7 @@ prompt (`docs/features/get-candor-feedback.md`) and asks for exactly this.
 | `reliability.note` | why, non-empty |
 | `meetingType` | the AI's guess (1:1, stand-up, large hybrid…), non-empty text |
 | `moments` | 1 or more (no upper limit), in transcript order |
-| `moments[].timestamp` | seconds from the start; must equal the offset of one of the allowed turns for the analysed subject: You's turns for You, Them's turns for Them |
+| `moments[].timestamp` | seconds from the start; must equal the offset of one of the allowed turns for the analysed subject: You's turns, except echoes of the Them turn just before (`docs/features/discount-room-echoes.md`), for You; Them's turns for Them |
 | `moments[].quote` | non-empty; approximate |
 | `moments[].quadrant` | as `overall.quadrant` |
 | `moments[].care`, `moments[].challenge` | numbers from 0 to 1, required; challenge is the horizontal axis (more is further right), care the vertical (more is higher). They place the moment's dot and are never shown |

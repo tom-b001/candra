@@ -22,10 +22,10 @@ Open a meeting, press **Analyse**, and get Radical Candor coaching on how you sh
 - The prompt asks the AI to read the whole meeting before picking moments, with no target count and no balance of praise and problems: every distinct coachable moment, including the subject's own swearing, insults and dismissive remarks (not words they only quote), with repeats in one stretch grouped into one moment at its first turn. An answer needs at least one moment and has no upper limit.
 - There is no score or number anywhere.
 - Feedback is kept: switching meetings and back keeps it, and it is saved so it survives quitting (`docs/features/keep-your-feedback.md`). Pressing Analyse again replaces it.
-- A meeting where You said nothing (no turns, or only Them) doesn't call the AI. Feedback says there is nothing of yours to analyse.
+- A meeting where You said nothing (no turns, only Them, or only echoes of the room) doesn't call the AI. Feedback says there is nothing of yours to analyse.
 - If the agent command can't start or exits with an error, Candra says so with its last error line. No feedback is shown, and Analyse is offered again.
 - If the AI's answer breaks the contract, Candra rejects the whole answer, says what was wrong in plain words and offers Analyse again. It never retries on its own and never shows a part of it.
-- A moment's timestamp must be a timestamp of one of your turns. The quote text isn't matched against the transcript, because transcripts are noisy.
+- A moment's timestamp must be a timestamp of one of your turns that isn't an echo of the room (`docs/features/discount-room-echoes.md`). The quote text isn't matched against the transcript, because transcripts are noisy.
 - Candra never writes to the Hex folder.
 
 ## Contract
@@ -40,7 +40,7 @@ New `contract/feedback.md` (approved): the JSON the AI must return.
 | `reliability.note` | why, non-empty |
 | `meetingType` | the AI's guess (1:1, stand-up, large hybrid…), non-empty text |
 | `moments` | 1 or more (no upper limit), in transcript order |
-| `moments[].timestamp` | seconds from the start; must equal the offset of one of the allowed turns for the analysed subject (see `docs/features/analyse-someone-else.md`; You's turns for You) |
+| `moments[].timestamp` | seconds from the start; must equal the offset of one of the allowed turns for the analysed subject (see `docs/features/analyse-someone-else.md`; You's turns, except echoes of the room, for You) |
 | `moments[].quote` | non-empty; approximate |
 | `moments[].quadrant` | as `overall.quadrant` |
 | `moments[].care`, `moments[].challenge` | 0 to 1, required, agree with the quadrant; see `contract/feedback.md` and `see-where-your-moments-fell.md` |
