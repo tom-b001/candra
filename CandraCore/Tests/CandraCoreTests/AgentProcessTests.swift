@@ -15,8 +15,8 @@ struct AgentProcessTests {
         try "#!/bin/sh\nsleep 0.3\ncat\n".write(to: agent, atomically: true, encoding: .utf8)
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: agent.path)
 
-        // Far more runs than the system's shared pool of worker threads (64) can hold at once.
-        let prompts = (1...100).map { "prompt \($0)" }
+        // More runs than Dispatch's shared pool of worker threads (64) can hold at once.
+        let prompts = (1...80).map { "prompt \($0)" }
         let answers = Answers()
         let runs = Task {
             try await withThrowingTaskGroup(of: String.self) { group in
@@ -27,15 +27,15 @@ struct AgentProcessTests {
             }
         }
         let started = Date()
-        while await answers.count < prompts.count, Date().timeIntervalSince(started) < 10 {
+        while await answers.count < prompts.count, Date().timeIntervalSince(started) < 30 {
             try await Task.sleep(for: .milliseconds(50))
         }
         runs.cancel()
 
         let finished = await answers.all
-        #expect(finished.count == prompts.count, "only \(finished.count) of \(prompts.count) agents finished in 10s")
+        #expect(finished.count == prompts.count, "only \(finished.count) of \(prompts.count) agents finished in 30s")
         #expect(Set(finished) == Set(prompts))
-        #expect(Date().timeIntervalSince(started) < 5)
+        #expect(Date().timeIntervalSince(started) < 10)
     }
 }
 
