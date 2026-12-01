@@ -26,8 +26,9 @@ final class FeedbackModel {
     private var chosen: [String: AnalysisSubject] = [:]
     /// The named people analysed in this session, per meeting, in the order they were first analysed.
     private var people: [String: [AnalysisSubject]] = [:]
-    /// The subjects saved for each meeting, read from disk once and again after each run.
-    private var saved: [String: [SavedSubject]] = [:]
+    /// The subjects saved for each meeting, read from disk once and again after each run. Not observed: a run's
+    /// state change already redraws what shows it.
+    @ObservationIgnored private var saved: [String: [SavedSubject]] = [:]
 
     /// The subject the meeting shows.
     func subject(of meeting: Meeting) -> AnalysisSubject {

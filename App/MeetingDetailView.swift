@@ -110,6 +110,9 @@ private struct SubjectMenu: View {
             }
         } label: {
             Text(subject.displayName)
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .frame(maxWidth: 160)
         }
         .fixedSize()
         .help("Whose feedback to show")
@@ -118,7 +121,10 @@ private struct SubjectMenu: View {
                 let person = AnalysisSubject.named(name)
                 isNaming = false
                 feedback.choose(person, for: meeting)
-                feedback.analyse(meeting, subject: person)
+                // Someone already analysed for this meeting just shows; Analyse again replaces their feedback.
+                if feedback.state(of: meeting, subject: person) == .idle {
+                    feedback.analyse(meeting, subject: person)
+                }
             }
         }
     }
@@ -153,7 +159,6 @@ private struct SomeoneElseForm: View {
             TextField("Name or role", text: $name)
                 .textFieldStyle(.roundedBorder)
                 .focused($isFocused)
-                .onSubmit { if !isEmpty { analyse() } }
             HStack {
                 Spacer()
                 Button("Cancel", action: cancel)
