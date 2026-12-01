@@ -73,7 +73,7 @@ final class SeeWhereYourMomentsFellSpecs {
     func s24() async throws {
         aValidAnswer()
         try await analyse()
-        you.seePlot(overall: .radicalCandor, dots: [
+        you.seePlot(overall: .ruinousEmpathy, dots: [
             .dot(at: "02:10", quadrant: .radicalCandor),
             .dot(at: "04:30", quadrant: .ruinousEmpathy),
         ])

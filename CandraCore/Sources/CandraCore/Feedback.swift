@@ -56,12 +56,14 @@ public struct Moment: Codable, Equatable, Sendable {
 
 /// The result of a candor analysis. The format is in `contract/feedback.md`. There is no score.
 public struct Feedback: Codable, Equatable, Sendable {
+    /// The AI's overall quadrant isn't kept: the verdict comes from the moments (`Feedback.verdict`).
     public struct Overall: Codable, Equatable, Sendable {
-        public let quadrant: Quadrant
+        /// One short line naming this meeting's pattern. Required in an answer; nil in feedback saved before headlines.
+        public let headline: String?
         public let summary: String
 
-        public init(quadrant: Quadrant, summary: String) {
-            self.quadrant = quadrant
+        public init(headline: String?, summary: String) {
+            self.headline = headline
             self.summary = summary
         }
     }

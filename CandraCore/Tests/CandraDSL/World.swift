@@ -193,11 +193,8 @@ public final class You: @unchecked Sendable {
                 "You see no feedback (\(candra?.analysisMessage ?? "no message"))", sourceLocation: sourceLocation)
             return
         }
-        let verdict = candra?.verdict
-        if verdict != quadrant {
-            Issue.record(
-                "You see \(verdict.map { "\($0)" } ?? "no verdict") overall, expected \(quadrant)",
-                sourceLocation: sourceLocation)
+        if feedback.verdict != quadrant {
+            Issue.record("You see \(feedback.verdict) overall, expected \(quadrant)", sourceLocation: sourceLocation)
         }
     }
 
@@ -373,11 +370,8 @@ public final class You: @unchecked Sendable {
                 "You see no feedback (\(candra?.analysisMessage ?? "no message"))", sourceLocation: sourceLocation)
             return
         }
-        let verdict = candra?.verdict
-        if verdict != quadrant {
-            Issue.record(
-                "You see \(verdict.map { "\($0)" } ?? "no verdict") overall, expected \(quadrant)",
-                sourceLocation: sourceLocation)
+        if feedback.verdict != quadrant {
+            Issue.record("You see \(feedback.verdict) overall, expected \(quadrant)", sourceLocation: sourceLocation)
         }
         if feedback.reliability.level != reliability {
             Issue.record(

@@ -152,7 +152,7 @@ public final class CandraApp: @unchecked Sendable {
         commandSetting.useAutomatic()
     }
 
-    /// The overall quadrant the list marks the meeting on that weekday and "HH:mm" with; nil when it has no mark.
+    /// The verdict the list marks the meeting on that weekday and "HH:mm" with; nil when it has no mark.
     public func markedQuadrant(day: String, time: String) throws -> Quadrant? {
         guard let meeting = shelf.meetings.first(where: { Self.describe($0).day == day && Self.describe($0).time == time })
         else { throw MeetingLibraryError.meetingNotFound("\(day) \(time)") }
@@ -166,14 +166,13 @@ public final class CandraApp: @unchecked Sendable {
         return feedback
     }
 
-    /// The verdict shown on the opened meeting's feedback, or nil if there is none.
-    public var verdict: Quadrant? { feedback?.overall.quadrant }
-
     /// The headline over the opened meeting's feedback, or nil if there is none.
-    public var shownHeadline: String? { nil }
+    public var shownHeadline: String? { feedback?.headline(for: subject) }
 
     /// The breakdown under the headline, in the order shown.
-    public var shownBreakdown: [ShownCount] { [] }
+    public var shownBreakdown: [ShownCount] {
+        (feedback?.breakdown ?? []).map { ShownCount(quadrant: $0.quadrant, count: $0.count) }
+    }
 
     /// The note that the opened meeting's feedback couldn't be saved, or nil.
     public var saveMessage: String? { openedMeeting.flatMap { session.saveProblem(of: $0, subject: subject) } }

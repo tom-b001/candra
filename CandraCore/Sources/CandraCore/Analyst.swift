@@ -64,6 +64,8 @@ public struct Analyst: Sendable {
         } catch {
             throw AnalysisError.invalidAnswer("it wasn't JSON")
         }
+        // Feedback saved before headlines has none, so only an answer must have one.
+        if feedback.overall.headline == nil { throw AnalysisError.invalidAnswer("overall.headline is missing") }
         let allowed = Set(Self.allowedTimes(in: meeting, for: subject))
         if let problem = Self.problem(with: feedback, allowedTimes: allowed, subject: subject) { throw AnalysisError.invalidAnswer(problem) }
         return feedback
@@ -80,6 +82,7 @@ public struct Analyst: Sendable {
     /// subject's turns) a moment's time isn't checked against the meeting.
     static func problem(with feedback: Feedback, allowedTimes: Set<Int>?, subject: AnalysisSubject = .you) -> String? {
         func blank(_ text: String) -> Bool { text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+        if let headline = feedback.overall.headline, blank(headline) { return "the headline is empty" }
         if blank(feedback.overall.summary) { return "the overall summary is empty" }
         if blank(feedback.reliability.note) { return "the reliability note is empty" }
         if blank(feedback.meetingType) { return "the meeting type is empty" }

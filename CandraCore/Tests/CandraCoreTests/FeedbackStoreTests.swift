@@ -20,7 +20,7 @@ struct FeedbackStoreTests {
         defer { try? FileManager.default.removeItem(at: folder) }
         try store.save(feedback, fileName: "a.md")
         let other = Feedback(
-            overall: .init(quadrant: .ruinousEmpathy, summary: "new"), reliability: feedback.reliability,
+            overall: .init(headline: "new", summary: "new"), reliability: feedback.reliability,
             meetingType: "x", moments: feedback.moments, tips: feedback.tips, cantShow: "c")
         try store.save(other, fileName: "a.md")
         #expect(store.load(fileName: "a.md") == other)
@@ -34,6 +34,26 @@ struct FeedbackStoreTests {
         try oneTip.write(to: folder.appending(path: "broken.md.json"), atomically: true, encoding: .utf8)
         #expect(store.load(fileName: "damaged.md") == nil)
         #expect(store.load(fileName: "broken.md") == nil)
+    }
+
+    @Test("S4 a file saved before headlines loads with no headline, and its overall quadrant isn't used")
+    func aFileSavedBeforeHeadlinesLoads() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let old = AnalystTests.answer.replacingOccurrences(of: "\"headline\":\"h\",", with: "")
+        try old.write(to: folder.appending(path: "old.md.json"), atomically: true, encoding: .utf8)
+        let loaded = try #require(store.load(fileName: "old.md"))
+        #expect(loaded.overall.headline == nil)
+        #expect(loaded.overall.summary == "s")
+        #expect(loaded.verdict == .obnoxiousAggression)
+    }
+
+    @Test func aBlankHeadlineCountsAsNotSaved() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let blank = AnalystTests.answer.replacingOccurrences(of: "\"headline\":\"h\"", with: "\"headline\":\"\"")
+        try blank.write(to: folder.appending(path: "blank.md.json"), atomically: true, encoding: .utf8)
+        #expect(store.load(fileName: "blank.md") == nil)
     }
 
     @Test func savingIntoAFolderThatCantBeMadeThrows() throws {

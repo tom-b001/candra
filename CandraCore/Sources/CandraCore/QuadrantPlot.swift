@@ -1,6 +1,6 @@
 import Foundation
 
-/// The Radical Candor 2×2 for one piece of feedback: the overall quadrant and one numbered dot per moment.
+/// The Radical Candor 2×2 for one piece of feedback: the verdict and one numbered dot per moment.
 /// The app draws it; where things sit is decided here.
 public struct QuadrantPlot: Equatable, Sendable {
     /// One moment's dot. `x` is challenge and `y` is care, both 0 to 1 (0.5 is the centre; y grows upwards).
@@ -25,12 +25,12 @@ public struct QuadrantPlot: Equatable, Sendable {
     /// this are nudged apart.
     public static let dotSize = 0.1
 
-    /// The quadrant shown at full strength.
+    /// The quadrant shown at full strength: the verdict, worked out from the moments.
     public let overall: Quadrant
     public let dots: [Dot]
 
     public init(_ feedback: Feedback) {
-        overall = feedback.overall.quadrant
+        overall = feedback.verdict
         dots = Self.nudged(
             feedback.moments.enumerated().map { index, moment in
                 Dot(
