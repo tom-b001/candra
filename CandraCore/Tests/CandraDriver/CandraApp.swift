@@ -240,6 +240,12 @@ public final class CandraApp: @unchecked Sendable {
         return openedMeeting.echoes.sorted().map { openedMeeting.turns[$0].timestampText }
     }
 
+    /// The quiet line at the top of the transcript about your echoed lines, or nil when there is none.
+    public var echoBar: (text: String, button: String)? { nil }
+
+    /// Presses Show (true) or Hide (false) on the line about echoed lines.
+    public func showEchoes(_ shows: Bool) {}
+
     /// The quiet line above your feedback on lines left out as echoes, or nil when it isn't shown.
     public var echoNote: String? {
         guard subject == .you, feedback != nil else { return nil }
