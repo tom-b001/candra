@@ -274,6 +274,22 @@ public final class CandraApp: @unchecked Sendable {
         feedback?.moments.first { $0.selection == selection }?.timestampText
     }
 
+    /// Dismisses the moment at this time. False when no moment shown is at that time.
+    public func dismissMoment(at timestamp: String) -> Bool {
+        feedback?.moments.contains { $0.timestampText == timestamp } ?? false
+    }
+
+    /// Restores the dismissed moment at this time. False when no dismissed moment is at that time.
+    public func restoreMoment(at timestamp: String) -> Bool {
+        false
+    }
+
+    /// The line saying how many moments are dismissed, or nil when none are.
+    public var dismissedNote: String? { nil }
+
+    /// What the feedback says when every moment is dismissed, or nil.
+    public var nothingLeftMessage: String? { nil }
+
     /// The opened meeting's header as shown.
     public var opened: ListedMeeting? { openedMeeting.map(Self.describe) }
 

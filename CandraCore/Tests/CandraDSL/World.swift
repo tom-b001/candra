@@ -502,6 +502,61 @@ public final class You: @unchecked Sendable {
         }
     }
 
+    /// You dismiss the moment at this time as invalid.
+    public func dismissesMoment(at timestamp: String, sourceLocation: SourceLocation = #_sourceLocation) {
+        guard let candra else {
+            Issue.record("You haven't opened Candra", sourceLocation: sourceLocation)
+            return
+        }
+        if !candra.dismissMoment(at: timestamp) {
+            Issue.record("You see no moment at \(timestamp) to dismiss", sourceLocation: sourceLocation)
+        }
+    }
+
+    /// You show the dismissed moments and restore the one at this time.
+    public func restoresMoment(at timestamp: String, sourceLocation: SourceLocation = #_sourceLocation) {
+        guard let candra else {
+            Issue.record("You haven't opened Candra", sourceLocation: sourceLocation)
+            return
+        }
+        if !candra.restoreMoment(at: timestamp) {
+            Issue.record("You see no dismissed moment at \(timestamp) to restore", sourceLocation: sourceLocation)
+        }
+    }
+
+    /// The line under the moments says this many were dismissed and offers to show them.
+    public func areToldMomentsWereDismissed(_ count: Int, sourceLocation: SourceLocation = #_sourceLocation) {
+        let note = candra?.dismissedNote ?? ""
+        let numbers = note.split(whereSeparator: { !$0.isNumber }).compactMap { Int($0) }
+        if numbers.first != count || !note.contains("dismissed") {
+            Issue.record(
+                "You were told \(note.isEmpty ? "nothing" : note), expected \(count) moments dismissed",
+                sourceLocation: sourceLocation)
+        }
+    }
+
+    /// No line says moments were dismissed.
+    public func areToldNoMomentsWereDismissed(sourceLocation: SourceLocation = #_sourceLocation) {
+        if candra?.feedback == nil {
+            Issue.record("You see no feedback to check for dismissed moments", sourceLocation: sourceLocation)
+        } else if let note = candra?.dismissedNote {
+            Issue.record("You were told \(note), expected no moments dismissed", sourceLocation: sourceLocation)
+        }
+    }
+
+    /// The feedback says there is nothing left to judge and suggests analysing again, with no verdict or 2×2.
+    public func areToldNothingIsLeftToJudge(sourceLocation: SourceLocation = #_sourceLocation) {
+        let message = candra?.nothingLeftMessage ?? ""
+        if !message.contains("nothing left to judge") || !message.contains("Analyse again") {
+            Issue.record(
+                "You were told \(message.isEmpty ? "nothing" : message), expected nothing is left to judge and to analyse again",
+                sourceLocation: sourceLocation)
+        }
+        if let plot = candra?.plot {
+            Issue.record("You still see a 2×2: \(plot)", sourceLocation: sourceLocation)
+        }
+    }
+
     /// The quiet line above the feedback says this many of your lines were left out for repeating what someone else
     /// just said.
     public func areToldEchoesWereLeftOut(_ count: Int, sourceLocation: SourceLocation = #_sourceLocation) {
