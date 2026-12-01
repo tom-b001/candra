@@ -4,8 +4,8 @@ import Foundation
 /// when the command is `claude` or `pi`. Cancelling the task stops the process.
 ///
 /// The blocking reads, writes and waits here each get a thread of their own, never one from
-/// Dispatch's shared pool: that pool stops at 64 threads, and runs blocked on work still queued
-/// behind them would then wait forever.
+/// Dispatch's shared pool: that pool stops at 64 threads, so with enough runs at once the reads
+/// would fill it and the writes they wait on would never start.
 struct AgentProcess: Sendable {
     let command: [String]
 

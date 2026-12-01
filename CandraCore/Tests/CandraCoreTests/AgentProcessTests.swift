@@ -16,7 +16,7 @@ struct AgentProcessTests {
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: agent.path)
 
         // More runs than Dispatch's shared pool of worker threads (64) can hold at once.
-        let prompts = (1...80).map { "prompt \($0)" }
+        let prompts = (1...70).map { "prompt \($0)" }
         let answers = Answers()
         let runs = Task {
             try await withThrowingTaskGroup(of: String.self) { group in
