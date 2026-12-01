@@ -83,6 +83,8 @@ final class DiscountRoomEchoesSpecs {
             .you("Friday works for me.", at: "00:14"),
             .them("Yeah.", at: "00:30"),
             .you("Yeah. I want us to agree the scope before then.", at: "00:32"),
+            .them("Is that a yes or a no?", at: "00:40"),
+            .you("Yes.", at: "00:42"),
         ])
         try await you.openCandra()
         you.opensMeeting(on: "Thursday", at: "10:00")
@@ -99,8 +101,10 @@ final class DiscountRoomEchoesSpecs {
             .you("Friday works for me.", at: "00:14"),
             .them("Yeah.", at: "00:30"),
             .you("Yeah. I want us to agree the scope before then.", at: "00:32"),
+            .them("Is that a yes or a no?", at: "00:40"),
+            .you("Yes.", at: "00:42"),
         ])
-        agent.wasToldMomentsMayOnlyBeAt(["00:14", "00:32"])
+        agent.wasToldMomentsMayOnlyBeAt(["00:14", "00:32", "00:42"])
         agent.wasToldNoEchoesWereLeftOut()
         you.areToldNoEchoesWereLeftOut()
         you.seeNoTranscriptLinesDimmed()

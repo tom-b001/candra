@@ -4,26 +4,30 @@ import Foundation
 enum Echo {
     /// Whether your turn closely repeats Them's turn just before it. After lowering case and dropping punctuation and
     /// extra spaces, it does when a few of your words in a row are a stretch of Them's turn and nearly all your words
-    /// are Them's, or when the two share most of their words. Hex may split Them's speech into turns around yours, so a
+    /// are Them's (a shorter line must be the start or the end of Them's turn), or when the two share most of their
+    /// words. Hex may split Them's speech into turns around yours, so a
     /// repeat that starts in Them's turn may run on into `next`, Them's turn just after. A longer line that only starts
     /// with Them's words is yours.
     static func repeats(_ yours: String, _ theirs: String, then next: String? = nil) -> Bool {
         let (you, them) = (words(in: yours), words(in: theirs))
         guard !you.isEmpty, !them.isEmpty else { return false }
         let heard = them + words(in: next ?? "")
-        let length = min(runWords, you.count)
-        let stretches = Set(runs(of: length, in: heard, startingBefore: them.count))
         let yourWords = Set(you)
-        if runs(of: length, in: you).contains(where: stretches.contains),
-            share(of: yourWords, in: Set(heard)) >= heardWords
-        {
-            return true
+        if you.count < runWords {
+            if them.starts(with: you) || them.reversed().starts(with: you.reversed()) { return true }
+        } else {
+            let stretches = Set(runs(of: runWords, in: heard, startingBefore: them.count))
+            if runs(of: runWords, in: you).contains(where: stretches.contains),
+                share(of: yourWords, in: Set(heard)) >= heardWords
+            {
+                return true
+            }
         }
         let theirWords = Set(them)
         return Double(yourWords.intersection(theirWords).count) / Double(yourWords.union(theirWords).count) >= sharedWords
     }
 
-    /// How many of your words in a row must be a stretch of Them's turn (all of them, for a shorter line).
+    /// How many of your words in a row must be a stretch of Them's turn.
     static let runWords = 3
     /// The share of your distinct words that must then be in Them's turn and the one just after.
     static let heardWords = 0.8
