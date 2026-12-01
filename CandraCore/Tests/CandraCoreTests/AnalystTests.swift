@@ -59,8 +59,6 @@ struct AnalystTests {
         ("\"cantShow\":\"c\"", "\"cantShow\":\"\"", "can't show is empty"),
         ("\"quote\":\"q\"", "\"quote\":\"\"", "moment 1 has no quote"),
         ("\"why\":\"w\",\"pointer\":\"r\"},\n", "\"why\":\"\",\"pointer\":\"r\"},\n", "moment 1 has no reason"),
-        ("\"quote\":\"q2\",\"quadrant\":\"radical-candor\",\"care\":0.8,\"challenge\":0.9,\"why\":\"w\",\"pointer\":\"r\"",
-         "\"quote\":\"q2\",\"quadrant\":\"radical-candor\",\"care\":0.8,\"challenge\":0.9,\"why\":\"w\",\"pointer\":\" \"", "moment 2 has a blank pointer"),
         ("\"care\":0.2,", "", "moments[1].care is missing"),
         ("\"challenge\":0.3,", "", "moments[1].challenge is missing"),
         ("\"care\":0.2", "\"care\":-0.1", "moment 1 has a care or challenge outside 0 to 1"),
@@ -81,6 +79,14 @@ struct AnalystTests {
         #expect(broken != Self.answer)
         let rejection = try #require(Self.rejection(of: broken))
         #expect(rejection.contains(reason), "\(rejection)")
+    }
+
+    @Test("S17 a blank pointer counts as no pointer")
+    func aBlankPointerCountsAsNone() throws {
+        let blank = Self.answer.replacingOccurrences(of: "\"pointer\":\"r\"", with: "\"pointer\":\" \"")
+        #expect(blank != Self.answer)
+        let feedback = try Analyst.feedback(from: blank, for: Self.meeting)
+        #expect(feedback.moments.allSatisfy { $0.pointer == nil })
     }
 
     @Test("S1 the AI's overall quadrant is accepted, even missing or unknown, and never used")

@@ -315,7 +315,7 @@ final class GetCandorFeedbackSpecs {
         you.seeNoPointer(onMomentAt: "02:10")
     }
 
-    @Test("S17 a moment with a blank pointer rejects the whole answer")
+    @Test("S17 a moment with a blank pointer counts as having none")
     func s17() async throws {
         hex.hasMeeting(on: "Thursday", at: "09:30", saying: [
             .you("Can we agree a date?", at: "02:10"), .them("Friday.", at: "02:15"),
@@ -333,7 +333,6 @@ final class GetCandorFeedbackSpecs {
         try await you.openCandra()
         you.opensMeeting(on: "Thursday", at: "09:30")
         await you.analyseTheMeeting()
-        you.areToldAnswerWasRejected(mentioning: "pointer")
-        you.seeNoFeedback()
+        you.seeNoPointer(onMomentAt: "02:10")
     }
 }
