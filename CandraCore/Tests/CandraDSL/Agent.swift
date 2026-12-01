@@ -195,6 +195,51 @@ public final class Agent: @unchecked Sendable {
         }
     }
 
+    /// The prompt had none of these turns: no line has its speaker and timestamp with its text.
+    public func wasNotGiven(_ turns: [SaidTurn], sourceLocation: SourceLocation = #_sourceLocation) {
+        guard let prompt = fake?.lastPrompt else {
+            Issue.record("The AI was not called", sourceLocation: sourceLocation)
+            return
+        }
+        let lines = prompt.split(separator: "\n")
+        for turn in turns {
+            let given = lines.contains {
+                $0.contains(turn.text) && $0.contains(turn.speaker) && $0.contains(turn.timestamp)
+            }
+            if given {
+                Issue.record(
+                    "The AI was given \(turn.speaker) at \(turn.timestamp) saying \"\(turn.text)\"",
+                    sourceLocation: sourceLocation)
+            }
+        }
+    }
+
+    /// The prompt says this many of your lines were left out for repeating the Them line just before.
+    public func wasToldEchoesWereLeftOut(_ count: Int, sourceLocation: SourceLocation = #_sourceLocation) {
+        guard let told = echoLine(sourceLocation: sourceLocation) else { return }
+        let numbers = (told ?? "").split(whereSeparator: { !$0.isNumber }).compactMap { Int($0) }
+        if numbers.first != count {
+            Issue.record(
+                "The AI wasn't told \(count) of your lines were left out; it was told: \(told ?? "nothing")",
+                sourceLocation: sourceLocation)
+        }
+    }
+
+    /// The prompt says nothing about lines left out.
+    public func wasToldNoEchoesWereLeftOut(sourceLocation: SourceLocation = #_sourceLocation) {
+        guard let told = echoLine(sourceLocation: sourceLocation), let line = told else { return }
+        Issue.record("The AI was told lines were left out: \(line)", sourceLocation: sourceLocation)
+    }
+
+    /// The prompt's line on lines left out: nil when the AI wasn't called, .some(nil) when it has none.
+    private func echoLine(sourceLocation: SourceLocation) -> String?? {
+        guard let prompt = fake?.lastPrompt else {
+            Issue.record("The AI was not called", sourceLocation: sourceLocation)
+            return nil
+        }
+        return .some(prompt.split(separator: "\n").map(String.init).first { $0.hasPrefix("Left out") })
+    }
+
     /// The prompt lists exactly these times (as seconds, the unit moments use) as the only ones a moment may use.
     public func wasToldMomentsMayOnlyBeAt(_ timestamps: [String], sourceLocation: SourceLocation = #_sourceLocation) {
         guard let prompt = fake?.lastPrompt else {

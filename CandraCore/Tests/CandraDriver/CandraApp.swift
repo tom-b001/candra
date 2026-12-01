@@ -234,6 +234,18 @@ public final class CandraApp: @unchecked Sendable {
         }
     }
 
+    /// The timestamps of the transcript lines shown dimmed (your lines that echo the room), in order.
+    public var dimmedTranscriptLines: [String] {
+        guard let openedMeeting else { return [] }
+        return openedMeeting.echoes.sorted().map { openedMeeting.turns[$0].timestampText }
+    }
+
+    /// The quiet line above your feedback on lines left out as echoes, or nil when it isn't shown.
+    public var echoNote: String? {
+        guard subject == .you, feedback != nil else { return nil }
+        return openedMeeting?.echoNote
+    }
+
     /// What the opened meeting says when nothing was said.
     public var emptyTranscriptMessage: String? { openedMeeting?.emptyTranscriptMessage }
 

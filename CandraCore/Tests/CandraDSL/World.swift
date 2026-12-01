@@ -459,6 +459,40 @@ public final class You: @unchecked Sendable {
         }
     }
 
+    /// The quiet line above the feedback says this many of your lines were left out for repeating what someone else
+    /// just said.
+    public func areToldEchoesWereLeftOut(_ count: Int, sourceLocation: SourceLocation = #_sourceLocation) {
+        let note = candra?.echoNote ?? ""
+        let numbers = note.split(whereSeparator: { !$0.isNumber }).compactMap { Int($0) }
+        if numbers.first != count || !note.contains("Left out") {
+            Issue.record(
+                "You were told \(note.isEmpty ? "nothing" : note), expected \(count) of your lines were left out",
+                sourceLocation: sourceLocation)
+        }
+    }
+
+    /// No line above the feedback says lines were left out.
+    public func areToldNoEchoesWereLeftOut(sourceLocation: SourceLocation = #_sourceLocation) {
+        if candra?.feedback == nil {
+            Issue.record("You see no feedback to check for lines left out", sourceLocation: sourceLocation)
+        } else if let note = candra?.echoNote {
+            Issue.record("You were told \(note), expected nothing left out", sourceLocation: sourceLocation)
+        }
+    }
+
+    /// The transcript dims exactly the lines at these times (and still shows them).
+    public func seeTranscriptLinesDimmed(_ timestamps: [String], sourceLocation: SourceLocation = #_sourceLocation) {
+        let dimmed = candra?.dimmedTranscriptLines ?? []
+        if dimmed != timestamps {
+            Issue.record("You see \(dimmed) dimmed, expected \(timestamps)", sourceLocation: sourceLocation)
+        }
+    }
+
+    /// The transcript dims no line.
+    public func seeNoTranscriptLinesDimmed(sourceLocation: SourceLocation = #_sourceLocation) {
+        seeTranscriptLinesDimmed([], sourceLocation: sourceLocation)
+    }
+
     public func seeNoFeedback(sourceLocation: SourceLocation = #_sourceLocation) {
         if let feedback = candra?.feedback {
             Issue.record("You see feedback: \(feedback)", sourceLocation: sourceLocation)
