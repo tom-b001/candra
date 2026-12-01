@@ -57,6 +57,44 @@ struct EchoTests {
         #expect(!Echo.repeats("you need a day to scale down", "because", then: "you need a day to scale down"))
     }
 
+    @Test(
+        "a line of yours that repeats Them's with transcription slips is an echo",
+        arguments: [
+            ("the ABD driven plan with twelve people", "Let's review the ABC driven plan with 12 people."),
+            ("we hired twenty six people", "We hired 26 people"),
+            ("the code base changes", "the codebase changes"),
+            ("served by the data-store team", "or served by the DataStore team"),
+            ("Thanks a lot, Sam.", "Thanks a lot, Sue."),
+            ("This is two.", "That is two."),
+            ("pipeline.", "pipelined"),
+            ("were the best case of this", "plans was a best case of this"),
+        ])
+    func echoWithSlips(yours: String, theirs: String) {
+        #expect(Echo.repeats(yours, theirs))
+    }
+
+    @Test(
+        "a short reply that reuses a word or two of Them's is not an echo",
+        arguments: [
+            ("12 is plenty.", "Is twelve people enough?"),
+            ("Friday is too soon for the plan.", "Can we ship the ABC driven plan on Friday?"),
+            ("Great, let's go.", "Great."),
+            ("Yes, gladly.", "Yes, please."),
+            ("I agree with the plan.", "But next, do you agree?"),
+            ("Fair point. So I can't quite follow", "Fair point."),
+        ])
+    func notEchoWithSharedWords(yours: String, theirs: String) {
+        #expect(!Echo.repeats(yours, theirs))
+    }
+
+    @Test func aGarbledRepeatOfThemsWholeTurnMayRunOnIntoTheStartOfTheirNextTurn() {
+        #expect(Echo.repeats("ABD driven next steps next", "ABC driven.", then: "But next, do you"))
+        #expect(!Echo.repeats("ABD driven next steps next", "ABC driven."))
+        #expect(!Echo.repeats("ABD driven so we can ship it next week", "ABC driven.", then: "But next, do you"))
+        #expect(!Echo.repeats("Yeah. Next steps next", "Yeah.", then: "But next, do you"))
+        #expect(!Echo.repeats("Fair point. So I can't quite follow", "Fair point.", then: "Can't see the name"))
+    }
+
     static func meeting(_ turns: [(Speaker, String)]) -> Meeting {
         Meeting(
             fileName: "m.md", title: "t", date: Date(timeIntervalSince1970: 0), duration: 600,
