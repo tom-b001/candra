@@ -44,6 +44,11 @@ extension ShownCount {
     }
 }
 
+extension Quadrant {
+    fileprivate var caresMore: Bool { self == .radicalCandor || self == .ruinousEmpathy }
+    fileprivate var challengesMore: Bool { self == .radicalCandor || self == .obnoxiousAggression }
+}
+
 extension ShownDot {
     public static func dot(at timestamp: String, quadrant: Quadrant) -> ShownDot {
         ShownDot(timestamp: timestamp, quadrant: quadrant)
@@ -105,6 +110,21 @@ public final class Agent: @unchecked Sendable {
         answer["overall"] = overall
         lastAnswer = answer
         script(answer, inACodeFence: lastInACodeFence, sourceLocation: sourceLocation)
+    }
+
+    /// The AI will return a valid answer with this many moments, one a minute from 01:00, all in this quadrant at almost the same care and challenge.
+    public func willAnswerWithCrowdedMoments(
+        _ count: Int, in quadrant: Quadrant, sourceLocation: SourceLocation = #_sourceLocation
+    ) {
+        willAnswer(
+            overall: quadrant, reliability: .high, meetingType: "1:1",
+            moments: (1...count).map {
+                .moment(
+                    at: String(format: "%02d:00", $0), quote: "Line \($0)", quadrant: quadrant, why: "Why \($0)",
+                    care: quadrant.caresMore ? 0.8 + Double($0) * 0.0001 : 0.2 + Double($0) * 0.0001,
+                    challenge: quadrant.challengesMore ? 0.8 + Double($0) * 0.0001 : 0.2 + Double($0) * 0.0001)
+            },
+            tips: ["Ask what stops them", "Agree the follow-up date"], sourceLocation: sourceLocation)
     }
 
     /// The AI returns the answer it was last told to, except that the moment at this time has no care or challenge.

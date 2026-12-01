@@ -228,6 +228,35 @@ public final class CandraApp: @unchecked Sendable {
         feedback.map(QuadrantPlot.init)?.dots.first { $0.timestampText == timestamp }?.x
     }
 
+    /// The pairs of dots (as their numbers) that touch, a dot being `QuadrantPlot.dotSize` across.
+    public var overlappingDots: [[Int]] {
+        let dots = feedback.map(QuadrantPlot.init)?.dots ?? []
+        return dots.indices.flatMap { i in
+            dots.indices.filter { $0 > i }.compactMap { j -> [Int]? in
+                let (dx, dy) = (dots[j].x - dots[i].x, dots[j].y - dots[i].y)
+                return (dx * dx + dy * dy).squareRoot() < QuadrantPlot.dotSize * 0.999 ? [dots[i].number, dots[j].number] : nil
+            }
+        }
+    }
+
+    /// The numbers of the dots that are not wholly inside their moment's quadrant.
+    public var dotsOutsideTheirQuadrant: [Int] {
+        let r = QuadrantPlot.dotSize / 2
+        let moments = feedback?.moments ?? []
+        return (feedback.map(QuadrantPlot.init)?.dots ?? []).filter { dot in
+            let (moreCare, moreChallenge) =
+                switch moments[dot.number - 1].quadrant {
+                case .radicalCandor: (true, true)
+                case .ruinousEmpathy: (true, false)
+                case .obnoxiousAggression: (false, true)
+                case .manipulativeInsincerity: (false, false)
+                }
+            let xs = moreChallenge ? (0.5 + r - 1e-9)...(1 - r + 1e-9) : (r - 1e-9)...(0.5 - r + 1e-9)
+            let ys = moreCare ? (0.5 + r - 1e-9)...(1 - r + 1e-9) : (r - 1e-9)...(0.5 - r + 1e-9)
+            return !xs.contains(dot.x) || !ys.contains(dot.y)
+        }.map(\.number)
+    }
+
     /// Clicks the dot of the moment at this time.
     public func clickDot(at timestamp: String) {
         selection = feedback.map(QuadrantPlot.init)?.dots

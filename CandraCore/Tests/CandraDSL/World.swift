@@ -60,6 +60,16 @@ public final class Hex: @unchecked Sendable {
         }
     }
 
+    /// Hex has saved a transcript where you speak once a minute, `lines` times, from 01:00.
+    public func hasMeeting(
+        on day: String, at time: String, withYouSpeakingEveryMinute lines: Int,
+        sourceLocation: SourceLocation = #_sourceLocation
+    ) {
+        hasMeeting(
+            on: day, at: time, saying: (1...lines).map { .you("Line \($0)", at: String(format: "%02d:00", $0)) },
+            sourceLocation: sourceLocation)
+    }
+
     /// The transcript is deleted from the Hex folder.
     public func removesMeeting(
         on day: String, at time: String, sourceLocation: SourceLocation = #_sourceLocation
@@ -660,6 +670,38 @@ public final class You: @unchecked Sendable {
         } catch {
             Issue.record("You see no such meeting in the list: \(error)", sourceLocation: sourceLocation)
             return nil
+        }
+    }
+
+    /// No two dots on the 2×2 overlap.
+    public func seeNoDotsOverlapping(sourceLocation: SourceLocation = #_sourceLocation) {
+        guard let candra else {
+            Issue.record("You haven't opened Candra", sourceLocation: sourceLocation)
+            return
+        }
+        guard candra.feedback != nil else {
+            Issue.record("You see no 2×2 to check for overlapping dots", sourceLocation: sourceLocation)
+            return
+        }
+        let overlapping = candra.overlappingDots
+        if !overlapping.isEmpty {
+            Issue.record("You see dots overlapping: \(overlapping)", sourceLocation: sourceLocation)
+        }
+    }
+
+    /// Every dot on the 2×2 sits inside its moment's quadrant.
+    public func seeEveryDotInItsQuadrant(sourceLocation: SourceLocation = #_sourceLocation) {
+        guard let candra else {
+            Issue.record("You haven't opened Candra", sourceLocation: sourceLocation)
+            return
+        }
+        guard candra.feedback != nil else {
+            Issue.record("You see no 2×2 to check the dots' quadrants on", sourceLocation: sourceLocation)
+            return
+        }
+        let strays = candra.dotsOutsideTheirQuadrant
+        if !strays.isEmpty {
+            Issue.record("You see dots outside their quadrant: \(strays)", sourceLocation: sourceLocation)
         }
     }
 

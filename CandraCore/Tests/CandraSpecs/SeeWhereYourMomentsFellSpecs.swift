@@ -107,4 +107,22 @@ final class SeeWhereYourMomentsFellSpecs {
         you.seeTranscriptLineShown(at: "04:30")
         you.seeMomentMarked(at: "04:30")
     }
+
+    @Test("S1 twenty moments with near-identical care and challenge get dots that don't overlap, each in its quadrant")
+    func s1() async throws {
+        hex.hasMeeting(on: "Thursday", at: "09:30", withYouSpeakingEveryMinute: 20)
+        agent.willAnswerWithCrowdedMoments(20, in: .radicalCandor)
+        try await analyse()
+        you.seeNoDotsOverlapping()
+        you.seeEveryDotInItsQuadrant()
+    }
+
+    @Test("S1b twenty-four moments squeezed into one quadrant still get dots that don't overlap")
+    func s1b() async throws {
+        hex.hasMeeting(on: "Thursday", at: "09:30", withYouSpeakingEveryMinute: 24)
+        agent.willAnswerWithCrowdedMoments(24, in: .radicalCandor)
+        try await analyse()
+        you.seeNoDotsOverlapping()
+        you.seeEveryDotInItsQuadrant()
+    }
 }
