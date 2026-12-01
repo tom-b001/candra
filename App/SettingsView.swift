@@ -3,6 +3,7 @@ import SwiftUI
 
 struct SettingsView: View {
     let model: MeetingListModel
+    @State private var agent = AgentCommandModel()
 
     var body: some View {
         Form {
@@ -26,9 +27,28 @@ struct SettingsView: View {
                         .foregroundStyle(.secondary)
                 }
             }
+            LabeledContent("AI command") {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        TextField("AI command", text: $agent.custom, prompt: Text("Automatic"))
+                            .labelsHidden()
+                            .textFieldStyle(.roundedBorder)
+                            .autocorrectionDisabled()
+                        Button("Use automatic") { agent.useAutomatic() }
+                            .disabled(agent.usingAutomatic)
+                    }
+                    Text(agent.caption ?? " ")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(2)
+                        .truncationMode(.middle)
+                        .textSelection(.enabled)
+                }
+            }
         }
         .padding(24)
         .frame(width: 560)
+        .onAppear { agent.refresh() }
     }
 
     private func choose() {
