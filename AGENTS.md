@@ -18,7 +18,7 @@ Architecture: `docs/architecture/overview.md`. Glossary: `CONTEXT.md`. Features:
 - `make test`: `swift test` in `CandraCore` (unit tests, spec lint and acceptance specs).
 - `make app`: generate the project and build `build/DerivedData/Build/Products/Debug/Candra.app`.
 - `make open`: build and open the app.
-- `make install`: Release build, copied to `~/Applications/Candra.app` (replaces any previous copy; pin it to the Dock).
+- `make install`: Release build, copied to `/Applications/Candra.app` (replaces any previous copy; pin it to the Dock).
 - Open in Xcode: `make project`, then `open Candra.xcodeproj`.
 
 ## Conventions
