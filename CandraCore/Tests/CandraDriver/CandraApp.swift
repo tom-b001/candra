@@ -53,6 +53,19 @@ public struct ShownDot: Equatable, Sendable {
     }
 }
 
+/// One line of the breakdown under the headline: how many moments fell in a quadrant.
+public struct ShownCount: Equatable, Sendable, CustomStringConvertible {
+    public let quadrant: Quadrant
+    public let count: Int
+
+    public init(quadrant: Quadrant, count: Int) {
+        self.quadrant = quadrant
+        self.count = count
+    }
+
+    public var description: String { "\(count) \(quadrant)" }
+}
+
 /// Drives Candra in-process through CandraCore's top-level operations, as the app does.
 public final class CandraApp: @unchecked Sendable {
     private let shelf: MeetingShelf
@@ -141,7 +154,7 @@ public final class CandraApp: @unchecked Sendable {
         commandSetting.useAutomatic()
     }
 
-    /// The overall quadrant the list marks the meeting on that weekday and "HH:mm" with; nil when it has no mark.
+    /// The verdict the list marks the meeting on that weekday and "HH:mm" with; nil when it has no mark.
     public func markedQuadrant(day: String, time: String) throws -> Quadrant? {
         guard let meeting = shelf.meetings.first(where: { Self.describe($0).day == day && Self.describe($0).time == time })
         else { throw MeetingLibraryError.meetingNotFound("\(day) \(time)") }
@@ -153,6 +166,14 @@ public final class CandraApp: @unchecked Sendable {
         guard let openedMeeting, case .result(let feedback) = session.state(of: openedMeeting, subject: subject)
         else { return nil }
         return feedback
+    }
+
+    /// The headline over the opened meeting's feedback, or nil if there is none.
+    public var shownHeadline: String? { feedback?.headline(for: subject) }
+
+    /// The breakdown under the headline, in the order shown.
+    public var shownBreakdown: [ShownCount] {
+        (feedback?.breakdown ?? []).map { ShownCount(quadrant: $0.quadrant, count: $0.count) }
     }
 
     /// The note that the opened meeting's feedback couldn't be saved, or nil.
@@ -207,6 +228,35 @@ public final class CandraApp: @unchecked Sendable {
     /// How far right the dot at this time sits, 0 (left) to 1 (right); nil when there is no such dot.
     public func dotAcross(at timestamp: String) -> Double? {
         feedback.map(QuadrantPlot.init)?.dots.first { $0.timestampText == timestamp }?.x
+    }
+
+    /// The pairs of dots (as their numbers) that touch, a dot being `QuadrantPlot.dotSize` across.
+    public var overlappingDots: [[Int]] {
+        let dots = feedback.map(QuadrantPlot.init)?.dots ?? []
+        return dots.indices.flatMap { i in
+            dots.indices.filter { $0 > i }.compactMap { j -> [Int]? in
+                let (dx, dy) = (dots[j].x - dots[i].x, dots[j].y - dots[i].y)
+                return (dx * dx + dy * dy).squareRoot() < QuadrantPlot.dotSize * 0.999 ? [dots[i].number, dots[j].number] : nil
+            }
+        }
+    }
+
+    /// The numbers of the dots that are not wholly inside their moment's quadrant.
+    public var dotsOutsideTheirQuadrant: [Int] {
+        let r = QuadrantPlot.dotSize / 2
+        let moments = feedback?.moments ?? []
+        return (feedback.map(QuadrantPlot.init)?.dots ?? []).filter { dot in
+            let (moreCare, moreChallenge) =
+                switch moments[dot.number - 1].quadrant {
+                case .radicalCandor: (true, true)
+                case .ruinousEmpathy: (true, false)
+                case .obnoxiousAggression: (false, true)
+                case .manipulativeInsincerity: (false, false)
+                }
+            let xs = moreChallenge ? (0.5 + r - 1e-9)...(1 - r + 1e-9) : (r - 1e-9)...(0.5 - r + 1e-9)
+            let ys = moreCare ? (0.5 + r - 1e-9)...(1 - r + 1e-9) : (r - 1e-9)...(0.5 - r + 1e-9)
+            return !xs.contains(dot.x) || !ys.contains(dot.y)
+        }.map(\.number)
     }
 
     /// Clicks the dot of the moment at this time.

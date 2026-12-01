@@ -5,17 +5,17 @@ import Testing
 struct QuadrantPlotTests {
     private func feedback(_ moments: [Moment]) -> Feedback {
         Feedback(
-            overall: .init(quadrant: .ruinousEmpathy, summary: "s"), reliability: .init(level: .high, note: "n"),
+            overall: .init(headline: "h", summary: "s"), reliability: .init(level: .high, note: "n"),
             meetingType: "1:1", moments: moments, tips: [], cantShow: "c")
     }
 
     @Test func numbersDotsInOrderAtTheirCareAndChallenge() {
-        let plot = QuadrantPlot(
-            feedback([
-                Moment(timestamp: 130, quote: "a", quadrant: .radicalCandor, why: "w", care: 0.8, challenge: 0.9),
-                Moment(timestamp: 270, quote: "b", quadrant: .manipulativeInsincerity, why: "w", care: 0.1, challenge: 0.3),
-            ]))
-        #expect(plot.overall == .ruinousEmpathy)
+        let feedback = feedback([
+            Moment(timestamp: 130, quote: "a", quadrant: .radicalCandor, why: "w", care: 0.8, challenge: 0.9),
+            Moment(timestamp: 270, quote: "b", quadrant: .manipulativeInsincerity, why: "w", care: 0.1, challenge: 0.3),
+        ])
+        let plot = QuadrantPlot(feedback)
+        #expect(plot.overall == feedback.verdict)
         #expect(plot.dots.map(\.number) == [1, 2])
         #expect(plot.dots.map(\.x) == [0.9, 0.3])
         #expect(plot.dots.map(\.y) == [0.8, 0.1])
@@ -35,7 +35,7 @@ struct QuadrantPlotNudgingTests {
     private func plot(_ moments: [(Quadrant, Double, Double)]) -> QuadrantPlot {
         QuadrantPlot(
             Feedback(
-                overall: .init(quadrant: .radicalCandor, summary: "s"), reliability: .init(level: .high, note: "n"),
+                overall: .init(headline: "h", summary: "s"), reliability: .init(level: .high, note: "n"),
                 meetingType: "1:1",
                 moments: moments.enumerated().map { index, moment in
                     Moment(

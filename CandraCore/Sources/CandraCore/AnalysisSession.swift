@@ -44,10 +44,10 @@ public final class AnalysisSession: @unchecked Sendable {
         return state
     }
 
-    /// The overall quadrant of the meeting's feedback, or nil when it has none (never analysed, running, failed).
+    /// The verdict of the meeting's feedback (worked out from its moments), or nil when it has none (never analysed, running, failed).
     public func overall(of meeting: Meeting, subject: AnalysisSubject = .you) -> Quadrant? {
         guard case .result(let feedback) = state(of: meeting, subject: subject) else { return nil }
-        return feedback.overall.quadrant
+        return feedback.verdict
     }
 
     /// Plain words saying the meeting's last feedback couldn't be saved, or nil.

@@ -60,6 +60,16 @@ public final class Hex: @unchecked Sendable {
         }
     }
 
+    /// Hex has saved a transcript where you speak once a minute, `lines` times, from 01:00.
+    public func hasMeeting(
+        on day: String, at time: String, withYouSpeakingEveryMinute lines: Int,
+        sourceLocation: SourceLocation = #_sourceLocation
+    ) {
+        hasMeeting(
+            on: day, at: time, saying: (1...lines).map { .you("Line \($0)", at: String(format: "%02d:00", $0)) },
+            sourceLocation: sourceLocation)
+    }
+
     /// The transcript is deleted from the Hex folder.
     public func removesMeeting(
         on day: String, at time: String, sourceLocation: SourceLocation = #_sourceLocation
@@ -193,9 +203,43 @@ public final class You: @unchecked Sendable {
                 "You see no feedback (\(candra?.analysisMessage ?? "no message"))", sourceLocation: sourceLocation)
             return
         }
-        if feedback.overall.quadrant != quadrant {
+        if feedback.verdict != quadrant {
+            Issue.record("You see \(feedback.verdict) overall, expected \(quadrant)", sourceLocation: sourceLocation)
+        }
+    }
+
+    /// The headline over the feedback: the AI's line for this meeting, or the standard sentence for the verdict.
+    public func seeHeadline(_ expected: String, sourceLocation: SourceLocation = #_sourceLocation) {
+        let shown = candra?.shownHeadline
+        if shown != expected {
             Issue.record(
-                "You see \(feedback.overall.quadrant) overall, expected \(quadrant)", sourceLocation: sourceLocation)
+                "You see the headline \(shown.map { "\"\($0)\"" } ?? "nowhere"), expected \"\(expected)\"",
+                sourceLocation: sourceLocation)
+        }
+    }
+
+    /// The breakdown under the headline: how many moments fell in each quadrant, in the order shown.
+    public func seeBreakdown(_ expected: [ShownCount], sourceLocation: SourceLocation = #_sourceLocation) {
+        let shown = candra?.shownBreakdown ?? []
+        if shown != expected {
+            Issue.record("You see the breakdown \(shown), expected \(expected)", sourceLocation: sourceLocation)
+        }
+    }
+
+    /// The saved feedback for that meeting is rewritten as Candra saved it before headlines: the AI's overall quadrant
+    /// and no headline.
+    public func feedbackWasSavedBeforeHeadlines(
+        forMeetingOn day: String, at time: String, withOverall overall: Quadrant,
+        sourceLocation: SourceLocation = #_sourceLocation
+    ) {
+        do {
+            if try !feedbackFolder.rewriteSavedFileAsBeforeHeadlines(
+                forTranscript: try hex.fileName(on: day, at: time), overall: overall.rawValue)
+            {
+                Issue.record("There is no saved feedback for \(day) \(time) to rewrite", sourceLocation: sourceLocation)
+            }
+        } catch {
+            Issue.record("Couldn't rewrite the saved feedback: \(error)", sourceLocation: sourceLocation)
         }
     }
 
@@ -336,9 +380,8 @@ public final class You: @unchecked Sendable {
                 "You see no feedback (\(candra?.analysisMessage ?? "no message"))", sourceLocation: sourceLocation)
             return
         }
-        if feedback.overall.quadrant != quadrant {
-            Issue.record(
-                "You see \(feedback.overall.quadrant) overall, expected \(quadrant)", sourceLocation: sourceLocation)
+        if feedback.verdict != quadrant {
+            Issue.record("You see \(feedback.verdict) overall, expected \(quadrant)", sourceLocation: sourceLocation)
         }
         if feedback.reliability.level != reliability {
             Issue.record(
@@ -682,6 +725,38 @@ public final class You: @unchecked Sendable {
         } catch {
             Issue.record("You see no such meeting in the list: \(error)", sourceLocation: sourceLocation)
             return nil
+        }
+    }
+
+    /// No two dots on the 2×2 overlap.
+    public func seeNoDotsOverlapping(sourceLocation: SourceLocation = #_sourceLocation) {
+        guard let candra else {
+            Issue.record("You haven't opened Candra", sourceLocation: sourceLocation)
+            return
+        }
+        guard candra.feedback != nil else {
+            Issue.record("You see no 2×2 to check for overlapping dots", sourceLocation: sourceLocation)
+            return
+        }
+        let overlapping = candra.overlappingDots
+        if !overlapping.isEmpty {
+            Issue.record("You see dots overlapping: \(overlapping)", sourceLocation: sourceLocation)
+        }
+    }
+
+    /// Every dot on the 2×2 sits inside its moment's quadrant.
+    public func seeEveryDotInItsQuadrant(sourceLocation: SourceLocation = #_sourceLocation) {
+        guard let candra else {
+            Issue.record("You haven't opened Candra", sourceLocation: sourceLocation)
+            return
+        }
+        guard candra.feedback != nil else {
+            Issue.record("You see no 2×2 to check the dots' quadrants on", sourceLocation: sourceLocation)
+            return
+        }
+        let strays = candra.dotsOutsideTheirQuadrant
+        if !strays.isEmpty {
+            Issue.record("You see dots outside their quadrant: \(strays)", sourceLocation: sourceLocation)
         }
     }
 

@@ -72,6 +72,7 @@ final class SeeWhereYourMomentsFellSpecs {
     @Test("S24 the 2x2 has a dot per moment in its quadrant, and the overall quadrant is emphasised")
     func s24() async throws {
         aValidAnswer()
+        agent.willAnswerWithAxes(care: 0.9, challenge: 0.9, onMomentAt: "02:10")
         try await analyse()
         you.seePlot(overall: .radicalCandor, dots: [
             .dot(at: "02:10", quadrant: .radicalCandor),
@@ -105,5 +106,23 @@ final class SeeWhereYourMomentsFellSpecs {
         you.clicksDot(forMomentAt: "04:30")
         you.seeTranscriptLineShown(at: "04:30")
         you.seeMomentMarked(at: "04:30")
+    }
+
+    @Test("S1 twenty moments with near-identical care and challenge get dots that don't overlap, each in its quadrant")
+    func s1() async throws {
+        hex.hasMeeting(on: "Thursday", at: "09:30", withYouSpeakingEveryMinute: 20)
+        agent.willAnswerWithCrowdedMoments(20, in: .radicalCandor)
+        try await analyse()
+        you.seeNoDotsOverlapping()
+        you.seeEveryDotInItsQuadrant()
+    }
+
+    @Test("S1b twenty-four moments squeezed into one quadrant still get dots that don't overlap")
+    func s1b() async throws {
+        hex.hasMeeting(on: "Thursday", at: "09:30", withYouSpeakingEveryMinute: 24)
+        agent.willAnswerWithCrowdedMoments(24, in: .radicalCandor)
+        try await analyse()
+        you.seeNoDotsOverlapping()
+        you.seeEveryDotInItsQuadrant()
     }
 }

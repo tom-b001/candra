@@ -5,7 +5,7 @@ import Testing
 
 struct AnalystTests {
     static let answer = """
-        {"overall":{"quadrant":"ruinous-empathy","summary":"s"},
+        {"overall":{"quadrant":"ruinous-empathy","headline":"h","summary":"s"},
          "reliability":{"level":"low","note":"n"},"meetingType":"stand-up",
          "moments":[{"timestamp":130,"quote":"q","quadrant":"manipulative-insincerity","care":0.2,"challenge":0.3,"why":"w","pointer":"r"},
                     {"timestamp":300,"quote":"q2","quadrant":"radical-candor","care":0.8,"challenge":0.9,"why":"w","pointer":"r"}],
@@ -29,7 +29,7 @@ struct AnalystTests {
 
     @Test func readsTheContractsNamesAndIgnoresUnknownFields() throws {
         let feedback = try Analyst.feedback(from: Self.answer, for: Self.meeting)
-        #expect(feedback.overall.quadrant == .ruinousEmpathy)
+        #expect(feedback.overall.headline == "h")
         #expect(feedback.reliability.level == .low)
         #expect(feedback.moments.first?.quadrant == .manipulativeInsincerity)
         #expect(feedback.moments.first?.timestampText == "02:10")
@@ -47,7 +47,9 @@ struct AnalystTests {
     }
 
     @Test(arguments: [
-        ("\"ruinous-empathy\"", "\"nice\"", "overall.quadrant"),
+        ("\"headline\":\"h\",", "", "overall.headline is missing"),
+        ("\"headline\":\"h\"", "\"headline\":null", "overall.headline is missing"),
+        ("\"headline\":\"h\"", "\"headline\":\" \"", "the headline is empty"),
         ("\"low\"", "\"very high\"", "reliability.level"),
         ("\"manipulative-insincerity\"", "\"mean\"", "moments[1].quadrant"),
         ("\"meetingType\":\"stand-up\",", "", "meetingType is missing"),
@@ -81,6 +83,24 @@ struct AnalystTests {
         #expect(rejection.contains(reason), "\(rejection)")
     }
 
+    @Test("S1 the AI's overall quadrant is accepted, even missing or unknown, and never used")
+    func theAIsOverallQuadrantIsIgnored() throws {
+        let missing = Self.answer.replacingOccurrences(of: "\"quadrant\":\"ruinous-empathy\",", with: "")
+        let unknown = Self.answer.replacingOccurrences(of: "\"ruinous-empathy\"", with: "\"nice\"")
+        let feedback = try Analyst.feedback(from: Self.answer, for: Self.meeting)
+        #expect(try Analyst.feedback(from: missing, for: Self.meeting) == feedback)
+        #expect(try Analyst.feedback(from: unknown, for: Self.meeting) == feedback)
+    }
+
+    @Test("S3 the prompt asks for a short headline that fits the moments", arguments: [AnalysisSubject.you, .them])
+    func promptAsksForAHeadline(subject: AnalysisSubject) {
+        let prompt = Analyst.prompt(for: Self.meeting, subject: subject)
+        #expect(prompt.contains("{\"overall\":{\"headline\":"))
+        #expect(prompt.contains("about 12 words at most"))
+        #expect(prompt.contains("don't call a mostly harsh meeting caring"))
+        #expect(!prompt.contains("\"quadrant\":\"<quadrant>\",\"summary\""))
+    }
+
     @Test func rejectsJsonOfTheWrongShape() {
         #expect(Self.rejection(of: "[1, 2]") == "it isn't in the expected format")
     }
@@ -91,7 +111,7 @@ struct AnalystTests {
         func answer(moments: Int) -> String {
             let list = Array(repeating: moment, count: moments).joined(separator: ",")
             return """
-                {"overall":{"quadrant":"radical-candor","summary":"s"},"reliability":{"level":"low","note":"n"},
+                {"overall":{"headline":"h","summary":"s"},"reliability":{"level":"low","note":"n"},
                  "meetingType":"1:1","moments":[\(list)],"tips":["a","b"],"cantShow":"c"}
                 """
         }
