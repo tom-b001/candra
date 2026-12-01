@@ -40,7 +40,8 @@ public struct QuadrantPlot: Equatable, Sendable {
     }
 
     /// Keeps every dot wholly inside its quadrant, then pushes overlapping pairs apart a little at a
-    /// time until none overlap (or it gives up on a crowded quadrant). Dots that don't overlap stay put.
+    /// time. Dots that don't overlap stay put. A quadrant still overlapping after that is too crowded
+    /// to relax, so its dots are seated on a grid instead (as many as fit without touching).
     private static func nudged(_ dots: [Dot]) -> [Dot] {
         var dots = dots.map(keptInQuadrant)
         for _ in 0..<200 {
@@ -65,6 +66,41 @@ public struct QuadrantPlot: Equatable, Sendable {
                 }
             }
             if !moved { break }
+        }
+        for quadrant in Quadrant.allCases where overlap(dots.filter { $0.quadrant == quadrant }) {
+            dots = seatedOnGrid(dots, in: quadrant)
+        }
+        return dots
+    }
+
+    private static func overlap(_ dots: [Dot]) -> Bool {
+        dots.indices.contains { i in
+            dots.indices.contains { j in
+                j > i && hypot(dots[j].x - dots[i].x, dots[j].y - dots[i].y) < dotSize * 0.999
+            }
+        }
+    }
+
+    /// Puts each dot of the quadrant, in number order, on the free grid seat nearest its place.
+    private static func seatedOnGrid(_ dots: [Dot], in quadrant: Quadrant) -> [Dot] {
+        let corner = keptInQuadrant(Dot(number: 0, x: 0, y: 0, quadrant: quadrant, timestamp: 0, timestampText: "", quote: ""))
+        let far = keptInQuadrant(Dot(number: 0, x: 1, y: 1, quadrant: quadrant, timestamp: 0, timestampText: "", quote: ""))
+        let columns = Int((far.x - corner.x) / dotSize + 1e-9) + 1
+        let rows = Int((far.y - corner.y) / dotSize + 1e-9) + 1
+        let stepX = columns > 1 ? (far.x - corner.x) / Double(columns - 1) : 0
+        let stepY = rows > 1 ? (far.y - corner.y) / Double(rows - 1) : 0
+        var seats = (0..<columns).flatMap { column in
+            (0..<rows).map { row in (x: corner.x + Double(column) * stepX, y: corner.y + Double(row) * stepY) }
+        }
+        var dots = dots
+        for index in dots.indices where dots[index].quadrant == quadrant {
+            guard let best = seats.indices.min(by: {
+                hypot(seats[$0].x - dots[index].x, seats[$0].y - dots[index].y)
+                    < hypot(seats[$1].x - dots[index].x, seats[$1].y - dots[index].y)
+            }) else { break }
+            dots[index].x = seats[best].x
+            dots[index].y = seats[best].y
+            seats.remove(at: best)
         }
         return dots
     }
