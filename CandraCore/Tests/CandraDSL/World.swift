@@ -267,7 +267,8 @@ public final class You: @unchecked Sendable {
     /// The message says no AI agent was found, names claude, opencode and pi, and points to Settings.
     public func areToldNoAgentWasFound(sourceLocation: SourceLocation = #_sourceLocation) {
         let message = candra?.analysisMessage ?? ""
-        let missing = ["claude", "opencode", "pi", "Settings"].filter { !message.contains($0) }
+        let words = Set(message.split(whereSeparator: { !$0.isLetter }).map(String.init))
+        let missing = ["claude", "opencode", "pi", "Settings"].filter { !words.contains($0) }
         if message.isEmpty || !missing.isEmpty {
             Issue.record(
                 "You were told \(message.isEmpty ? "nothing" : message), expected no AI agent was found, naming claude, opencode and pi and pointing to Settings",

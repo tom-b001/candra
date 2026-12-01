@@ -47,10 +47,12 @@ public enum AgentCommand {
         custom: String? = nil, model: String = "opus", agentcmd: URL = AgentCommand.agentcmd,
         searchPath: [URL] = AgentCommand.searchDirectories
     ) throws -> [String] {
-        if let words = custom.map(words(in:)), let program = words.first {
+        if let words = custom.map({ words(in: $0).map { ($0 as NSString).expandingTildeInPath } }),
+            let program = words.first
+        {
             return [find(program, in: searchPath) ?? program] + words.dropFirst()
         }
-        if FileManager.default.isExecutableFile(atPath: agentcmd.path) {
+        if FileManager.default.fileExists(atPath: agentcmd.path) {
             return try run(agentcmd, model: model)
         }
         for var command in detected {
@@ -86,7 +88,11 @@ public enum AgentCommand {
     private static func find(_ name: String, in folders: [URL]) -> String? {
         guard !name.contains("/") else { return nil }
         return folders.map { $0.appending(path: name).path }
-            .first { FileManager.default.isExecutableFile(atPath: $0) }
+            .first {
+                var isFolder: ObjCBool = false
+                return FileManager.default.isExecutableFile(atPath: $0)
+                    && FileManager.default.fileExists(atPath: $0, isDirectory: &isFolder) && !isFolder.boolValue
+            }
     }
 
     /// Splits a typed command into words, keeping what is inside single or double quotes together.

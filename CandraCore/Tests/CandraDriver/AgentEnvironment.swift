@@ -29,6 +29,11 @@ public final class AgentEnvironment: @unchecked Sendable {
     /// Where Candra looks for agents.
     public var searchPath: [URL] { [bin, shims] }
 
+    /// Whether this program is one of the fakes installed here, rather than something on the real machine.
+    public func owns(_ program: String) -> Bool {
+        program.hasPrefix(root.path + "/")
+    }
+
     /// Installs an agent called `name` on the `PATH`, or in the mise shims.
     public func install(_ name: String, inMiseShims: Bool = false) throws {
         try write(

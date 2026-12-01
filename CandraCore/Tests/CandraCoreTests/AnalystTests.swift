@@ -205,6 +205,8 @@ struct AgentCommandTests {
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: tool.path)
         #expect(try AgentCommand.resolve(custom: "mytool -x", searchPath: [folder]) == [tool.path, "-x"])
         #expect(try AgentCommand.resolve(custom: "elsewhere -x", searchPath: [folder]) == ["elsewhere", "-x"])
+        let home = FileManager.default.homeDirectoryForCurrentUser.path
+        #expect(try AgentCommand.resolve(custom: "~/bin/agent -x", searchPath: []) == ["\(home)/bin/agent", "-x"])
     }
 
     @Test func theSearchPathIncludesTheMiseShims() {

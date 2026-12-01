@@ -112,9 +112,12 @@ public final class CandraApp: @unchecked Sendable {
         await session.analyse(
             openedMeeting,
             making: {
-                Analyst(
-                    command: try AgentCommand.resolve(
-                        custom: custom, agentcmd: machine.agentcmd, searchPath: machine.searchPath))
+                let command = try AgentCommand.resolve(
+                    custom: custom, agentcmd: machine.agentcmd, searchPath: machine.searchPath)
+                guard let program = command.first, machine.owns(program) else {
+                    throw AnalysisError.agentFailed("\(command.first ?? "nothing") isn't an agent installed on this spec's machine")
+                }
+                return Analyst(command: command)
             })
     }
 

@@ -26,6 +26,7 @@ and upgrade it with `mise` from GitHub Releases.
   automatic detection straight away and is remembered across quitting and reopening Candra.
 - Clearing the custom command or pressing **Use automatic** forgets the override and goes back
   to automatic detection.
+- A custom command is split into words at spaces (single or double quotes keep words together; no backslash escapes or variables), and a leading `~` is expanded.
 - Commands invoking `claude` or `pi` receive the prompt on stdin; other commands receive it as
   the last argument.
 - `make release VERSION=x.y.z` builds an ad-hoc signed Apple Silicon (`arm64`) Release app, zips
