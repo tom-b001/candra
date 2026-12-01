@@ -81,97 +81,31 @@ struct OpenedMeetingView: View {
     }
 }
 
-/// Whose feedback the meeting shows: You, Them, the people saved for this meeting, or someone else named in a
-/// popover, who is analysed straight away.
+/// Whose feedback the meeting shows: You or Them.
 private struct SubjectMenu: View {
     let meeting: Meeting
     let feedback: FeedbackModel
-    @State private var isNaming = false
-    @State private var name = ""
 
     var body: some View {
-        let subject = feedback.subject(of: meeting)
-        let people = feedback.people(of: meeting)
         Menu {
-            item(.you, title: "You")
-            item(.them, title: "Them (1:1)")
-            if !people.isEmpty {
-                Divider()
-                Section("Saved for this meeting") {
-                    ForEach(people, id: \.key) { person in
-                        item(person, title: person.displayName)
-                    }
-                }
-            }
-            Divider()
-            Button("Someone else…") {
-                name = ""
-                isNaming = true
-            }
+            item(.you)
+            item(.them)
         } label: {
-            Text(subject.displayName)
-                .lineLimit(1)
-                .truncationMode(.tail)
-                .frame(maxWidth: 160)
+            Text(feedback.subject(of: meeting).displayName)
         }
         .fixedSize()
         .help("Whose feedback to show")
-        .popover(isPresented: $isNaming, arrowEdge: .bottom) {
-            SomeoneElseForm(name: $name, cancel: { isNaming = false }) {
-                let person = AnalysisSubject.named(name)
-                isNaming = false
-                feedback.choose(person, for: meeting)
-                // Someone already analysed for this meeting just shows; Analyse again replaces their feedback.
-                if feedback.state(of: meeting, subject: person) == .idle {
-                    feedback.analyse(meeting, subject: person)
-                }
-            }
-        }
     }
 
-    private func item(_ subject: AnalysisSubject, title: String) -> some View {
-        let isChosen = feedback.subject(of: meeting).key == subject.key
+    private func item(_ subject: AnalysisSubject) -> some View {
+        let isChosen = feedback.subject(of: meeting) == subject
         return Toggle(isOn: Binding(get: { isChosen }, set: { _ in feedback.choose(subject, for: meeting) })) {
             if let quadrant = feedback.quadrant(of: meeting, subject: subject) {
-                Label { Text(title) } icon: { Image(nsImage: quadrant.menuDot) }
+                Label { Text(subject.displayName) } icon: { Image(nsImage: quadrant.menuDot) }
             } else {
-                Text(title)
+                Text(subject.displayName)
             }
         }
-    }
-}
-
-private struct SomeoneElseForm: View {
-    @Binding var name: String
-    let cancel: () -> Void
-    let analyse: () -> Void
-    @FocusState private var isFocused: Bool
-
-    private var isEmpty: Bool { name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Analyse someone else").font(.headline)
-            Text("Name a person or role from the meeting (for example *Alex* or *the reviewer*). Saved separately from your own feedback.")
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            TextField("Name or role", text: $name)
-                .textFieldStyle(.roundedBorder)
-                .focused($isFocused)
-            HStack {
-                Spacer()
-                Button("Cancel", action: cancel)
-                    .keyboardShortcut(.cancelAction)
-                Button("Analyse", action: analyse)
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(isEmpty)
-            }
-            .padding(.top, 2)
-        }
-        .padding(14)
-        .frame(width: 290)
-        .onAppear { isFocused = true }
     }
 }
 
@@ -185,8 +119,8 @@ struct TranscriptView: View {
     let meeting: Meeting
     /// Offsets of the turns the feedback's moments quote, lightly highlighted.
     let cited: Set<Int>
-    /// Whose turns the moments quote; nil when they may quote anyone's.
-    var citedSpeaker: Speaker? = .you
+    /// Whose turns the moments quote.
+    var citedSpeaker: Speaker = .you
     /// The clicked moment or timestamp: its line is scrolled to and highlighted strongly.
     var jump: Jump? = nil
 
@@ -219,7 +153,7 @@ struct TranscriptView: View {
 
             ForEach(meeting.turns.indices, id: \.self) { index in
                 let turn = meeting.turns[index]
-                let isCited = (citedSpeaker.map { $0 == turn.speaker } ?? true) && cited.contains(turn.offset)
+                let isCited = citedSpeaker == turn.speaker && cited.contains(turn.offset)
                 let isSelected = jump.flatMap { meeting.turnIndex(at: $0.timestamp) } == index
                 TurnRow(turn: turn, highlight: isSelected ? .selected : isCited ? .cited : .none)
                     .listRowSeparator(.hidden)
@@ -269,12 +203,11 @@ struct TurnRow: View {
 }
 
 extension AnalysisSubject {
-    /// The speaker whose turns this subject's moments quote; nil for a named person, who may be under either label.
-    var speaker: Speaker? {
+    /// The speaker whose turns this subject's moments quote.
+    var speaker: Speaker {
         switch self {
         case .you: .you
         case .them: .them
-        case .named: nil
         }
     }
 }

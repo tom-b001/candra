@@ -105,14 +105,6 @@ public final class CandraApp: @unchecked Sendable {
         selection = nil
     }
 
-    /// The people saved for the opened meeting as named, in the order the subject menu lists them.
-    public var savedPeople: [String] {
-        guard let openedMeeting else { return [] }
-        return session.savedSubjects(of: openedMeeting).compactMap {
-            if case .named(let name) = $0.subject { name } else { nil }
-        }
-    }
-
     /// Presses Analyse on the opened meeting, running `command` as the agent.
     public func analyse(using command: [String]) async {
         guard let openedMeeting else { return }

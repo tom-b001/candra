@@ -3,7 +3,6 @@ import Foundation
 public enum AnalysisError: Error, Equatable, LocalizedError {
     case nothingOfYoursToAnalyse
     case nothingOfTheirsToAnalyse
-    case nothingSaid
     case agentFailed(String)
     case noAgentFound
     case invalidAnswer(String)
@@ -13,7 +12,6 @@ public enum AnalysisError: Error, Equatable, LocalizedError {
         switch self {
         case .nothingOfYoursToAnalyse: "There is nothing of yours to analyse in this meeting."
         case .nothingOfTheirsToAnalyse: "There is nothing of theirs to analyse in this meeting."
-        case .nothingSaid: "Nothing was said in this meeting, so there is nothing to analyse."
         case .agentFailed(let error): "The analysis failed: \(error)"
         case .noAgentFound:
             "No AI agent was found. Install claude, opencode or pi, or set an AI command in Settings."
@@ -32,14 +30,12 @@ public struct Analyst: Sendable {
         self.command = command
     }
 
-    /// Asks the AI, once, about the meeting. A meeting where the subject said nothing never reaches it: for a
-    /// named person that means a meeting with no turns at all, as anyone may be speaking under either label.
+    /// Asks the AI, once, about the meeting. A meeting where the subject said nothing never reaches it.
     public func analyse(_ meeting: Meeting, subject: AnalysisSubject = .you) async throws -> Feedback {
         guard !Self.allowedTimes(in: meeting, for: subject).isEmpty else {
             switch subject {
             case .you: throw AnalysisError.nothingOfYoursToAnalyse
             case .them: throw AnalysisError.nothingOfTheirsToAnalyse
-            case .named: throw AnalysisError.nothingSaid
             }
         }
         let answer: String
@@ -74,13 +70,12 @@ public struct Analyst: Sendable {
     }
 
     /// The offsets of the turns a moment may cite when coaching the subject, in order: You's turns for You, Them's for
-    /// Them, and every turn for a named person (their words may sit under either label).
+    /// Them.
     static func allowedTimes(in meeting: Meeting, for subject: AnalysisSubject) -> [Int] {
         let turns: [Turn] =
             switch subject {
             case .you: meeting.turns.filter { $0.speaker == .you }
             case .them: meeting.turns.filter { $0.speaker == .them }
-            case .named: meeting.turns
             }
         return Set(turns.map(\.offset)).sorted()
     }
@@ -112,7 +107,6 @@ public struct Analyst: Sendable {
                     switch subject {
                     case .you: "when you didn't speak"
                     case .them: "when they didn't speak"
-                    case .named: "which isn't a turn in this meeting"
                     }
                 return "\(number) is at \(moment.timestampText), \(why)"
             }

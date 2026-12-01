@@ -157,14 +157,9 @@ public final class You: @unchecked Sendable {
         switchTo(.you, sourceLocation: sourceLocation)
     }
 
-    /// You switch the opened meeting to the other side's feedback (unnamed, 1:1).
+    /// You switch the opened meeting to Them's feedback.
     public func switchesToThem(sourceLocation: SourceLocation = #_sourceLocation) {
         switchTo(.them, sourceLocation: sourceLocation)
-    }
-
-    /// You switch the opened meeting to a named person or role's feedback.
-    public func switchesTo(person: String, sourceLocation: SourceLocation = #_sourceLocation) {
-        switchTo(.named(person), sourceLocation: sourceLocation)
     }
 
     private func switchTo(_ subject: AnalysisSubject, sourceLocation: SourceLocation) {
@@ -175,24 +170,10 @@ public final class You: @unchecked Sendable {
         candra.switchTo(subject)
     }
 
-    /// You analyse Them (unnamed, 1:1) in the opened meeting.
+    /// You analyse Them in the opened meeting.
     public func analyseThem(sourceLocation: SourceLocation = #_sourceLocation) async {
         switchTo(.them, sourceLocation: sourceLocation)
         await analyseTheMeeting(sourceLocation: sourceLocation)
-    }
-
-    /// You analyse a named person or role in the opened meeting.
-    public func analyse(person: String, sourceLocation: SourceLocation = #_sourceLocation) async {
-        switchTo(.named(person), sourceLocation: sourceLocation)
-        await analyseTheMeeting(sourceLocation: sourceLocation)
-    }
-
-    /// The people saved for the opened meeting (besides You and Them), in order.
-    public func seeSavedPeople(_ expected: [String], sourceLocation: SourceLocation = #_sourceLocation) {
-        let shown = candra?.savedPeople ?? []
-        if shown != expected {
-            Issue.record("You see saved people \(shown), expected \(expected)", sourceLocation: sourceLocation)
-        }
     }
 
     /// The message says there is nothing of theirs to analyse.

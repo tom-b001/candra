@@ -59,89 +59,59 @@ final class AnalyseSomeoneElseSpecs {
         agent.wasNotCalled()
     }
 
-    @Test("S3 analysing a named person names them to the AI and accepts a moment at any turn")
-    func s3() async throws {
-        thursdayMeeting()
-        try await you.openCandra()
-        you.opensMeeting(on: "Thursday", at: "15:00")
+    // S3 (analysing a named person) was removed in candra-8cn.4: Candra analyses only You and Them.
 
-        agent.willAnswer(
-            overall: .radicalCandor, reliability: .low, meetingType: "group call",
-            moments: [
-                .moment(at: "00:10", quote: "where we stand", quadrant: .radicalCandor, why: "Echoed onto You"),
-                .moment(at: "00:40", quote: "two priorities", quadrant: .radicalCandor, why: "Gives direction"),
-            ],
-            tips: ["Say what is good", "Name what would be enough"])
-        await you.analyse(person: "Alex")
-        agent.wasToldToFocusOn("Alex")
-        you.seeMoments([
-            .moment(at: "00:10", quote: "where we stand", quadrant: .radicalCandor),
-            .moment(at: "00:40", quote: "two priorities", quadrant: .radicalCandor),
-        ])
-    }
-
-    @Test("S4 analysing You, Alex and Sam keeps all three saved separately across relaunch")
+    @Test("S4 analysing You and Them keeps both saved separately across relaunch")
     func s4() async throws {
         thursdayMeeting()
         try await you.openCandra()
         you.opensMeeting(on: "Thursday", at: "15:00")
         await analyseAsYou(.radicalCandor)
-        await analyse(person: "Sam", as: .ruinousEmpathy)
-        await analyse(person: "Alex", as: .obnoxiousAggression)
         await analyseThem(as: .manipulativeInsincerity)
 
         try await you.quitsAndReopensCandra()
         you.opensMeeting(on: "Thursday", at: "15:00")
         you.seeOverall(.radicalCandor)
-        you.seeSavedPeople(["Alex", "Sam"])
-        you.switchesTo(person: "Alex")
-        you.seeOverall(.obnoxiousAggression)
-        you.switchesTo(person: "Sam")
-        you.seeOverall(.ruinousEmpathy)
         you.switchesToThem()
         you.seeOverall(.manipulativeInsincerity)
     }
 
-    @Test("S5 the list marks a meeting only for You, and analysing someone else leaves that mark alone")
+    @Test("S5 the list marks a meeting only for You, and analysing Them leaves that mark alone")
     func s5() async throws {
         thursdayMeeting()
         try await you.openCandra()
         you.opensMeeting(on: "Thursday", at: "15:00")
 
         await analyseThem(as: .obnoxiousAggression)
-        await analyse(person: "Alex", as: .ruinousEmpathy)
         you.seeMeetingNotMarked(on: "Thursday", at: "15:00")
 
         await analyseAsYou(.radicalCandor)
         you.seeMeetingMarkedAnalysed(on: "Thursday", at: "15:00", as: .radicalCandor)
 
-        await analyse(person: "Sam", as: .manipulativeInsincerity)
+        await analyseThem(as: .manipulativeInsincerity)
         you.seeMeetingMarkedAnalysed(on: "Thursday", at: "15:00", as: .radicalCandor)
     }
 
-    @Test("S6 re-analysing Alex replaces only Alex's saved feedback")
+    @Test("S6 re-analysing Them replaces only Them's saved feedback")
     func s6() async throws {
         thursdayMeeting()
         try await you.openCandra()
         you.opensMeeting(on: "Thursday", at: "15:00")
         await analyseAsYou(.radicalCandor)
-        await analyse(person: "Alex", as: .obnoxiousAggression)
-        await analyse(person: "Sam", as: .ruinousEmpathy)
+        await analyseThem(as: .obnoxiousAggression)
 
-        await analyse(person: "Alex", as: .manipulativeInsincerity)
+        await analyseThem(as: .manipulativeInsincerity)
 
         try await you.quitsAndReopensCandra()
         you.opensMeeting(on: "Thursday", at: "15:00")
         you.seeOverall(.radicalCandor)
-        you.switchesTo(person: "Alex")
+        you.switchesToThem()
         you.seeOverall(.manipulativeInsincerity)
-        you.switchesTo(person: "Sam")
-        you.seeOverall(.ruinousEmpathy)
     }
 
     private func answer(overall: Quadrant) {
         agent.willAnswer(
-            overall: overall, reliability: .medium, meetingType: "group call",
+            overall: overall, reliability: .medium, meetingType: "1:1",
             moments: [
                 .moment(at: "00:25", quote: "not good enough", quadrant: overall, why: "Shows it"),
                 .moment(at: "00:40", quote: "two priorities", quadrant: overall, why: "Shows it"),
@@ -151,7 +121,7 @@ final class AnalyseSomeoneElseSpecs {
 
     private func analyseAsYou(_ overall: Quadrant) async {
         agent.willAnswer(
-            overall: overall, reliability: .medium, meetingType: "group call",
+            overall: overall, reliability: .medium, meetingType: "1:1",
             moments: [
                 .moment(at: "00:10", quote: "where we stand", quadrant: overall, why: "Shows it"),
                 .moment(at: "00:55", quote: "send the plan", quadrant: overall, why: "Shows it"),
@@ -164,10 +134,5 @@ final class AnalyseSomeoneElseSpecs {
     private func analyseThem(as overall: Quadrant) async {
         answer(overall: overall)
         await you.analyseThem()
-    }
-
-    private func analyse(person: String, as overall: Quadrant) async {
-        answer(overall: overall)
-        await you.analyse(person: person)
     }
 }
