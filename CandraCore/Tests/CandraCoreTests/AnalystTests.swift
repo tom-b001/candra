@@ -108,12 +108,20 @@ struct AnalystTests {
         #expect(prompt.contains("There is no target number of moments and no balance of praise and problems to hit"))
         #expect(prompt.contains("every distinct moment worth coaching on"))
         #expect(prompt.contains("swearing, insults and dismissive remarks"))
-        #expect(prompt.contains("only quoting or reporting"))
+        #expect(prompt.contains("Skip words that are only quoted or reported from someone else."))
         #expect(prompt.contains("Group repeats of the same behaviour in one stretch into one moment"))
         #expect(prompt.contains("its timestamp is the first turn of the stretch"))
+        #expect(prompt.contains("Skip small talk and duplicates."))
+        #expect(prompt.contains("Flag every moment that needed work, however many"))
+        #expect(prompt.contains("In the summary, lead with what went well; that is tone, not a quota."))
         #expect(!prompt.contains("2 to 5"))
-        #expect(!prompt.contains("one or two moments"))
+        #expect(!prompt.contains("Flag one or two"))
         #expect(!prompt.contains("Lead with what went well."))
+    }
+
+    @Test func promptAsksForTheirOwnSwearingWhenAnalysingThem() {
+        let prompt = Analyst.prompt(for: Self.meeting, subject: .them)
+        #expect(prompt.contains("swearing, insults and dismissive remarks in their own words"))
     }
 
     @Test func rejectsMomentsOutOfOrder() throws {

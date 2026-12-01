@@ -59,8 +59,8 @@ extension Analyst {
             Give the moments in transcript order. There is no target number of moments and no balance of praise and \
             problems to hit: include every distinct moment worth coaching on, whether it went well or needed work. \
             A short routine call may have one or two; a long or heated one may have many more.
-            Always include swearing, insults and dismissive remarks in \(owner) own words. Skip words they are only \
-            quoting or reporting from someone else.
+            Always include swearing, insults and dismissive remarks in \(owner) own words. Skip words that are only \
+            quoted or reported from someone else.
             Group repeats of the same behaviour in one stretch into one moment: its timestamp is the first turn of the \
             stretch, and its "why" may name the span. Skip small talk and duplicates.
             Add a "pointer" to a moment only where a short pointer on what to do instead would help. \
