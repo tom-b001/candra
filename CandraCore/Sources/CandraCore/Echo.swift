@@ -4,11 +4,13 @@ import Foundation
 enum Echo {
     /// Whether your turn closely repeats Them's turn just before it. After lowering case and dropping punctuation and
     /// extra spaces, it does when your words appear, in order, in Them's (all of it, its start, its end or a stretch),
-    /// or when the two share most of their words. A longer line that only starts with Them's words is yours.
-    static func repeats(_ yours: String, _ theirs: String) -> Bool {
+    /// or when the two share most of their words. Hex may split Them's speech into turns around yours, so a repeat that
+    /// starts in Them's turn may run on into `next`, Them's turn just after. A longer line that only starts with Them's
+    /// words is yours.
+    static func repeats(_ yours: String, _ theirs: String, then next: String? = nil) -> Bool {
         let (you, them) = (words(in: yours), words(in: theirs))
         guard !you.isEmpty, !them.isEmpty else { return false }
-        if contains(them, you) { return true }
+        if startsWithin(them.count, of: them + words(in: next ?? ""), run: you) { return true }
         let (yourWords, theirWords) = (Set(you), Set(them))
         let shared = Double(yourWords.intersection(theirWords).count)
         return shared / Double(yourWords.union(theirWords).count) >= sharedWords
@@ -21,17 +23,22 @@ enum Echo {
         text.lowercased().filter { $0 != "'" && $0 != "’" }.split { !($0.isLetter || $0.isNumber) }
     }
 
-    private static func contains(_ words: [Substring], _ run: [Substring]) -> Bool {
+    /// Whether `run` appears, in order, in `words`, starting in its first `limit` words.
+    private static func startsWithin(_ limit: Int, of words: [Substring], run: [Substring]) -> Bool {
         guard run.count <= words.count else { return false }
-        return (0...(words.count - run.count)).contains { words[$0..<($0 + run.count)].elementsEqual(run) }
+        return (0...min(limit - 1, words.count - run.count)).contains {
+            words[$0..<($0 + run.count)].elementsEqual(run)
+        }
     }
 
-    /// The positions of your turns that echo the turn just before them.
+    /// The positions of your turns that echo Them's turn just before them.
     static func positions(in turns: [Turn]) -> Set<Int> {
         Set(
-            turns.indices.dropFirst().filter {
-                turns[$0].speaker == .you && turns[$0 - 1].speaker == .them
-                    && repeats(turns[$0].text, turns[$0 - 1].text)
+            turns.indices.dropFirst().filter { index in
+                let next = turns.indices.contains(index + 1) && turns[index + 1].speaker == .them
+                    ? turns[index + 1].text : nil
+                return turns[index].speaker == .you && turns[index - 1].speaker == .them
+                    && repeats(turns[index].text, turns[index - 1].text, then: next)
             })
     }
 }

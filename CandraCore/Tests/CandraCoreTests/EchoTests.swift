@@ -37,6 +37,12 @@ struct EchoTests {
         #expect(!Echo.repeats(yours, theirs))
     }
 
+    @Test func aRepeatThatStartsInThemsTurnMayRunOnIntoTheirNextTurn() {
+        #expect(Echo.repeats("we have a better plan for spring", "Today we have a better", then: "plan for spring. And more."))
+        #expect(!Echo.repeats("we have a better plan for spring", "Today we have a better"))
+        #expect(!Echo.repeats("plan for spring", "Today we have a better", then: "plan for spring. And more."))
+    }
+
     static func meeting(_ turns: [(Speaker, String)]) -> Meeting {
         Meeting(
             fileName: "m.md", title: "t", date: Date(timeIntervalSince1970: 0), duration: 600,
@@ -53,6 +59,14 @@ struct EchoTests {
             (.them, "Yes"),
         ])
         #expect(meeting.echoes == [2])
+    }
+
+    @Test func onlyThemsTurnJustAfterCanCarryTheRepeatOn() {
+        let meeting = Self.meeting([
+            (.them, "Today we have a better"), (.you, "we have a better plan for spring"), (.them, "plan for spring"),
+            (.them, "Today we have a better"), (.you, "we have a better plan for spring"), (.you, "plan for spring"),
+        ])
+        #expect(meeting.echoes == [1])
     }
 
     @Test func theNoteSaysHowManyLinesWereLeftOut() {
