@@ -23,18 +23,30 @@ The release build is ad-hoc signed (not notarised), so macOS asks for Documents-
 
 ### With mise (recommended)
 
-Add to `~/.config/mise/config.toml`:
+Add to `~/.config/mise/config.toml` (merge into your existing `[settings]` table if you have one):
 
 ```toml
+[settings]
+use_versions_host = false
+minimum_release_age_excludes = ["github:tom-b001/candra"]
+
 [tools."github:tom-b001/candra"]
 version = "latest"
 strip_components = 0
 postinstall = 'rm -rf /Applications/Candra.app && ditto "$MISE_TOOL_INSTALL_PATH/Candra.app" /Applications/Candra.app'
 ```
 
-Then `mise install` installs it to `/Applications/Candra.app`.
-If you install a brand-new release, mise may skip it because of its `minimum_release_age` setting (under `[settings]` in `config.toml`); wait, or lower it.
-To upgrade: `mise upgrade github:tom-b001/candra`.
+- `use_versions_host = false`: mise asks `mise-versions.jdx.dev` before GitHub, and that returns 404 for this repo unless you set this or configure a `GITHUB_TOKEN`.
+- `minimum_release_age_excludes`: lets mise see a brand-new Candra release immediately, without lowering the release-age guard for your other tools.
+
+Then:
+
+```sh
+mise install                          # first install, into /Applications/Candra.app
+mise outdated                         # check for a newer release
+mise upgrade github:tom-b001/candra   # upgrade to the latest release
+```
+
 Installed before to `~/Applications`? Delete `~/Applications/Candra.app` and re-pin the new one to the Dock.
 
 ### With the GitHub CLI
