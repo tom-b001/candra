@@ -23,7 +23,7 @@ The release build is ad-hoc signed (not notarised), so macOS asks for Documents-
 
 ### With mise (recommended)
 
-Add to `~/.config/mise/config.toml`:
+Add to `~/.config/mise/config.toml` (merge into your existing `[settings]` table if you have one):
 
 ```toml
 [settings]
@@ -37,7 +37,7 @@ postinstall = 'rm -rf /Applications/Candra.app && ditto "$MISE_TOOL_INSTALL_PATH
 ```
 
 - `use_versions_host = false`: mise asks `mise-versions.jdx.dev` before GitHub, and that returns 404 for this repo unless you set this or configure a `GITHUB_TOKEN`.
-- `minimum_release_age_excludes`: lets mise see a brand-new Candra release at once, without lowering the release-age guard for your other tools.
+- `minimum_release_age_excludes`: lets mise see a brand-new Candra release immediately, without lowering the release-age guard for your other tools.
 
 Then:
 
