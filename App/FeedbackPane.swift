@@ -61,7 +61,7 @@ struct FeedbackPane: View {
     }
 }
 
-/// "Feedback for Alex", so someone else's feedback is never mistaken for yours.
+/// "Feedback for Them", so someone else's feedback is never mistaken for yours.
 private struct SubjectBanner: View {
     let subject: AnalysisSubject
 
@@ -85,7 +85,6 @@ private extension AnalysisSubject {
         switch self {
         case .you: "No feedback yet. Press **Analyse** to get candor feedback on how you showed up."
         case .them: "No feedback for them yet. Press **Analyse** to get candor feedback on how they showed up."
-        case .named: "No feedback for \(displayName) yet. Press **Analyse** to get candor feedback on how \(displayName) showed up."
         }
     }
 }
@@ -93,7 +92,7 @@ private extension AnalysisSubject {
 private extension AnalysisError {
     /// The errors no second run can change: there is nothing in the meeting to analyse.
     static let nothingToAnalyseMessages: Set<String> = Set(
-        [AnalysisError.nothingOfYoursToAnalyse, .nothingOfTheirsToAnalyse, .nothingSaid].map(\.localizedDescription))
+        [AnalysisError.nothingOfYoursToAnalyse, .nothingOfTheirsToAnalyse].map(\.localizedDescription))
 }
 
 private struct RunningCard: View {
@@ -133,6 +132,7 @@ struct FeedbackView: View {
                         Text(feedback.overall.quadrant.meaning(for: subject))
                             .font(.title3.bold())
                         LinkedText(feedback.overall.summary)
+                            .fixedSize(horizontal: false, vertical: true)
                         ReliabilityView(feedback: feedback)
                             .padding(.top, 6)
                     }
@@ -158,11 +158,13 @@ struct FeedbackView: View {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text("•")
                     LinkedText(feedback.tips[index])
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
 
         LinkedText(feedback.cantShow)
+            .fixedSize(horizontal: false, vertical: true)
             .foregroundStyle(.secondary)
             .padding(.top, 8)
     }
@@ -179,6 +181,7 @@ private struct ReliabilityView: View {
                 LinkedText(feedback.reliability.note)
                 LinkedText("Meeting type: \(feedback.meetingType)")
             }
+            .fixedSize(horizontal: false, vertical: true)
             .padding(.top, 4)
         } label: {
             Text("Reliability: \(feedback.reliability.level.rawValue)")
@@ -241,9 +244,11 @@ private struct MomentView: View {
                         .foregroundStyle(.tertiary)
                     LinkedText(moment.why)
                 }
+                .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 10)
                 if let pointer = moment.pointer {
                     (Text("Pointer: ").bold() + Text(verbatim: pointer))
+                        .fixedSize(horizontal: false, vertical: true)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 6)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -251,6 +256,7 @@ private struct MomentView: View {
                         .padding(.top, 2)
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.vertical, 4)
         }
         .padding(6)
