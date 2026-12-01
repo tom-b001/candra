@@ -50,9 +50,9 @@ func render(pixels: Int) -> CGImage {
     /// A pixel at this size, in grid units, so small sizes keep crisp lines.
     let px = 1 / k
 
-    // Drop shadow under the tile.
+    // Drop shadow under the tile; shadows ignore the CTM, so they're in device pixels, y up.
     ctx.saveGState()
-    ctx.setShadow(offset: CGSize(width: 0, height: 12), blur: 28, color: color(0x000000, 0.35))
+    ctx.setShadow(offset: CGSize(width: 0, height: -12 * k), blur: 28 * k, color: color(0x000000, 0.35))
     ctx.addPath(shape)
     ctx.setFillColor(color(0x13161D))
     ctx.fillPath()
