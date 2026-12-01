@@ -195,6 +195,17 @@ public final class Agent: @unchecked Sendable {
         }
     }
 
+    /// The prompt names this person or role as who to coach.
+    public func wasToldToFocusOn(_ name: String, sourceLocation: SourceLocation = #_sourceLocation) {
+        guard let prompt = fake?.lastPrompt else {
+            Issue.record("The AI was not called", sourceLocation: sourceLocation)
+            return
+        }
+        if !prompt.contains("\"\(name)\"") {
+            Issue.record("The AI wasn't told to focus on \(name)", sourceLocation: sourceLocation)
+        }
+    }
+
     /// The prompt lists exactly these times (as seconds, the unit moments use) as the only ones a moment may use.
     public func wasToldMomentsMayOnlyBeAt(_ timestamps: [String], sourceLocation: SourceLocation = #_sourceLocation) {
         guard let prompt = fake?.lastPrompt else {

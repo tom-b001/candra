@@ -23,7 +23,7 @@ public final class AnalysisSession: @unchecked Sendable {
     }
 
     /// The state of a meeting, by its file name. A meeting never analysed, and with nothing readable saved, is idle.
-    public func state(of meeting: Meeting) -> AnalysisState {
+    public func state(of meeting: Meeting, subject: AnalysisSubject = .you) -> AnalysisState {
         lock.withLock { stateLocked(of: meeting) }
     }
 
@@ -35,26 +35,29 @@ public final class AnalysisSession: @unchecked Sendable {
     }
 
     /// The overall quadrant of the meeting's feedback, or nil when it has none (never analysed, running, failed).
-    public func overall(of meeting: Meeting) -> Quadrant? {
+    public func overall(of meeting: Meeting, subject: AnalysisSubject = .you) -> Quadrant? {
         guard case .result(let feedback) = state(of: meeting) else { return nil }
         return feedback.overall.quadrant
     }
 
+    /// The subjects with feedback saved for the meeting.
+    public func savedSubjects(of meeting: Meeting) -> [SavedSubject] { [] }
+
     /// Plain words saying the meeting's last feedback couldn't be saved, or nil.
-    public func saveProblem(of meeting: Meeting) -> String? {
+    public func saveProblem(of meeting: Meeting, subject: AnalysisSubject = .you) -> String? {
         lock.withLock { saveProblems[meeting.fileName] }
     }
 
     /// Runs the analyst over the meeting, unless it is already running. The old feedback is replaced
     /// by `running` while it runs, and the state ends as the new result or the error's plain words. A cancelled
     /// run puts the previous state back.
-    public func analyse(_ meeting: Meeting, using analyst: Analyst) async {
+    public func analyse(_ meeting: Meeting, subject: AnalysisSubject = .you, using analyst: Analyst) async {
         await analyse(meeting, making: { analyst })
     }
 
     /// As `analyse(_:using:)`, making the analyst once the meeting is running, so a failure to make
     /// it (such as no agent command) ends as the error's plain words too.
-    public func analyse(_ meeting: Meeting, making makeAnalyst: @Sendable () throws -> Analyst) async {
+    public func analyse(_ meeting: Meeting, subject: AnalysisSubject = .you, making makeAnalyst: @Sendable () throws -> Analyst) async {
         let before: (state: AnalysisState, saveProblem: String?)? = lock.withLock {
             let state = stateLocked(of: meeting)
             if case .running = state { return nil }

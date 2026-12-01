@@ -29,7 +29,7 @@ public struct Analyst: Sendable {
     }
 
     /// Asks the AI, once, about the meeting. A meeting where You said nothing never reaches it.
-    public func analyse(_ meeting: Meeting) async throws -> Feedback {
+    public func analyse(_ meeting: Meeting, subject: AnalysisSubject = .you) async throws -> Feedback {
         guard meeting.turns.contains(where: { $0.speaker == .you }) else {
             throw AnalysisError.nothingOfYoursToAnalyse
         }
