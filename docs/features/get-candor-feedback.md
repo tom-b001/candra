@@ -39,7 +39,7 @@ New `contract/feedback.md` (approved): the JSON the AI must return.
 | `reliability.note` | why, non-empty |
 | `meetingType` | the AI's guess (1:1, stand-up, large hybrid…), non-empty text |
 | `moments` | 2 to 5, in transcript order |
-| `moments[].timestamp` | seconds from the start; must equal the offset of one of You's turns |
+| `moments[].timestamp` | seconds from the start; must equal the offset of one of the allowed turns for the analysed subject (see `docs/features/analyse-someone-else.md`; You's turns for You) |
 | `moments[].quote` | non-empty; approximate |
 | `moments[].quadrant` | as `overall.quadrant` |
 | `moments[].care`, `moments[].challenge` | 0 to 1, required, agree with the quadrant; see `contract/feedback.md` and `see-where-your-moments-fell.md` |

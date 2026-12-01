@@ -8,8 +8,9 @@
 - **You / Them**: Hex's speaker labels. You is your microphone. Them is everyone else, merged.
 - **Analysis**: running one kind of AI review on a meeting. In the MVP the only kind is candor.
 - **Feedback**: the result of a candor analysis: an overall quadrant, moments, tips and reliability.
-- **Analysis session**: each meeting's analysis state (idle, running, result or error) while Candra is open. A meeting starts from its saved feedback, and a successful run is saved.
-- **Feedback store**: one JSON file per transcript (named `<transcript file name>.json`) in `~/Library/Application Support/Candra/`. An unreadable file counts as not analysed.
+- **Subject**: who an analysis coaches: You (the default), Them (unnamed, 1:1) or a named person or role. Each subject's feedback is saved and kept apart per meeting; only You's feeds the meeting list's mark.
+- **Analysis session**: each meeting's analysis state, per subject, (idle, running, result or error) while Candra is open. A meeting starts from its saved feedback, and a successful run is saved.
+- **Feedback store**: one JSON file per transcript and subject (`<transcript file name>.json` for You, `.them.json` for Them, `.subject-<slug>.json` for a named person, which also stores the name) in `~/Library/Application Support/Candra/`. An unreadable file counts as not analysed.
 - **AI command**: what Candra runs to ask the AI. A custom one chosen in Settings (kept under `AgentCommand`), else automatic: `~/.config/agents/bin/agentcmd`, then `claude`, `opencode`, `pi` (searching the `PATH` and the mise shims). Commands running `claude` or `pi` get the prompt on stdin; others get it as the last argument.
 - **Quadrant**: one of Radical Candor, Ruinous Empathy, Obnoxious Aggression or Manipulative
   Insincerity. It comes from two axes, Care Personally and Challenge Directly.
@@ -69,6 +70,12 @@
 - `you.seeNoScore()`: no number is shown for the verdict.
 - `you.seeNoFeedback()`: no feedback is shown.
 - `you.areToldNothingOfYoursToAnalyse()`: the message says so.
+- `you.switchesToYou()` / `you.switchesToThem()` / `you.switchesTo(person:)`: switch the open meeting's subject to You, Them or a named person (opening a meeting starts on You).
+- `you.analyseThem()` / `you.analyse(person:)`: analyse Them (unnamed, 1:1) / a named person or role.
+- `you.seeSavedSubjects(_:)`: the named people with feedback saved for the open meeting (besides You and Them), in order.
+- `you.areToldNothingOfTheirsToAnalyse()`: the message says so.
+- `you.seeOverall(_:)`: only the overall quadrant as shown.
+- `agent.wasToldToFocusOn(_:)`: the prompt names that person or role as who to coach.
 - `you.areToldAnalysisFailed(mentioning:)`: the message says it failed and names the agent's error.
 - `you.areToldAnswerWasRejected(mentioning:)`: the message says the answer couldn't be used (and, if given, what was wrong).
 - `otherHex()`: another Hex folder, with the same `hasMeeting`, `hasNoMeetings`, `savesMeeting` words as `hex`.
