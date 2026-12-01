@@ -61,7 +61,7 @@ struct FeedbackPane: View {
     }
 }
 
-/// "Feedback for Them", so someone else's feedback is never mistaken for yours.
+/// "Feedback for Them", so Them's feedback is never mistaken for yours.
 private struct SubjectBanner: View {
     let subject: AnalysisSubject
 

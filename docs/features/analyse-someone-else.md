@@ -54,7 +54,7 @@ coaching.
 - **You and Them only.** Hex only labels speakers `You` and `Them`, so the menu offers just
   those two.
 - **Them is one person, written as they/them/their.** Reads naturally in the feedback.
-- **Meeting list mark stays `You`-only.** Prevents Their quadrant from showing as your own mark
+- **Meeting list mark stays `You`-only.** Prevents their quadrant from showing as your own mark
   in the meeting list.
 
 ## Manual checks
