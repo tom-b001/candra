@@ -53,6 +53,19 @@ public struct ShownDot: Equatable, Sendable {
     }
 }
 
+/// One line of the breakdown under the headline: how many moments fell in a quadrant.
+public struct ShownCount: Equatable, Sendable, CustomStringConvertible {
+    public let quadrant: Quadrant
+    public let count: Int
+
+    public init(quadrant: Quadrant, count: Int) {
+        self.quadrant = quadrant
+        self.count = count
+    }
+
+    public var description: String { "\(count) \(quadrant)" }
+}
+
 /// Drives Candra in-process through CandraCore's top-level operations, as the app does.
 public final class CandraApp: @unchecked Sendable {
     private let shelf: MeetingShelf
@@ -152,6 +165,15 @@ public final class CandraApp: @unchecked Sendable {
         else { return nil }
         return feedback
     }
+
+    /// The verdict shown on the opened meeting's feedback, or nil if there is none.
+    public var verdict: Quadrant? { feedback?.overall.quadrant }
+
+    /// The headline over the opened meeting's feedback, or nil if there is none.
+    public var shownHeadline: String? { nil }
+
+    /// The breakdown under the headline, in the order shown.
+    public var shownBreakdown: [ShownCount] { [] }
 
     /// The note that the opened meeting's feedback couldn't be saved, or nil.
     public var saveMessage: String? { openedMeeting.flatMap { session.saveProblem(of: $0, subject: subject) } }

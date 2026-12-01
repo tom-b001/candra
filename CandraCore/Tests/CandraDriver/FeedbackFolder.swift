@@ -27,6 +27,18 @@ public final class FeedbackFolder: @unchecked Sendable {
         return true
     }
 
+    /// Rewrites the saved file's overall as Candra saved it before headlines: this quadrant (the AI's) and the summary,
+    /// with no headline. False when there is no saved file.
+    public func rewriteSavedFileAsBeforeHeadlines(forTranscript fileName: String, overall quadrant: String) throws -> Bool {
+        guard let file = savedFile(forTranscript: fileName),
+            var json = try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any],
+            let overall = json["overall"] as? [String: Any]
+        else { return false }
+        json["overall"] = ["quadrant": quadrant, "summary": overall["summary"] ?? ""]
+        try JSONSerialization.data(withJSONObject: json).write(to: file, options: .atomic)
+        return true
+    }
+
     /// Makes the folder read-only, so nothing can be saved in it.
     public func makeUnwritable() throws {
         try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
