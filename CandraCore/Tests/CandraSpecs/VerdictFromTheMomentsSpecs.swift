@@ -37,6 +37,37 @@ final class VerdictFromTheMomentsSpecs {
         you.seeMeetingMarkedAnalysed(on: "Thursday", at: "09:30", as: .ruinousEmpathy)
     }
 
+    @Test("S5 the quadrant with the most moments is the verdict, even when the others are stronger")
+    func s5() async throws {
+        hex.hasMeeting(on: "Thursday", at: "09:30", saying: [
+            .you("Let's agree the scope today.", at: "00:10"),
+            .you("Take all the time you need.", at: "00:40"),
+            .you("Can you own the rollout?", at: "01:10"),
+            .you("Don't worry if it slips.", at: "01:40"),
+            .you("Send me the plan by Monday.", at: "02:10"),
+        ])
+        agent.willAnswer(
+            overall: .ruinousEmpathy, reliability: .high, meetingType: "1:1",
+            moments: [
+                .moment(at: "00:10", quote: "agree the scope", quadrant: .radicalCandor, why: "Clear, kind",
+                        care: 0.55, challenge: 0.55),
+                .moment(at: "00:40", quote: "all the time you need", quadrant: .ruinousEmpathy, why: "No ask",
+                        care: 0.9, challenge: 0.1),
+                .moment(at: "01:10", quote: "own the rollout", quadrant: .radicalCandor, why: "Direct ask",
+                        care: 0.55, challenge: 0.55),
+                .moment(at: "01:40", quote: "if it slips", quadrant: .ruinousEmpathy, why: "Lets it slide",
+                        care: 0.9, challenge: 0.1),
+                .moment(at: "02:10", quote: "the plan by Monday", quadrant: .radicalCandor, why: "Sets a date",
+                        care: 0.55, challenge: 0.55),
+            ],
+            tips: ["Keep the date", "Say what slipping costs"])
+        try await you.openCandra()
+        you.opensMeeting(on: "Thursday", at: "09:30")
+        await you.analyseTheMeeting()
+        you.seeOverall(.radicalCandor)
+        you.seeMeetingMarkedAnalysed(on: "Thursday", at: "09:30", as: .radicalCandor)
+    }
+
     @Test("S2 a breakdown counts the moments in each quadrant, most first, leaving out empty quadrants")
     func s2() async throws {
         hex.hasMeeting(on: "Thursday", at: "09:30", saying: [

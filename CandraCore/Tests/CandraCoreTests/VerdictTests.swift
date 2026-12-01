@@ -15,32 +15,49 @@ struct VerdictTests {
             tips: ["a", "b"], cantShow: "c")
     }
 
-    @Test("S1 the verdict is where the mean care and mean challenge of the moments fall")
-    func theVerdictIsTheMeanOfTheMoments() {
+    @Test("S1 the verdict is the quadrant with the most moments")
+    func theVerdictIsTheQuadrantWithTheMostMoments() {
         let mostlySoft = feedback([
             (.ruinousEmpathy, 0.8, 0.2), (.ruinousEmpathy, 0.7, 0.3), (.ruinousEmpathy, 0.9, 0.1),
             (.radicalCandor, 0.8, 0.8), (.radicalCandor, 0.7, 0.9),
         ])
         #expect(mostlySoft.verdict == .ruinousEmpathy)
-        #expect(feedback([(.obnoxiousAggression, 0.1, 0.9), (.radicalCandor, 0.7, 0.7)]).verdict == .obnoxiousAggression)
         #expect(feedback([(.manipulativeInsincerity, 0.2, 0.2)]).verdict == .manipulativeInsincerity)
-        #expect(feedback([(.radicalCandor, 0.6, 0.6)]).verdict == .radicalCandor)
+        #expect(feedback([(.obnoxiousAggression, 0.1, 0.9), (.obnoxiousAggression, 0.2, 0.6), (.radicalCandor, 0.9, 0.9)])
+            .verdict == .obnoxiousAggression)
     }
 
-    @Test("S1 a few extreme moments can outweigh more mild ones: the mean, not the count, decides")
-    func theMeanNotTheCountDecides() {
+    @Test("S5 the count decides, even when the mean care and challenge fall elsewhere")
+    func theCountNotTheMeanDecides() {
         let verdict = feedback([
-            (.ruinousEmpathy, 0.6, 0.45), (.ruinousEmpathy, 0.6, 0.45), (.ruinousEmpathy, 0.6, 0.45),
-            (.radicalCandor, 0.9, 1.0), (.radicalCandor, 0.9, 1.0),
+            (.radicalCandor, 0.55, 0.55), (.radicalCandor, 0.55, 0.55), (.radicalCandor, 0.55, 0.55),
+            (.ruinousEmpathy, 0.9, 0.1), (.ruinousEmpathy, 0.9, 0.1),
         ]).verdict
         #expect(verdict == .radicalCandor)
     }
 
-    @Test("S1 a mean of exactly 0.5 counts as low")
-    func exactlyHalfCountsAsLow() {
+    @Test("S1 a tie for the most moments goes to the quadrant the mean care and challenge fall in")
+    func aTieGoesToTheMean() {
+        #expect(feedback([(.radicalCandor, 0.9, 0.9), (.ruinousEmpathy, 0.75, 0.25)]).verdict == .radicalCandor)
+        #expect(feedback([(.radicalCandor, 0.6, 0.6), (.ruinousEmpathy, 0.9, 0.1)]).verdict == .ruinousEmpathy)
+        let tiedWithASingle = feedback([
+            (.obnoxiousAggression, 0.1, 0.9), (.obnoxiousAggression, 0.1, 0.9), (.radicalCandor, 0.6, 0.6),
+            (.radicalCandor, 0.6, 0.6), (.ruinousEmpathy, 0.9, 0.1),
+        ])
+        #expect(tiedWithASingle.verdict == .obnoxiousAggression)
+    }
+
+    @Test("S1 in a tie, a mean of exactly 0.5 counts as low")
+    func inATieExactlyHalfCountsAsLow() {
         #expect(feedback([(.ruinousEmpathy, 0.75, 0.25), (.radicalCandor, 0.75, 0.75)]).verdict == .ruinousEmpathy)
         #expect(feedback([(.obnoxiousAggression, 0.25, 0.75), (.radicalCandor, 0.75, 0.75)]).verdict == .obnoxiousAggression)
-        #expect(feedback([(.ruinousEmpathy, 0.75, 0.25), (.obnoxiousAggression, 0.25, 0.75)]).verdict == .manipulativeInsincerity)
+        #expect(Quadrant.at(care: 0.8, challenge: 0.5000000000000001) == .ruinousEmpathy)
+    }
+
+    @Test("S1 a tie the mean doesn't settle goes to the first in the 2×2's order")
+    func aTieTheMeanDoesntSettleKeepsTheOrder() {
+        #expect(feedback([(.obnoxiousAggression, 0.25, 0.75), (.ruinousEmpathy, 0.75, 0.25)]).verdict == .ruinousEmpathy)
+        #expect(feedback([(.manipulativeInsincerity, 0.2, 0.2), (.radicalCandor, 0.9, 0.6)]).verdict == .radicalCandor)
     }
 
     @Test("S2 the breakdown counts each quadrant with moments, most first, ties in the 2×2's order")
@@ -60,14 +77,6 @@ struct VerdictTests {
         let text = feedback([(.ruinousEmpathy, 0.8, 0.2), (.radicalCandor, 0.8, 0.8), (.ruinousEmpathy, 0.8, 0.2)])
             .breakdownText
         #expect(text == "2 Ruinous Empathy · 1 Radical Candor")
-    }
-
-    @Test("S1 a mean a rounding error away from 0.5 still counts as exactly 0.5")
-    func aRoundingErrorAboveHalfCountsAsLow() {
-        let moments: [(Quadrant, care: Double, challenge: Double)] = [
-            (.ruinousEmpathy, 0.8, 0.4), (.radicalCandor, 0.8, 0.8), (.ruinousEmpathy, 0.8, 0.3),
-        ]
-        #expect(feedback(moments).verdict == .ruinousEmpathy)
     }
 
     @Test("S3 the headline is the AI's line for the meeting")
