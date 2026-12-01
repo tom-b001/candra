@@ -28,11 +28,11 @@ enum Echo {
     }
 
     /// How many of your words in a row must be a stretch of Them's turn.
-    static let runWords = 3
+    private static let runWords = 3
     /// The share of your distinct words that must then be in Them's turn and the one just after.
-    static let heardWords = 0.8
+    private static let heardWords = 0.8
     /// Otherwise, the share of the two turns' distinct words they must have in common.
-    static let sharedWords = 0.6
+    private static let sharedWords = 0.6
 
     private static func words(in text: String) -> [Substring] {
         text.lowercased().filter { $0 != "'" && $0 != "’" }.split { !($0.isLetter || $0.isNumber) }
