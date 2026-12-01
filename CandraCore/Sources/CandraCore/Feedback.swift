@@ -50,6 +50,23 @@ public struct Moment: Codable, Equatable, Sendable {
         self.challenge = challenge
     }
 
+    private enum CodingKeys: String, CodingKey {
+        case timestamp, quote, quadrant, why, pointer, care, challenge
+    }
+
+    /// A blank (empty or whitespace) pointer counts as none.
+    public init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        timestamp = try values.decode(Int.self, forKey: .timestamp)
+        quote = try values.decode(String.self, forKey: .quote)
+        quadrant = try values.decode(Quadrant.self, forKey: .quadrant)
+        why = try values.decode(String.self, forKey: .why)
+        let pointer = try values.decodeIfPresent(String.self, forKey: .pointer)
+        self.pointer = pointer?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == true ? nil : pointer
+        care = try values.decode(Double.self, forKey: .care)
+        challenge = try values.decode(Double.self, forKey: .challenge)
+    }
+
     /// The timestamp as "mm:ss", or "h:mm:ss" from an hour up.
     public var timestampText: String { Meeting.clock(TimeInterval(timestamp)) }
 }
