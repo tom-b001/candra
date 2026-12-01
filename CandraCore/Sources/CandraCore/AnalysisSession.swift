@@ -21,6 +21,7 @@ public final class AnalysisSession: @unchecked Sendable {
     private var states: [Key: AnalysisState] = [:]
     private var saveProblems: [Key: String] = [:]
     private var dismissals: [Key: Set<Int>] = [:]
+    private var dismissalProblems: [Key: String] = [:]
     private let store: FeedbackStore?
 
     /// Without a store, nothing is saved.
@@ -89,17 +90,19 @@ public final class AnalysisSession: @unchecked Sendable {
         guard let changed, let store else { return }
         do {
             try store.saveDismissed(changed, fileName: meeting.fileName, subject: subject)
+            lock.withLock { dismissalProblems[key] = nil }
         } catch {
             lock.withLock {
-                saveProblems[key] =
+                dismissalProblems[key] =
                     "Dismissed moments couldn't be saved (\(error.localizedDescription)), so they will be back when you quit."
             }
         }
     }
 
-    /// Plain words saying the meeting's last feedback couldn't be saved, or nil.
+    /// Plain words saying the meeting's last feedback, or else its last change of dismissed moments, couldn't be
+    /// saved, or nil.
     public func saveProblem(of meeting: Meeting, subject: AnalysisSubject = .you) -> String? {
-        lock.withLock { saveProblems[key(meeting, subject)] }
+        lock.withLock { saveProblems[key(meeting, subject)] ?? dismissalProblems[key(meeting, subject)] }
     }
 
     /// Runs the analyst over the meeting, unless it is already running. The old feedback is replaced
@@ -128,6 +131,7 @@ public final class AnalysisSession: @unchecked Sendable {
             lock.withLock {
                 states[key] = .result(feedback)
                 dismissals[key] = []
+                dismissalProblems[key] = nil
             }
         } catch AnalysisError.cancelled {
             lock.withLock {

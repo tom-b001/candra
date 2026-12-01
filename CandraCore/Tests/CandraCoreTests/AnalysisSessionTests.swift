@@ -127,4 +127,22 @@ struct AnalysisSessionRunTests {
         #expect(session.dismissed(in: Self.meeting) == [])
         #expect(AnalysisSession(store: FeedbackStore(folder: folder)).dismissed(in: Self.meeting) == [])
     }
+
+    @Test func aDismissalThatCantBeSavedIsReportedUntilOneIs() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "session-\(UUID().uuidString)")
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.path)
+            try? FileManager.default.removeItem(at: folder)
+        }
+        let session = AnalysisSession(store: FeedbackStore(folder: folder))
+        await session.analyse(
+            Self.meeting, using: Analyst(command: try Self.script("cat <<'EOF'\n\(AnalystTests.answer)\nEOF\n")))
+        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: folder.path)
+        session.dismiss(momentAt: 0, of: Self.meeting)
+        #expect(session.dismissed(in: Self.meeting) == [0])
+        #expect(session.saveProblem(of: Self.meeting)?.contains("Dismissed moments couldn't be saved") == true)
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.path)
+        session.restore(momentAt: 0, of: Self.meeting)
+        #expect(session.saveProblem(of: Self.meeting) == nil)
+    }
 }

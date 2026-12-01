@@ -285,6 +285,10 @@ private struct MomentView: View {
                 isHovered = hovering
                 if hovering { NSCursor.pointingHand.push() } else { NSCursor.pop() }
             }
+            // Dismissing removes the card under the pointer, which may never get the hover's end.
+            .onDisappear {
+                if isHovered { NSCursor.pop() }
+            }
     }
 
     private var content: some View {

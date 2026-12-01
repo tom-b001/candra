@@ -19,11 +19,14 @@ You can dismiss it, so it stops counting, and bring it back if you change your m
   meeting list's mark (and the Them menu's dot).
 - With moments dismissed, the Moments heading shows "N dismissed · Show". Show lists them in place, faded, each with
   **Restore** (and "Restore Moment" in its context menu); Hide puts them away again.
+- The AI's headline, summary and tips stay as it wrote them (its words for the whole meeting); only what Candra works
+  out from the moments changes.
 - If every moment is dismissed there is nothing left to judge: the feedback says so and suggests Analyse again, with no
   verdict, headline or 2×2. The meeting list has no mark for it.
 - Dismissals are kept per meeting and subject (You and Them apart), survive quitting Candra, and are cleared when
   Analyse again succeeds (the new answer's moments all show). A cancelled or failed run leaves them alone.
-- If dismissing can't be saved, the feedback says so; the dismissal holds until Candra quits.
+- If dismissing can't be saved, the feedback says so (until a later dismiss or restore is saved); the dismissal holds
+  until Candra quits.
 
 ## Design
 

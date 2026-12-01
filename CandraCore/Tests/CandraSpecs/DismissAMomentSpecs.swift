@@ -28,6 +28,7 @@ final class DismissAMomentSpecs {
     @Test("S1 a dismissed moment leaves the list, and the verdict and breakdown are worked out without it")
     func s1() async throws {
         try await analysedMeeting()
+        // Two each way: the tie goes to Obnoxious Aggression, where the moments' mean care and challenge fall.
         you.seeOverall(.obnoxiousAggression)
         you.dismissesMoment(at: "00:40")
         you.seeMoments([
@@ -97,6 +98,7 @@ final class DismissAMomentSpecs {
         you.dismissesMoment(at: "00:40")
         you.dismissesMoment(at: "01:10")
         you.dismissesMoment(at: "01:40")
+        you.seeMoments([])
         you.areToldNothingIsLeftToJudge()
         you.seeMeetingNotMarked(on: "Thursday", at: "10:01")
     }
