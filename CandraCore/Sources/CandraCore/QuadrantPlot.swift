@@ -97,7 +97,7 @@ public struct QuadrantPlot: Equatable, Sendable {
             guard let best = seats.indices.min(by: {
                 hypot(seats[$0].x - dots[index].x, seats[$0].y - dots[index].y)
                     < hypot(seats[$1].x - dots[index].x, seats[$1].y - dots[index].y)
-            }) else { break }
+            }) else { break }  // More dots than seats: the rest stay where nudging left them.
             dots[index].x = seats[best].x
             dots[index].y = seats[best].y
             seats.remove(at: best)

@@ -646,6 +646,10 @@ public final class You: @unchecked Sendable {
             Issue.record("You haven't opened Candra", sourceLocation: sourceLocation)
             return
         }
+        guard candra.feedback != nil else {
+            Issue.record("You see no 2×2 to check for overlapping dots", sourceLocation: sourceLocation)
+            return
+        }
         let overlapping = candra.overlappingDots
         if !overlapping.isEmpty {
             Issue.record("You see dots overlapping: \(overlapping)", sourceLocation: sourceLocation)
@@ -656,6 +660,10 @@ public final class You: @unchecked Sendable {
     public func seeEveryDotInItsQuadrant(sourceLocation: SourceLocation = #_sourceLocation) {
         guard let candra else {
             Issue.record("You haven't opened Candra", sourceLocation: sourceLocation)
+            return
+        }
+        guard candra.feedback != nil else {
+            Issue.record("You see no 2×2 to check the dots' quadrants on", sourceLocation: sourceLocation)
             return
         }
         let strays = candra.dotsOutsideTheirQuadrant

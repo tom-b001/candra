@@ -213,7 +213,7 @@ public final class CandraApp: @unchecked Sendable {
         return dots.indices.flatMap { i in
             dots.indices.filter { $0 > i }.compactMap { j -> [Int]? in
                 let (dx, dy) = (dots[j].x - dots[i].x, dots[j].y - dots[i].y)
-                return (dx * dx + dy * dy).squareRoot() < QuadrantPlot.dotSize * 0.99 ? [dots[i].number, dots[j].number] : nil
+                return (dx * dx + dy * dy).squareRoot() < QuadrantPlot.dotSize * 0.999 ? [dots[i].number, dots[j].number] : nil
             }
         }
     }
@@ -221,9 +221,10 @@ public final class CandraApp: @unchecked Sendable {
     /// The numbers of the dots that are not wholly inside their moment's quadrant.
     public var dotsOutsideTheirQuadrant: [Int] {
         let r = QuadrantPlot.dotSize / 2
+        let moments = feedback?.moments ?? []
         return (feedback.map(QuadrantPlot.init)?.dots ?? []).filter { dot in
             let (moreCare, moreChallenge) =
-                switch dot.quadrant {
+                switch moments[dot.number - 1].quadrant {
                 case .radicalCandor: (true, true)
                 case .ruinousEmpathy: (true, false)
                 case .obnoxiousAggression: (false, true)
