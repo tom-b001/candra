@@ -58,6 +58,7 @@ public final class CandraApp: @unchecked Sendable {
     private let shelf: MeetingShelf
     private let session: AnalysisSession
     private var selection: Int?
+    private var subject: AnalysisSubject = .you
     private let commandSetting: AgentCommandSetting
 
     public init(hexFolder: URL, settings: any SettingsStore, feedbackFolder: URL) {
@@ -95,13 +96,28 @@ public final class CandraApp: @unchecked Sendable {
         else { throw MeetingLibraryError.meetingNotFound("\(day) \(time)") }
         try shelf.open(fileName: meeting.fileName)
         selection = nil
+        subject = .you
+    }
+
+    /// Switches the opened meeting to show and analyse this subject.
+    public func switchTo(_ subject: AnalysisSubject) {
+        self.subject = subject
+        selection = nil
+    }
+
+    /// The people saved for the opened meeting as named, in the order the subject menu lists them.
+    public var savedPeople: [String] {
+        guard let openedMeeting else { return [] }
+        return session.savedSubjects(of: openedMeeting).compactMap {
+            if case .named(let name) = $0.subject { name } else { nil }
+        }
     }
 
     /// Presses Analyse on the opened meeting, running `command` as the agent.
     public func analyse(using command: [String]) async {
         guard let openedMeeting else { return }
         selection = nil
-        await session.analyse(openedMeeting, using: Analyst(command: command))
+        await session.analyse(openedMeeting, subject: subject, using: Analyst(command: command))
     }
 
     /// Presses Analyse on the opened meeting, finding the agent as the app does, on this machine.
@@ -110,7 +126,7 @@ public final class CandraApp: @unchecked Sendable {
         selection = nil
         let custom = commandSetting.custom
         await session.analyse(
-            openedMeeting,
+            openedMeeting, subject: subject,
             making: {
                 let command = try AgentCommand.resolve(
                     custom: custom, agentcmd: machine.agentcmd, searchPath: machine.searchPath)
@@ -140,17 +156,18 @@ public final class CandraApp: @unchecked Sendable {
 
     /// The opened meeting's feedback as shown, or nil if there is none.
     public var feedback: Feedback? {
-        guard let openedMeeting, case .result(let feedback) = session.state(of: openedMeeting) else { return nil }
+        guard let openedMeeting, case .result(let feedback) = session.state(of: openedMeeting, subject: subject)
+        else { return nil }
         return feedback
     }
 
     /// The note that the opened meeting's feedback couldn't be saved, or nil.
-    public var saveMessage: String? { openedMeeting.flatMap(session.saveProblem(of:)) }
+    public var saveMessage: String? { openedMeeting.flatMap { session.saveProblem(of: $0, subject: subject) } }
 
     /// The opened meeting's analysis error as shown, or "No meeting is open".
     public var analysisMessage: String? {
         guard let openedMeeting else { return "No meeting is open" }
-        guard case .error(let message) = session.state(of: openedMeeting) else { return nil }
+        guard case .error(let message) = session.state(of: openedMeeting, subject: subject) else { return nil }
         return message
     }
 

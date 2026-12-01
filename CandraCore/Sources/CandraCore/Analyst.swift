@@ -2,6 +2,8 @@ import Foundation
 
 public enum AnalysisError: Error, Equatable, LocalizedError {
     case nothingOfYoursToAnalyse
+    case nothingOfTheirsToAnalyse
+    case nothingSaid
     case agentFailed(String)
     case noAgentFound
     case invalidAnswer(String)
@@ -10,6 +12,8 @@ public enum AnalysisError: Error, Equatable, LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .nothingOfYoursToAnalyse: "There is nothing of yours to analyse in this meeting."
+        case .nothingOfTheirsToAnalyse: "There is nothing of theirs to analyse in this meeting."
+        case .nothingSaid: "Nothing was said in this meeting, so there is nothing to analyse."
         case .agentFailed(let error): "The analysis failed: \(error)"
         case .noAgentFound:
             "No AI agent was found. Install claude, opencode or pi, or set an AI command in Settings."
@@ -28,24 +32,29 @@ public struct Analyst: Sendable {
         self.command = command
     }
 
-    /// Asks the AI, once, about the meeting. A meeting where You said nothing never reaches it.
-    public func analyse(_ meeting: Meeting) async throws -> Feedback {
-        guard meeting.turns.contains(where: { $0.speaker == .you }) else {
-            throw AnalysisError.nothingOfYoursToAnalyse
+    /// Asks the AI, once, about the meeting. A meeting where the subject said nothing never reaches it: for a
+    /// named person that means a meeting with no turns at all, as anyone may be speaking under either label.
+    public func analyse(_ meeting: Meeting, subject: AnalysisSubject = .you) async throws -> Feedback {
+        guard !Self.allowedTimes(in: meeting, for: subject).isEmpty else {
+            switch subject {
+            case .you: throw AnalysisError.nothingOfYoursToAnalyse
+            case .them: throw AnalysisError.nothingOfTheirsToAnalyse
+            case .named: throw AnalysisError.nothingSaid
+            }
         }
         let answer: String
         do {
-            answer = try await AgentProcess(command: command).run(prompt: Self.prompt(for: meeting))
+            answer = try await AgentProcess(command: command).run(prompt: Self.prompt(for: meeting, subject: subject))
         } catch let failure as AgentProcess.Failure {
             throw Task.isCancelled ? AnalysisError.cancelled : AnalysisError.agentFailed(failure.message)
         }
         if Task.isCancelled { throw AnalysisError.cancelled }
-        return try Self.feedback(from: answer, for: meeting)
+        return try Self.feedback(from: answer, for: meeting, subject: subject)
     }
 
     /// Reads the AI's answer against the contract (`contract/feedback.md`), stripping a markdown code
     /// fence if it has one. Any break rejects the whole answer, with the reason in plain words.
-    static func feedback(from answer: String, for meeting: Meeting) throws -> Feedback {
+    static func feedback(from answer: String, for meeting: Meeting, subject: AnalysisSubject = .you) throws -> Feedback {
         var text = answer.trimmingCharacters(in: .whitespacesAndNewlines)
         if text.hasPrefix("```") {
             text = String(text.drop(while: { $0 != "\n" }).dropFirst())
@@ -59,14 +68,26 @@ public struct Analyst: Sendable {
         } catch {
             throw AnalysisError.invalidAnswer("it wasn't JSON")
         }
-        let yourTimes = Set(meeting.turns.filter { $0.speaker == .you }.map { $0.offset })
-        if let problem = Self.problem(with: feedback, yourTimes: yourTimes) { throw AnalysisError.invalidAnswer(problem) }
+        let allowed = Set(Self.allowedTimes(in: meeting, for: subject))
+        if let problem = Self.problem(with: feedback, allowedTimes: allowed, subject: subject) { throw AnalysisError.invalidAnswer(problem) }
         return feedback
     }
 
-    /// What breaks the contract in this feedback, in plain words, or nil. Without `yourTimes` (the offsets of
-    /// your turns) a moment's time isn't checked against the meeting.
-    static func problem(with feedback: Feedback, yourTimes: Set<Int>?) -> String? {
+    /// The offsets of the turns a moment may cite when coaching the subject, in order: You's turns for You, Them's for
+    /// Them, and every turn for a named person (their words may sit under either label).
+    static func allowedTimes(in meeting: Meeting, for subject: AnalysisSubject) -> [Int] {
+        let turns: [Turn] =
+            switch subject {
+            case .you: meeting.turns.filter { $0.speaker == .you }
+            case .them: meeting.turns.filter { $0.speaker == .them }
+            case .named: meeting.turns
+            }
+        return Set(turns.map(\.offset)).sorted()
+    }
+
+    /// What breaks the contract in this feedback, in plain words, or nil. Without `allowedTimes` (the offsets of the
+    /// subject's turns) a moment's time isn't checked against the meeting.
+    static func problem(with feedback: Feedback, allowedTimes: Set<Int>?, subject: AnalysisSubject = .you) -> String? {
         func blank(_ text: String) -> Bool { text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
         if blank(feedback.overall.summary) { return "the overall summary is empty" }
         if blank(feedback.reliability.note) { return "the reliability note is empty" }
@@ -86,8 +107,14 @@ public struct Analyst: Sendable {
             if !moment.quadrant.agrees(care: moment.care, challenge: moment.challenge) {
                 return "\(number) is \(moment.quadrant.rawValue), which doesn't match its care and challenge"
             }
-            if let yourTimes, !yourTimes.contains(moment.timestamp) {
-                return "\(number) is at \(moment.timestampText), when you didn't speak"
+            if let allowedTimes, !allowedTimes.contains(moment.timestamp) {
+                let why =
+                    switch subject {
+                    case .you: "when you didn't speak"
+                    case .them: "when they didn't speak"
+                    case .named: "which isn't a turn in this meeting"
+                    }
+                return "\(number) is at \(moment.timestampText), \(why)"
             }
             if index > 0, moment.timestamp < feedback.moments[index - 1].timestamp {
                 return "the moments aren't in transcript order"

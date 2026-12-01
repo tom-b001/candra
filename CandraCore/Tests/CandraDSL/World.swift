@@ -3,6 +3,9 @@ import CandraDriver
 import Foundation
 import Testing
 
+/// The four quadrants, for specs that pass one between their own steps.
+public typealias Quadrant = CandraCore.Quadrant
+
 /// The world a spec runs in: Hex's folder of transcripts, and you, using Candra.
 public func world() -> (Hex, You) {
     let hex = Hex()
@@ -147,6 +150,72 @@ public final class You: @unchecked Sendable {
             return
         }
         candra.chooseHexFolder(other.folder.url)
+    }
+
+    /// You switch the opened meeting to your own feedback.
+    public func switchesToYou(sourceLocation: SourceLocation = #_sourceLocation) {
+        switchTo(.you, sourceLocation: sourceLocation)
+    }
+
+    /// You switch the opened meeting to the other side's feedback (unnamed, 1:1).
+    public func switchesToThem(sourceLocation: SourceLocation = #_sourceLocation) {
+        switchTo(.them, sourceLocation: sourceLocation)
+    }
+
+    /// You switch the opened meeting to a named person or role's feedback.
+    public func switchesTo(person: String, sourceLocation: SourceLocation = #_sourceLocation) {
+        switchTo(.named(person), sourceLocation: sourceLocation)
+    }
+
+    private func switchTo(_ subject: AnalysisSubject, sourceLocation: SourceLocation) {
+        guard let candra else {
+            Issue.record("You haven't opened Candra", sourceLocation: sourceLocation)
+            return
+        }
+        candra.switchTo(subject)
+    }
+
+    /// You analyse Them (unnamed, 1:1) in the opened meeting.
+    public func analyseThem(sourceLocation: SourceLocation = #_sourceLocation) async {
+        switchTo(.them, sourceLocation: sourceLocation)
+        await analyseTheMeeting(sourceLocation: sourceLocation)
+    }
+
+    /// You analyse a named person or role in the opened meeting.
+    public func analyse(person: String, sourceLocation: SourceLocation = #_sourceLocation) async {
+        switchTo(.named(person), sourceLocation: sourceLocation)
+        await analyseTheMeeting(sourceLocation: sourceLocation)
+    }
+
+    /// The people saved for the opened meeting (besides You and Them), in order.
+    public func seeSavedPeople(_ expected: [String], sourceLocation: SourceLocation = #_sourceLocation) {
+        let shown = candra?.savedPeople ?? []
+        if shown != expected {
+            Issue.record("You see saved people \(shown), expected \(expected)", sourceLocation: sourceLocation)
+        }
+    }
+
+    /// The message says there is nothing of theirs to analyse.
+    public func areToldNothingOfTheirsToAnalyse(sourceLocation: SourceLocation = #_sourceLocation) {
+        let message = candra?.analysisMessage ?? ""
+        if !message.contains("nothing of theirs to analyse") {
+            Issue.record(
+                "You were told \(message.isEmpty ? "nothing" : message), expected there is nothing of theirs to analyse",
+                sourceLocation: sourceLocation)
+        }
+    }
+
+    /// The overall quadrant as shown.
+    public func seeOverall(_ quadrant: Quadrant, sourceLocation: SourceLocation = #_sourceLocation) {
+        guard let feedback = candra?.feedback else {
+            Issue.record(
+                "You see no feedback (\(candra?.analysisMessage ?? "no message"))", sourceLocation: sourceLocation)
+            return
+        }
+        if feedback.overall.quadrant != quadrant {
+            Issue.record(
+                "You see \(feedback.overall.quadrant) overall, expected \(quadrant)", sourceLocation: sourceLocation)
+        }
     }
 
     /// You press "Use default" in Settings.

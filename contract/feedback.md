@@ -32,7 +32,7 @@ prompt (`docs/features/get-candor-feedback.md`) and asks for exactly this.
 | `reliability.note` | why, non-empty |
 | `meetingType` | the AI's guess (1:1, stand-up, large hybrid…), non-empty text |
 | `moments` | 2 to 5, in transcript order |
-| `moments[].timestamp` | seconds from the start; must equal the offset of one of You's turns |
+| `moments[].timestamp` | seconds from the start; must equal the offset of one of the allowed turns for the analysed subject: You's turns for You, Them's turns for Them, any turn in the meeting for a named person or role |
 | `moments[].quote` | non-empty; approximate |
 | `moments[].quadrant` | as `overall.quadrant` |
 | `moments[].care`, `moments[].challenge` | numbers from 0 to 1, required; challenge is the horizontal axis (more is further right), care the vertical (more is higher). They place the moment's dot and are never shown |
