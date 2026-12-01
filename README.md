@@ -1,12 +1,25 @@
 # Candra
 
-A macOS app that analyses Hex meeting transcripts. The MVP coaches you against the Radical Candor framework.
+Candra is a Mac app that turns your Hex meeting transcripts into [Radical Candor](https://www.radicalcandor.com/) coaching.
+
+It reads your transcripts, then asks your own AI CLI to find the moments that matter. For each one you get:
+
+- a timestamped quote from the meeting
+- its place on the Radical Candor 2x2 (care personally, challenge directly)
+- a short pointer where one helps
+- 2–3 tips drawn from the patterns across moments
+
+The feedback is saved locally. Candra only reads the Hex folder; it never changes it.
+
+## Requirements
+
+- macOS 14+ on Apple silicon
+- Hex, which makes the meeting transcripts
+- One supported AI CLI, installed and signed in: `claude` (Claude Code), `opencode` or `pi`
 
 ## Install
 
-Candra needs macOS 14+ on Apple silicon. The release build is ad-hoc signed (not notarised), so macOS asks for Documents-folder access again after each upgrade.
-While the repo is private, mise and `gh` need a GitHub token with access to it (`gh auth login`; for mise add
-`[settings.github] credential_command = 'gh auth token --hostname "$MISE_CREDENTIAL_HOST"'`).
+The release build is ad-hoc signed (not notarised), so macOS asks for Documents-folder access again after each upgrade.
 
 ### With mise (recommended)
 
@@ -20,6 +33,7 @@ postinstall = 'mkdir -p ~/Applications && rm -rf ~/Applications/Candra.app && di
 ```
 
 Then `mise install` installs it to `~/Applications/Candra.app`.
+If you install a brand-new release, mise may skip it because of `minimum_release_age`; wait, or set that option lower.
 To upgrade: `mise upgrade github:tom-b001/candra`.
 
 ### With the GitHub CLI
@@ -40,9 +54,14 @@ System Settings → Privacy & Security, or run
 ## AI agent setup
 
 Candra asks your own AI CLI for the coaching. Supported: `claude` (Claude Code), `opencode` and `pi`.
-Install one and sign in to it, then Candra finds it on your `PATH` (including mise shims and the usual
-install folders such as `~/.local/bin`, `/opt/homebrew/bin`). To use a different one, or a specific
+Candra looks for them in that order (`claude`, then `opencode`, then `pi`) on your `PATH`, including mise shims and the usual
+install folders such as `~/.local/bin` and `/opt/homebrew/bin`, and uses the first one it finds. To use a different one, or a specific
 path, set it in Candra's Settings.
+
+## Building from source
+
+`make check` runs the tests and builds the app. `make install` builds a Release copy into `~/Applications/Candra.app`.
+See `AGENTS.md` for the other commands.
 
 ## Releasing
 
