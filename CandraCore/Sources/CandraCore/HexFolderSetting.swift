@@ -54,3 +54,21 @@ public struct HexFolderSetting: Sendable {
         store.remove(forKey: Self.key)
     }
 }
+
+/// Whether the transcript shows your echoes of the room (dimmed) or hides them, for every meeting. Hidden until you
+/// press Show; the choice is kept under `ShowEchoes` in `UserDefaults`.
+public struct EchoSetting: Sendable {
+    public static let key = "ShowEchoes"
+
+    private let store: any SettingsStore
+
+    public init(store: any SettingsStore = UserDefaults.standard) {
+        self.store = store
+    }
+
+    public var showsEchoes: Bool { store.string(forKey: Self.key) == "true" }
+
+    public func show(_ shows: Bool) {
+        if shows { store.set("true", forKey: Self.key) } else { store.remove(forKey: Self.key) }
+    }
+}

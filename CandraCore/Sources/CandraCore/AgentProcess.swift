@@ -2,6 +2,10 @@ import Foundation
 
 /// Runs an agent command to completion: the prompt goes in as the last argument, or on stdin
 /// when the command is `claude` or `pi`. Cancelling the task stops the process.
+///
+/// The blocking reads, writes and waits here each get a thread of their own, never one from
+/// Dispatch's shared pool: that pool stops at 64 threads, so with enough runs at once the reads
+/// would fill it and the writes they wait on would never start.
 struct AgentProcess: Sendable {
     let command: [String]
 
@@ -25,7 +29,7 @@ struct AgentProcess: Sendable {
         let cancellation = Cancellation(process)
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
-                DispatchQueue.global().async {
+                Thread.detachNewThread {
                     do {
                         try process.run()
                     } catch {
@@ -35,7 +39,7 @@ struct AgentProcess: Sendable {
                     cancellation.started()
                     let errors = DrainedPipe(stderr)
                     if sendsOnStdin {
-                        DispatchQueue.global().async {
+                        Thread.detachNewThread {
                             try? stdin.fileHandleForWriting.write(contentsOf: Data(prompt.utf8))
                             try? stdin.fileHandleForWriting.close()
                         }
@@ -78,7 +82,7 @@ private final class DrainedPipe: @unchecked Sendable {
     private var data = Data()
 
     init(_ pipe: Pipe) {
-        DispatchQueue.global().async { [self] in
+        Thread.detachNewThread { [self] in
             data = pipe.fileHandleForReading.readDataToEndOfFile()
             done.signal()
         }

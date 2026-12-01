@@ -38,6 +38,8 @@ struct OpenedMeetingView: View {
     let feedback: FeedbackModel
     /// The moment last clicked in the feedback; the transcript scrolls to its line.
     @State private var jump: Jump?
+    /// Whether the transcript shows your echoes of the room, for every meeting (kept in `EchoSetting`).
+    @State private var showsEchoes = EchoSetting().showsEchoes
 
     var body: some View {
         let subject = feedback.subject(of: meeting)
@@ -62,7 +64,14 @@ struct OpenedMeetingView: View {
             .padding(.bottom, 10)
             Divider()
             HStack(spacing: 0) {
-                TranscriptView(meeting: meeting, cited: state.citedTimestamps(without: dismissed), citedSpeaker: subject.speaker, jump: jump)
+                TranscriptView(
+                    meeting: meeting, cited: state.citedTimestamps(without: dismissed), citedSpeaker: subject.speaker,
+                    jump: jump,
+                    showsEchoes: showsEchoes,
+                    showEchoes: {
+                        showsEchoes = $0
+                        EchoSetting().show($0)
+                    })
                 Divider()
                 FeedbackPane(
                     state: state,
@@ -126,8 +135,12 @@ struct TranscriptView: View {
     let cited: Set<Int>
     /// Whose turns the moments quote.
     var citedSpeaker: Speaker = .you
-    /// The clicked moment or timestamp: its line is scrolled to and highlighted strongly.
+    /// The clicked moment or timestamp: its line is scrolled to and highlighted strongly, and shown even if it is a
+    /// hidden echo.
     var jump: Jump? = nil
+    /// Whether your echoes of the room are shown (dimmed) or hidden.
+    var showsEchoes = false
+    var showEchoes: (Bool) -> Void = { _ in }
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -156,10 +169,23 @@ struct TranscriptView: View {
                     .listRowSeparator(.hidden)
             }
 
-            ForEach(meeting.turns.indices, id: \.self) { index in
+            if let bar = meeting.echoBar(showingEchoes: showsEchoes) {
+                HStack(spacing: 4) {
+                    Text(bar.text)
+                    Text("·")
+                    Button(bar.button) { showEchoes(!showsEchoes) }
+                        .buttonStyle(.link)
+                }
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .listRowSeparator(.hidden)
+            }
+
+            let jumped = jump.flatMap { meeting.turnIndex(at: $0.timestamp) }
+            ForEach(meeting.shownTurns(showingEchoes: showsEchoes, revealing: jumped), id: \.self) { index in
                 let turn = meeting.turns[index]
                 let isCited = citedSpeaker == turn.speaker && cited.contains(turn.offset)
-                let isSelected = jump.flatMap { meeting.turnIndex(at: $0.timestamp) } == index
+                let isSelected = jumped == index
                 TurnRow(
                     turn: turn, highlight: isSelected ? .selected : isCited ? .cited : .none,
                     isEcho: meeting.echoes.contains(index))
