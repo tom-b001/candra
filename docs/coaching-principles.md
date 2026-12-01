@@ -28,7 +28,8 @@ coaches: care personally, challenge directly.
 7. **Only label what the quote supports.** For example, don't call something Manipulative
    Insincerity because a concern was voiced and then dropped. That is a missed follow-through,
    not insincerity.
-8. **Lead with the good, flag one or two moments as needing work, give next steps.** More than that is noise.
+8. **Flag every moment that needed work, give next steps.** Read the whole meeting first; there is no
+   quota of moments or balance of praise and problems. Lead with the good in the summary's tone only.
 9. **Next steps are concrete.** For example, "ask what stops them", or "agree a date for the
    follow-up". Not "challenge more".
 10. **Aim praise and challenge at the person's own behaviour.** Candra can note that a pattern
@@ -38,7 +39,7 @@ coaches: care personally, challenge directly.
 ## What a good result looks like
 
 - Overall quadrant, with a plain sentence of evidence and a reliability note.
-- Two to five timestamped moments, with the quadrant, why, and a pointer only where it helps (none on a moment that went well).
+- Every coachable moment across the whole meeting, timestamped, with the quadrant, why, and a pointer only where it helps (none on a moment that went well).
 - Two or three tips.
 - A line about what the transcript can't show.
 
