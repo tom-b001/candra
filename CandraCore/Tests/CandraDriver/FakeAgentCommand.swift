@@ -20,6 +20,7 @@ public final class FakeAgentCommand: @unchecked Sendable {
             echo run >> "$here/runs"
             printf '%s' "${CANDRA_FAKE_NAME:-$(basename "$0")}" > "$here/name"
             printf '%s\\n' "$@" > "$here/arguments"
+            echo $# > "$here/argc"
             for last; do :; done
             printf '%s' "$last" > "$here/last"
             cat > "$here/prompt"
@@ -69,6 +70,15 @@ public final class FakeAgentCommand: @unchecked Sendable {
         guard runs > 0 else { return false }
         let stdin = try? String(contentsOf: folder.appending(path: "prompt"), encoding: .utf8)
         return stdin?.isEmpty == false
+    }
+
+    /// The flags from the last run: its arguments, less the prompt when that came as the last argument.
+    public var lastFlags: [String]? {
+        guard let arguments = lastArguments,
+            let count = (try? String(contentsOf: folder.appending(path: "argc"), encoding: .utf8))
+                .flatMap({ Int($0.trimmingCharacters(in: .whitespacesAndNewlines)) })
+        else { return nil }
+        return lastPromptCameOnStdin ? Array(arguments.prefix(count)) : Array(arguments.prefix(max(count - 1, 0)))
     }
 
     /// The arguments from the last run, or nil if it hasn't run.

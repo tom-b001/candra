@@ -17,7 +17,7 @@ final class UseYourOwnAgentSpecs {
                 .moment(at: "04:30", quote: "I'll write it up", quadrant: .radicalCandor,
                         why: "Takes ownership"),
             ],
-            tips: ["Ask what stops them"])
+            tips: ["Ask what stops them", "Agree the follow-up date"])
         try await you.openCandra()
         you.opensMeeting(on: "Thursday", at: "15:00")
     }

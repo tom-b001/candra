@@ -151,11 +151,10 @@ public final class Agent: @unchecked Sendable {
     public func wasInvokedAs(
         _ command: [String], receivingPromptOnStdin onStdin: Bool, sourceLocation: SourceLocation = #_sourceLocation
     ) {
-        guard let name = fake?.lastName, let arguments = fake?.lastArguments else {
+        guard let name = fake?.lastName, let flags = fake?.lastFlags else {
             Issue.record("The AI was not called", sourceLocation: sourceLocation)
             return
         }
-        let flags = onStdin ? arguments : Array(arguments.dropLast())
         if [name] + flags != command {
             Issue.record(
                 "The AI was run as \([name] + flags), expected \(command)", sourceLocation: sourceLocation)

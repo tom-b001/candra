@@ -175,9 +175,40 @@ struct AgentCommandTests {
         #expect(try AgentCommand.resolve(model: "opus", agentcmd: script) == ["run", "--model", "opus"])
     }
 
-    @Test func reportsAMissingAgentcmd() {
-        #expect(throws: AnalysisError.self) {
-            try AgentCommand.resolve(agentcmd: URL(filePath: "/nonexistent/agentcmd"))
+    @Test func reportsNoAgentWhenNothingIsInstalled() {
+        #expect(throws: AnalysisError.noAgentFound) {
+            try AgentCommand.resolve(agentcmd: URL(filePath: "/nonexistent/agentcmd"), searchPath: [])
         }
+    }
+
+    @Test func reportsAnAgentcmdThatFailsInsteadOfFallingBack() throws {
+        let script = FileManager.default.temporaryDirectory.appending(path: "agentcmd-\(UUID().uuidString).sh")
+        try "#!/bin/sh\nexit 1\n".write(to: script, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: script.path)
+        defer { try? FileManager.default.removeItem(at: script) }
+        #expect(throws: AnalysisError.agentFailed("\(script.lastPathComponent) opus gave no command to run")) {
+            try AgentCommand.resolve(agentcmd: script, searchPath: [])
+        }
+    }
+
+    @Test func splitsACustomCommandIntoWordsKeepingQuotesTogether() {
+        #expect(AgentCommand.words(in: "pi -p --model fast") == ["pi", "-p", "--model", "fast"])
+        #expect(AgentCommand.words(in: "  tool  --say \"two words\" '' ") == ["tool", "--say", "two words", ""])
+    }
+
+    @Test func aCustomCommandIsGivenByItsFullPathWhenFound() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "bin-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let tool = folder.appending(path: "mytool")
+        try "#!/bin/sh\n".write(to: tool, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: tool.path)
+        #expect(try AgentCommand.resolve(custom: "mytool -x", searchPath: [folder]) == [tool.path, "-x"])
+        #expect(try AgentCommand.resolve(custom: "elsewhere -x", searchPath: [folder]) == ["elsewhere", "-x"])
+    }
+
+    @Test func theSearchPathIncludesTheMiseShims() {
+        let home = FileManager.default.homeDirectoryForCurrentUser.path
+        #expect(AgentCommand.searchDirectories.map(\.path).contains("\(home)/.local/share/mise/shims"))
     }
 }

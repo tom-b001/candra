@@ -40,7 +40,7 @@ final class FeedbackModel {
         saveProblems[key] = nil
         let session = session
         runs[key] = Task {
-            await session.analyse(meeting, making: { Analyst(command: try AgentCommand.resolve()) })
+            await session.analyse(meeting, making: { Analyst(command: try AgentCommand.resolve(custom: AgentCommandSetting().custom)) })
             states[key] = session.state(of: meeting)
             saveProblems[key] = session.saveProblem(of: meeting)
             runs[key] = nil
