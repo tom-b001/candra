@@ -33,7 +33,7 @@ postinstall = 'mkdir -p ~/Applications && rm -rf ~/Applications/Candra.app && di
 ```
 
 Then `mise install` installs it to `~/Applications/Candra.app`.
-If you install a brand-new release, mise may skip it because of `minimum_release_age`; wait, or set that option lower.
+If you install a brand-new release, mise may skip it because of its `minimum_release_age` setting (under `[settings]` in `config.toml`); wait, or lower it.
 To upgrade: `mise upgrade github:tom-b001/candra`.
 
 ### With the GitHub CLI
@@ -60,11 +60,11 @@ path, set it in Candra's Settings.
 
 ## Building from source
 
-`make check` runs the tests and builds the app. `make install` builds a Release copy into `~/Applications/Candra.app`.
+Needs mise and Xcode. `make check` runs the tests and builds the app. `make install` builds a Release copy into `~/Applications/Candra.app`.
 See `AGENTS.md` for the other commands.
 
 ## Releasing
 
 `make package` builds an ad-hoc signed arm64 `build/Candra-macos-arm64.zip`.
-`make release VERSION=x.y.z` packages it and publishes it with `gh release create vx.y.z --generate-notes`.
+`make release VERSION=x.y.z` packages it and publishes it (from a clean, pushed commit) with `gh release create vx.y.z --generate-notes`.
 (`make install` is separate: it keeps your Apple Development signing for local use.)
