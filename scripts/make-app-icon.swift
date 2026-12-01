@@ -52,9 +52,9 @@ func render(pixels: Int) -> CGImage {
 
     // Drop shadow under the tile; shadows ignore the CTM, so they're in device pixels, y up.
     ctx.saveGState()
-    ctx.setShadow(offset: CGSize(width: 0, height: -12 * k), blur: 28 * k, color: color(0x000000, 0.35))
+    ctx.setShadow(offset: CGSize(width: 0, height: -12 * k), blur: 28 * k, color: color(0x000000, 0.30))
     ctx.addPath(shape)
-    ctx.setFillColor(color(0x13161D))
+    ctx.setFillColor(color(0xF3F4F6))
     ctx.fillPath()
     ctx.restoreGState()
 
@@ -62,16 +62,16 @@ func render(pixels: Int) -> CGImage {
     ctx.addPath(shape)
     ctx.clip()
 
-    // Deep slate, lighter at the top.
-    let slate = CGGradient(
-        colorsSpace: space, colors: [color(0x222630), color(0x13161D)] as CFArray, locations: [0, 1])!
+    // Crisp white, a touch greyer at the bottom.
+    let paper = CGGradient(
+        colorsSpace: space, colors: [color(0xFFFFFF), color(0xF3F4F6)] as CFArray, locations: [0, 1])!
     ctx.drawLinearGradient(
-        slate, start: CGPoint(x: 512, y: body.minY), end: CGPoint(x: 512, y: body.maxY), options: [])
+        paper, start: CGPoint(x: 512, y: body.minY), end: CGPoint(x: 512, y: body.maxY), options: [])
 
-    // A soft green wash over the Radical Candor quadrant.
+    // A soft red wash over the Radical Candor quadrant.
     let wash = CGGradient(
         colorsSpace: space,
-        colors: [color(0x10B981, 0.22), color(0x10B981, 0.08), color(0x10B981, 0)] as CFArray,
+        colors: [color(0xDC2626, 0.16), color(0xDC2626, 0.06), color(0xDC2626, 0)] as CFArray,
         locations: [0, 0.5, 1])!
     ctx.drawRadialGradient(
         wash, startCenter: CGPoint(x: 700, y: 320), startRadius: 0,
@@ -82,7 +82,7 @@ func render(pixels: Int) -> CGImage {
     let axis = axisPixels / k
     let snapped = ((centre.x * k).rounded() + (Int(axisPixels) % 2 == 1 ? 0.5 : 0)) / k
     let reach: CGFloat = 300
-    ctx.setStrokeColor(color(0xFFFFFF, 0.42))
+    ctx.setStrokeColor(color(0xDC2626, 0.55))
     ctx.setLineWidth(axis)
     ctx.setLineCap(.round)
     ctx.move(to: CGPoint(x: snapped, y: centre.y - reach))
@@ -101,17 +101,17 @@ func render(pixels: Int) -> CGImage {
     }
 
     // Muted neighbours: Ruinous Empathy (top left) and Obnoxious Aggression (bottom right).
-    dot(at: CGPoint(x: 362, y: 372), radius: 40, fill: color(0xF59E0B, 0.55))
-    dot(at: CGPoint(x: 668, y: 676), radius: 40, fill: color(0xEF4444, 0.50))
+    dot(at: CGPoint(x: 362, y: 372), radius: 40, fill: color(0xC8A27A, 0.60))
+    dot(at: CGPoint(x: 668, y: 676), radius: 40, fill: color(0x9CA3AF, 0.60))
 
-    // Radical Candor: a glowing emerald dot with a soft highlight.
+    // Radical Candor: a glowing red dot with a soft highlight.
     let candor = CGPoint(x: 668, y: 356)
-    dot(at: candor, radius: 82, fill: color(0x10B981), glow: color(0x34D399, 0.85), glowBlur: 90)
+    dot(at: candor, radius: 82, fill: color(0xDC2626), glow: color(0xEF4444, 0.55), glowBlur: 60)
     ctx.saveGState()
     ctx.addEllipse(in: CGRect(x: candor.x - 82, y: candor.y - 82, width: 164, height: 164))
     ctx.clip()
     let shine = CGGradient(
-        colorsSpace: space, colors: [color(0x6EE7B7), color(0x10B981), color(0x059669)] as CFArray,
+        colorsSpace: space, colors: [color(0xF87171), color(0xDC2626), color(0xB91C1C)] as CFArray,
         locations: [0, 0.55, 1])!
     ctx.drawRadialGradient(
         shine, startCenter: CGPoint(x: candor.x - 26, y: candor.y - 30), startRadius: 0,
@@ -120,9 +120,9 @@ func render(pixels: Int) -> CGImage {
 
     ctx.restoreGState()
 
-    // A faint rim so the tile reads on dark backgrounds.
+    // A faint dark rim so the white tile keeps its edge on light and dark Docks.
     ctx.addPath(shape)
-    ctx.setStrokeColor(color(0xFFFFFF, 0.10))
+    ctx.setStrokeColor(color(0x000000, 0.08))
     ctx.setLineWidth(max(3, px))
     ctx.strokePath()
 
