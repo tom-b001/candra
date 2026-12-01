@@ -68,8 +68,9 @@ follow-ups) plug into the same meeting library. One user (you), one Mac, everyth
 - **The markdown files are the database for meetings.** Hex already keeps them, so there's
   nothing to sync. Candra's own data is only the saved feedback, as plain JSON files. There's
   no database until trends need one.
-- **AI goes through `agentcmd opus`,** the same mechanism as team-health. The model follows
-  `~/.config/agents/local.json`, and Candra holds no keys. The cost of this choice is that the
+- **AI goes through a detected agent.** A custom command from Settings wins; else `agentcmd opus`
+  (the team-health mechanism, following `~/.config/agents/local.json`); else `claude`, `opencode` or
+  `pi`. Candra holds no keys. The cost of this choice is that the
   app is not sandboxed, so it's a personal build rather than an App Store app.
 - **The AI judges meeting type and how reliable a meeting is to judge.** You don't tag
   anything. A large hybrid meeting or an in-person 1:1 with no `Them` lines gets a low
@@ -90,7 +91,7 @@ runs automatically in the background.
 - Specs use Swift Testing in `CandraCore`'s test target, in-process. A driver calls the core's
   top-level operations (list meetings, open one, analyse it) the way the app does.
 - The actor is **you**. The world consists of a temp Hex folder of fixture transcripts and a fake
-  `agentcmd` that returns canned feedback, so the specs never call a real model.
+  agent (as `agentcmd`, `claude`, `opencode` or `pi`) that returns canned feedback, so the specs never call a real model.
 - **Contract (`contract/`):**
   - The Hex transcript format, which Candra consumes.
   - The feedback JSON schema that the AI must return, which the fake's answers are validated

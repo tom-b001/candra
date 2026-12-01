@@ -10,6 +10,7 @@
 - **Feedback**: the result of a candor analysis: an overall quadrant, moments, tips and reliability.
 - **Analysis session**: each meeting's analysis state (idle, running, result or error) while Candra is open. A meeting starts from its saved feedback, and a successful run is saved.
 - **Feedback store**: one JSON file per transcript (named `<transcript file name>.json`) in `~/Library/Application Support/Candra/`. An unreadable file counts as not analysed.
+- **AI command**: what Candra runs to ask the AI. A custom one chosen in Settings (kept under `AgentCommand`), else automatic: `~/.config/agents/bin/agentcmd`, then `claude`, `opencode`, `pi` (searching the `PATH` and the mise shims). Commands running `claude` or `pi` get the prompt on stdin; others get it as the last argument.
 - **Quadrant**: one of Radical Candor, Ruinous Empathy, Obnoxious Aggression or Manipulative
   Insincerity. It comes from two axes, Care Personally and Challenge Directly.
 - **Overall**: the meeting's quadrant as a whole.
@@ -80,3 +81,9 @@
 - `you.areToldHexFolderGoesMissing(at:)`: within a few seconds, the same message, for a folder deleted while Candra is open.
 - `you.areToldNothingAboutTheHexFolder()`: within a few seconds, no message about the Hex folder (the missing message has gone).
 - `you.seeNoMeetingOpen()`: no meeting is open.
+- `machine.hasNoAgents()`: neither `agentcmd` nor `claude`, `opencode` or `pi` is installed.
+- `machine.hasAgent(_:)` / `machine.hasAgentInMiseShims(_:)`: that CLI is installed on the `PATH` / only as a mise shim.
+- `machine.hasAgentCmd(running:)`: `agentcmd` is installed and gives a command with that name.
+- `you.setsTheAICommand(to:)` / `you.usesTheAutomaticAICommand()`: a custom AI command is typed in Settings (blank clears it) / "Use automatic" is pressed.
+- `agent.wasInvokedAs(_:receivingPromptOnStdin:)`: the last run's command name and flags, and whether the prompt came on stdin (else as the last argument).
+- `you.areToldNoAgentWasFound()`: the message names claude, opencode and pi and points to Settings.

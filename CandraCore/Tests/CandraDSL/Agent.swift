@@ -45,7 +45,7 @@ extension ShownDot {
 
 /// The AI that Candra asks for feedback. It never calls a real model.
 public final class Agent: @unchecked Sendable {
-    private let fake: FakeAgentCommand?
+    let fake: FakeAgentCommand?
     private var lastAnswer: [String: Any]?
     private var lastInACodeFence = false
 
@@ -147,6 +147,25 @@ public final class Agent: @unchecked Sendable {
         }
     }
 
+    /// The last run was started as this command (its name, then its flags) and got the prompt on stdin, or else as the last argument.
+    public func wasInvokedAs(
+        _ command: [String], receivingPromptOnStdin onStdin: Bool, sourceLocation: SourceLocation = #_sourceLocation
+    ) {
+        guard let name = fake?.lastName, let flags = fake?.lastFlags else {
+            Issue.record("The AI was not called", sourceLocation: sourceLocation)
+            return
+        }
+        if [name] + flags != command {
+            Issue.record(
+                "The AI was run as \([name] + flags), expected \(command)", sourceLocation: sourceLocation)
+        }
+        if fake?.lastPromptCameOnStdin != onStdin {
+            Issue.record(
+                "The AI got its prompt \(onStdin ? "as the last argument" : "on stdin"), expected \(onStdin ? "on stdin" : "as the last argument")",
+                sourceLocation: sourceLocation)
+        }
+    }
+
     public func wasNotCalled(sourceLocation: SourceLocation = #_sourceLocation) {
         wasCalledTimes(0, sourceLocation: sourceLocation)
     }
@@ -194,5 +213,47 @@ public final class Agent: @unchecked Sendable {
 
     private static func seconds(_ timestamp: String) -> Int {
         timestamp.split(separator: ":").compactMap { Int($0) }.reduce(0) { $0 * 60 + $1 }
+    }
+}
+
+/// The machine Candra runs on: which agents are installed.
+public final class Machine: @unchecked Sendable {
+    let environment: AgentEnvironment
+
+    init(agent: Agent) {
+        guard let fake = agent.fake, let environment = try? AgentEnvironment(running: fake) else {
+            fatalError("Couldn't make a machine for the spec")
+        }
+        self.environment = environment
+    }
+
+    /// Neither `agentcmd` nor `claude`, `opencode` or `pi` is installed.
+    public func hasNoAgents() {}
+
+    /// `claude`, `opencode` or `pi` is installed on the `PATH`.
+    public func hasAgent(_ name: String, sourceLocation: SourceLocation = #_sourceLocation) {
+        install(name, inMiseShims: false, sourceLocation: sourceLocation)
+    }
+
+    /// `claude`, `opencode` or `pi` is installed with mise, so only its shim exists.
+    public func hasAgentInMiseShims(_ name: String, sourceLocation: SourceLocation = #_sourceLocation) {
+        install(name, inMiseShims: true, sourceLocation: sourceLocation)
+    }
+
+    /// `agentcmd` is installed, and gives a command named `name`.
+    public func hasAgentCmd(running name: String, sourceLocation: SourceLocation = #_sourceLocation) {
+        do {
+            try environment.installAgentcmd(running: name)
+        } catch {
+            Issue.record("Couldn't install agentcmd: \(error)", sourceLocation: sourceLocation)
+        }
+    }
+
+    private func install(_ name: String, inMiseShims: Bool, sourceLocation: SourceLocation) {
+        do {
+            try environment.install(name, inMiseShims: inMiseShims)
+        } catch {
+            Issue.record("Couldn't install \(name): \(error)", sourceLocation: sourceLocation)
+        }
     }
 }

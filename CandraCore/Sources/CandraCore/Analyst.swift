@@ -3,6 +3,7 @@ import Foundation
 public enum AnalysisError: Error, Equatable, LocalizedError {
     case nothingOfYoursToAnalyse
     case agentFailed(String)
+    case noAgentFound
     case invalidAnswer(String)
     case cancelled
 
@@ -10,6 +11,8 @@ public enum AnalysisError: Error, Equatable, LocalizedError {
         switch self {
         case .nothingOfYoursToAnalyse: "There is nothing of yours to analyse in this meeting."
         case .agentFailed(let error): "The analysis failed: \(error)"
+        case .noAgentFound:
+            "No AI agent was found. Install claude, opencode or pi, or set an AI command in Settings."
         case .invalidAnswer(let reason): "The answer couldn't be used: \(reason)"
         case .cancelled: "The analysis was cancelled."
         }
@@ -18,7 +21,7 @@ public enum AnalysisError: Error, Equatable, LocalizedError {
 
 /// Runs the AI over a meeting and returns candor feedback.
 public struct Analyst: Sendable {
-    /// The command to run. The prompt is added as its last argument, or sent on stdin when the command is `claude`.
+    /// The command to run. The prompt is added as its last argument, or sent on stdin when the command is `claude` or `pi`.
     public let command: [String]
 
     public init(command: [String]) {

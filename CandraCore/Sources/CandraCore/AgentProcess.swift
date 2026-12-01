@@ -1,7 +1,7 @@
 import Foundation
 
 /// Runs an agent command to completion: the prompt goes in as the last argument, or on stdin
-/// when the command is `claude`. Cancelling the task stops the process.
+/// when the command is `claude` or `pi`. Cancelling the task stops the process.
 struct AgentProcess: Sendable {
     let command: [String]
 
@@ -14,7 +14,7 @@ struct AgentProcess: Sendable {
         signal(SIGPIPE, SIG_IGN)
         let process = Process()
         process.executableURL = URL(filePath: "/usr/bin/env")
-        let sendsOnStdin = URL(filePath: command.first ?? "").lastPathComponent == "claude"
+        let sendsOnStdin = ["claude", "pi"].contains(URL(filePath: command.first ?? "").lastPathComponent)
         process.arguments = sendsOnStdin ? command : command + [prompt]
         process.environment = Self.environment()
         let stdin = Pipe(), stdout = Pipe(), stderr = Pipe()
@@ -65,12 +65,9 @@ struct AgentProcess: Sendable {
             .flatMap { $0.isEmpty ? nil : $0 }
     }
 
-    /// A Dock-launched app has a short PATH, so add where the agent tools usually live.
     private static func environment() -> [String: String] {
         var environment = ProcessInfo.processInfo.environment
-        let home = FileManager.default.homeDirectoryForCurrentUser.path
-        let extra = ["\(home)/.local/bin", "\(home)/.opencode/bin", "/opt/homebrew/bin", "/usr/local/bin"]
-        environment["PATH"] = ([environment["PATH"] ?? "/usr/bin:/bin"] + extra).joined(separator: ":")
+        environment["PATH"] = AgentCommand.searchDirectories.map(\.path).joined(separator: ":")
         return environment
     }
 }
@@ -116,30 +113,5 @@ private final class Cancellation: @unchecked Sendable {
             return isStarted
         }
         if running { process.terminate() }
-    }
-}
-
-/// The machine's agent command: `agentcmd opus` prints it as a JSON array.
-public enum AgentCommand {
-    public static let agentcmd = FileManager.default.homeDirectoryForCurrentUser
-        .appending(path: ".config/agents/bin/agentcmd")
-
-    public static func resolve(model: String = "opus", agentcmd: URL = AgentCommand.agentcmd) throws -> [String] {
-        let process = Process()
-        process.executableURL = agentcmd
-        process.arguments = [model]
-        let stdout = Pipe()
-        process.standardOutput = stdout
-        do {
-            try process.run()
-        } catch {
-            throw AnalysisError.agentFailed("couldn't run \(agentcmd.path): \(error.localizedDescription)")
-        }
-        let output = stdout.fileHandleForReading.readDataToEndOfFile()
-        process.waitUntilExit()
-        guard process.terminationStatus == 0,
-            let command = try? JSONDecoder().decode([String].self, from: output), !command.isEmpty
-        else { throw AnalysisError.agentFailed("\(agentcmd.lastPathComponent) \(model) gave no command to run") }
-        return command
     }
 }

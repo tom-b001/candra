@@ -18,7 +18,9 @@ public final class FakeAgentCommand: @unchecked Sendable {
             #!/bin/sh
             here=$(dirname "$0")
             echo run >> "$here/runs"
+            printf '%s' "${CANDRA_FAKE_NAME:-$(basename "$0")}" > "$here/name"
             printf '%s\\n' "$@" > "$here/arguments"
+            echo $# > "$here/argc"
             for last; do :; done
             printf '%s' "$last" > "$here/last"
             cat > "$here/prompt"
@@ -56,6 +58,27 @@ public final class FakeAgentCommand: @unchecked Sendable {
         let stdin = try? String(contentsOf: folder.appending(path: "prompt"), encoding: .utf8)
         if let stdin, !stdin.isEmpty { return stdin }
         return try? String(contentsOf: folder.appending(path: "last"), encoding: .utf8)
+    }
+
+    /// The name the last run was started under (`claude`, `pi`…), or nil if it hasn't run.
+    public var lastName: String? {
+        runs > 0 ? try? String(contentsOf: folder.appending(path: "name"), encoding: .utf8) : nil
+    }
+
+    /// Whether the last run was given its prompt on stdin.
+    public var lastPromptCameOnStdin: Bool {
+        guard runs > 0 else { return false }
+        let stdin = try? String(contentsOf: folder.appending(path: "prompt"), encoding: .utf8)
+        return stdin?.isEmpty == false
+    }
+
+    /// The flags from the last run: its arguments, less the prompt when that came as the last argument.
+    public var lastFlags: [String]? {
+        guard let arguments = lastArguments,
+            let count = (try? String(contentsOf: folder.appending(path: "argc"), encoding: .utf8))
+                .flatMap({ Int($0.trimmingCharacters(in: .whitespacesAndNewlines)) })
+        else { return nil }
+        return lastPromptCameOnStdin ? Array(arguments.prefix(count)) : Array(arguments.prefix(max(count - 1, 0)))
     }
 
     /// The arguments from the last run, or nil if it hasn't run.
