@@ -43,15 +43,15 @@ final class FeedbackModel {
         return state
     }
 
-    /// The overall quadrant of the subject's feedback on the meeting, or nil. Reads the mirrored state, so it updates
+    /// The verdict of the subject's feedback on the meeting (worked out from its moments), or nil. Reads the mirrored state, so it updates
     /// when an analysis finishes; before it has been mirrored it asks the session without caching.
     func quadrant(of meeting: Meeting, subject: AnalysisSubject) -> Quadrant? {
         guard let state = states[Key(meeting, subject)] else { return session.overall(of: meeting, subject: subject) }
         guard case .result(let feedback) = state else { return nil }
-        return feedback.overall.quadrant
+        return feedback.verdict
     }
 
-    /// The overall quadrant of Your feedback on the meeting, or nil: the meeting list's mark, which Them's feedback
+    /// The verdict of Your feedback on the meeting, or nil: the meeting list's mark, which Them's feedback
     /// never changes.
     func overall(of meeting: Meeting) -> Quadrant? {
         quadrant(of: meeting, subject: .you)
