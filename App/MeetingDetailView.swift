@@ -67,6 +67,7 @@ struct OpenedMeetingView: View {
                     state: state,
                     subject: subject,
                     saveProblem: feedback.saveProblem(of: meeting, subject: subject),
+                    echoNote: meeting.echoNote,
                     selectedMoment: jump?.timestamp,
                     analyse: { feedback.analyse(meeting, subject: subject) },
                     cancel: { feedback.cancel(meeting, subject: subject) },
@@ -155,7 +156,9 @@ struct TranscriptView: View {
                 let turn = meeting.turns[index]
                 let isCited = citedSpeaker == turn.speaker && cited.contains(turn.offset)
                 let isSelected = jump.flatMap { meeting.turnIndex(at: $0.timestamp) } == index
-                TurnRow(turn: turn, highlight: isSelected ? .selected : isCited ? .cited : .none)
+                TurnRow(
+                    turn: turn, highlight: isSelected ? .selected : isCited ? .cited : .none,
+                    isEcho: meeting.echoes.contains(index))
                     .listRowSeparator(.hidden)
             }
         }
@@ -169,6 +172,8 @@ struct TurnRow: View {
 
     let turn: Turn
     var highlight = Highlight.none
+    /// One of your lines that repeats Them's just before (your mic picked up the room): dimmed slightly.
+    var isEcho = false
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
@@ -183,6 +188,7 @@ struct TurnRow: View {
             Text(turn.text)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .opacity(isEcho ? 0.55 : 1)
         .padding(.vertical, 2)
         .padding(.horizontal, 4)
         .background(background, in: RoundedRectangle(cornerRadius: 4))
@@ -198,16 +204,6 @@ struct TurnRow: View {
         case .none: .clear
         case .cited: .yellow.opacity(0.2)
         case .selected: .yellow.opacity(0.45)
-        }
-    }
-}
-
-extension AnalysisSubject {
-    /// The speaker whose turns this subject's moments quote.
-    var speaker: Speaker {
-        switch self {
-        case .you: .you
-        case .them: .them
         }
     }
 }
