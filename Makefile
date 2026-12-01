@@ -44,13 +44,16 @@ install: project
 package: project
 	mise exec -- xcodebuild -project Candra.xcodeproj -scheme Candra -configuration Release -destination "platform=macOS,arch=arm64" \
 		-derivedDataPath $(PACKAGE_DERIVED_DATA) -quiet build \
-		ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=""
+		ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM="" $(if $(MARKETING_VERSION),MARKETING_VERSION=$(MARKETING_VERSION))
 	test -d "$(PACKAGE_APP)"
 	rm -f "$(PACKAGE_ZIP)"
 	ditto -c -k --keepParent "$(PACKAGE_APP)" "$(PACKAGE_ZIP)"
 
-# Publish to GitHub Releases: make release VERSION=x.y.z
+# Publish to GitHub Releases: make release VERSION=x.y.z (from a clean, pushed commit)
 release:
 	@test -n "$(VERSION)" || { echo "usage: make release VERSION=x.y.z"; exit 1; }
-	$(MAKE) package
-	gh release create "v$(VERSION)" "$(PACKAGE_ZIP)" --generate-notes
+	@case "$(VERSION)" in v*) echo "VERSION must not start with v"; exit 1;; esac
+	@git diff --quiet HEAD || { echo "working tree isn't clean"; exit 1; }
+	@git merge-base --is-ancestor HEAD "@{upstream}" || { echo "HEAD isn't pushed"; exit 1; }
+	$(MAKE) package MARKETING_VERSION=$(VERSION)
+	gh release create "v$(VERSION)" "$(PACKAGE_ZIP)" --generate-notes --target "$$(git rev-parse HEAD)"
