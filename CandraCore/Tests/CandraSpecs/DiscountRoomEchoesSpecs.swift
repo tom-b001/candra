@@ -168,7 +168,7 @@ final class DiscountRoomEchoesSpecs {
         you.areToldNoEchoesWereLeftOut()
     }
 
-    @Test("S6 a meeting with echoes opens with them hidden and a line saying how many; Show reveals them dimmed, and the choice is kept")
+    @Test("S6 a meeting with echoes opens with them hidden and a line saying how many; Show reveals them dimmed")
     func s6() async throws {
         hex.hasMeeting(on: "Thursday", at: "10:00", saying: [
             .them("Can you see my slide?", at: "00:10"),
@@ -176,10 +176,6 @@ final class DiscountRoomEchoesSpecs {
             .you("Yes, it looks good.", at: "00:20"),
             .them("Let's look at the numbers for the third quarter.", at: "00:30"),
             .you("the numbers for the third quarter", at: "00:33"),
-        ])
-        hex.hasMeeting(on: "Friday", at: "09:00", saying: [
-            .them("Morning, all.", at: "00:05"),
-            .you("Morning, all.", at: "00:06"),
         ])
         try await you.openCandra()
         you.opensMeeting(on: "Thursday", at: "10:00")
@@ -202,13 +198,65 @@ final class DiscountRoomEchoesSpecs {
         ])
         you.seeTranscriptLinesDimmed(["00:12", "00:33"])
 
+        you.hidesEchoedLines()
+        you.areToldEchoedLinesAreHidden(2)
+        you.seeNoTranscriptLinesDimmed()
+    }
+
+    @Test("S7 Show or Hide holds for every meeting and is kept after quitting")
+    func s7() async throws {
+        hex.hasMeeting(on: "Thursday", at: "10:00", saying: [
+            .them("Can you see my slide?", at: "00:10"),
+            .you("Can you see my slide?", at: "00:12"),
+        ])
+        hex.hasMeeting(on: "Friday", at: "09:00", saying: [
+            .them("Morning, all.", at: "00:05"),
+            .you("Morning, all.", at: "00:06"),
+        ])
+        try await you.openCandra()
+        you.opensMeeting(on: "Thursday", at: "10:00")
+        you.showsEchoedLines()
+
         try await you.quitsAndReopensCandra()
         you.opensMeeting(on: "Friday", at: "09:00")
         you.areToldEchoedLinesAreShown(1)
         you.seeTranscriptLinesDimmed(["00:06"])
 
         you.hidesEchoedLines()
+        try await you.quitsAndReopensCandra()
+        you.opensMeeting(on: "Thursday", at: "10:00")
         you.areToldEchoedLinesAreHidden(1)
-        you.seeTranscript([.them("Morning, all.", at: "00:05")])
+        you.seeTranscript([.them("Can you see my slide?", at: "00:10")])
+    }
+
+    @Test("S8 a timestamp link to a hidden echo shows that line, dimmed, and scrolls to it")
+    func s8() async throws {
+        hex.hasMeeting(on: "Thursday", at: "10:00", saying: [
+            .them("Can you see my slide?", at: "00:10"),
+            .you("Can you see my slide?", at: "00:12"),
+            .you("Yes, it looks good.", at: "00:20"),
+            .them("Let's look at the numbers for the third quarter.", at: "00:30"),
+            .you("the numbers for the third quarter", at: "00:33"),
+        ])
+        try await you.openCandra()
+        you.opensMeeting(on: "Thursday", at: "10:00")
+        agent.willAnswer(
+            overall: .radicalCandor, reliability: .medium, meetingType: "review",
+            moments: [
+                .moment(at: "00:20", quote: "it looks good", quadrant: .radicalCandor, why: "Says so"),
+            ],
+            tips: ["Say more than you did at 00:12", "Ask a question"])
+        await you.analyseTheMeeting()
+
+        you.clicksTimestamp("00:12")
+        you.seeTranscriptLineShown(at: "00:12")
+        you.seeTranscript([
+            .them("Can you see my slide?", at: "00:10"),
+            .you("Can you see my slide?", at: "00:12"),
+            .you("Yes, it looks good.", at: "00:20"),
+            .them("Let's look at the numbers for the third quarter.", at: "00:30"),
+        ])
+        you.seeTranscriptLinesDimmed(["00:12"])
+        you.areToldEchoedLinesAreHidden(2)
     }
 }

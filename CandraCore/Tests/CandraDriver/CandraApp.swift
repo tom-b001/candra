@@ -260,6 +260,17 @@ public final class CandraApp: @unchecked Sendable {
         echoSetting.show(shows)
     }
 
+    /// Clicks the timestamp link `timestamp` ("00:12") in the feedback's text; false when the feedback has no such link.
+    public func clickTimestamp(_ timestamp: String) -> Bool {
+        guard let feedback else { return false }
+        let texts = [feedback.overall.summary, feedback.reliability.note, feedback.cantShow] + feedback.tips
+            + feedback.moments.map(\.why)
+        let mentions = texts.flatMap { text in Meeting.timestampMentions(in: text).map { (String(text[$0.range]), $0.seconds) } }
+        guard let seconds = mentions.first(where: { $0.0 == timestamp })?.1 else { return false }
+        selection = seconds
+        return true
+    }
+
     /// The quiet line above your feedback on lines left out as echoes, or nil when it isn't shown.
     public var echoNote: String? {
         guard subject == .you, feedback != nil else { return nil }

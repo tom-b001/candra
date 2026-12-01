@@ -66,6 +66,7 @@
 - `you.seeTranscriptLinesDimmed(_:)` / `you.seeNoTranscriptLinesDimmed()`: the transcript shows exactly the lines at those times dimmed (echoes) / none.
 - `you.areToldEchoedLinesAreHidden(_:)` / `you.areToldEchoedLinesAreShown(_:)` / `you.areToldNothingAboutEchoedLines()`: the quiet line at the top of the transcript says that many echoed lines are hidden (offers Show) / shown (offers Hide) / there is no such line.
 - `you.showsEchoedLines()` / `you.hidesEchoedLines()`: you press Show / Hide on that line; the choice is for every meeting and kept.
+- `you.clicksTimestamp(_:)`: you click a timestamp link ("00:12") in the feedback's text.
 - `you.seePlot(overall:dots:)`: the 2×2 emphasises that quadrant and has one dot per moment, in order, as `.dot(at:quadrant:)`.
 - `you.seeMoment(at:placedFurtherRightThanMomentAt:)`: the first moment's dot sits further right than the second's.
 - `you.clicksDot(forMomentAt:)`: click that moment's dot.

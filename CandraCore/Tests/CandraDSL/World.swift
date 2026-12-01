@@ -537,6 +537,17 @@ public final class You: @unchecked Sendable {
         candra.showEchoes(false)
     }
 
+    /// You click the timestamp link ("00:12") in the feedback's text.
+    public func clicksTimestamp(_ timestamp: String, sourceLocation: SourceLocation = #_sourceLocation) {
+        guard let candra else {
+            Issue.record("You haven't opened Candra", sourceLocation: sourceLocation)
+            return
+        }
+        if !candra.clickTimestamp(timestamp) {
+            Issue.record("You see no link to \(timestamp) in the feedback", sourceLocation: sourceLocation)
+        }
+    }
+
     public func seeNoFeedback(sourceLocation: SourceLocation = #_sourceLocation) {
         if let feedback = candra?.feedback {
             Issue.record("You see feedback: \(feedback)", sourceLocation: sourceLocation)
