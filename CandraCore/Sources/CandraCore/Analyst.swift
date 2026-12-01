@@ -56,7 +56,7 @@ public struct Analyst: Sendable {
             text = String(text.drop(while: { $0 != "\n" }).dropFirst())
             if let end = text.range(of: "```", options: .backwards) { text = String(text[..<end.lowerBound]) }
         }
-        let feedback: Feedback
+        var feedback: Feedback
         do {
             feedback = try JSONDecoder().decode(Feedback.self, from: Data(text.utf8))
         } catch let error as DecodingError {
@@ -66,6 +66,17 @@ public struct Analyst: Sendable {
         }
         // Feedback saved before headlines has none, so only an answer must have one.
         if feedback.overall.headline == nil { throw AnalysisError.invalidAnswer("overall.headline is missing") }
+        // A blank pointer is no pointer.
+        feedback = Feedback(
+            overall: feedback.overall, reliability: feedback.reliability, meetingType: feedback.meetingType,
+            moments: feedback.moments.map { moment in
+                guard let pointer = moment.pointer, pointer.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                else { return moment }
+                return Moment(
+                    timestamp: moment.timestamp, quote: moment.quote, quadrant: moment.quadrant, why: moment.why,
+                    pointer: nil, care: moment.care, challenge: moment.challenge)
+            },
+            tips: feedback.tips, cantShow: feedback.cantShow)
         let allowed = Set(Self.allowedTimes(in: meeting, for: subject))
         if let problem = Self.problem(with: feedback, allowedTimes: allowed, subject: subject) { throw AnalysisError.invalidAnswer(problem) }
         return feedback
@@ -94,7 +105,6 @@ public struct Analyst: Sendable {
             let number = "moment \(index + 1)"
             if blank(moment.quote) { return "\(number) has no quote" }
             if blank(moment.why) { return "\(number) has no reason (why)" }
-            if let pointer = moment.pointer, blank(pointer) { return "\(number) has a blank pointer" }
             if !(0...1).contains(moment.care) || !(0...1).contains(moment.challenge) {
                 return "\(number) has a care or challenge outside 0 to 1"
             }
