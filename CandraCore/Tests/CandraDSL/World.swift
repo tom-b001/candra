@@ -536,6 +536,61 @@ public final class You: @unchecked Sendable {
         seeTranscriptLinesDimmed([], sourceLocation: sourceLocation)
     }
 
+    /// The quiet line at the top of the transcript says this many echoed lines are hidden, and offers Show.
+    public func areToldEchoedLinesAreHidden(_ count: Int, sourceLocation: SourceLocation = #_sourceLocation) {
+        checkEchoBar(says: "\(count) echoed line\(count == 1 ? "" : "s") hidden", offers: "Show", sourceLocation: sourceLocation)
+    }
+
+    /// The quiet line at the top of the transcript says this many echoed lines are shown, and offers Hide.
+    public func areToldEchoedLinesAreShown(_ count: Int, sourceLocation: SourceLocation = #_sourceLocation) {
+        checkEchoBar(says: "\(count) echoed line\(count == 1 ? "" : "s") shown", offers: "Hide", sourceLocation: sourceLocation)
+    }
+
+    /// The transcript has no line about echoed lines.
+    public func areToldNothingAboutEchoedLines(sourceLocation: SourceLocation = #_sourceLocation) {
+        if let bar = candra?.echoBar {
+            Issue.record("You were told \(bar.text) · \(bar.button), expected nothing", sourceLocation: sourceLocation)
+        }
+    }
+
+    private func checkEchoBar(says text: String, offers button: String, sourceLocation: SourceLocation) {
+        let bar = candra?.echoBar
+        if bar?.text != text || bar?.button != button {
+            Issue.record(
+                "You were told \(bar.map { "\($0.text) · \($0.button)" } ?? "nothing"), expected \(text) · \(button)",
+                sourceLocation: sourceLocation)
+        }
+    }
+
+    /// You press Show on the line about echoed lines.
+    public func showsEchoedLines(sourceLocation: SourceLocation = #_sourceLocation) {
+        guard let candra else {
+            Issue.record("You haven't opened Candra", sourceLocation: sourceLocation)
+            return
+        }
+        candra.showEchoes(true)
+    }
+
+    /// You press Hide on the line about echoed lines.
+    public func hidesEchoedLines(sourceLocation: SourceLocation = #_sourceLocation) {
+        guard let candra else {
+            Issue.record("You haven't opened Candra", sourceLocation: sourceLocation)
+            return
+        }
+        candra.showEchoes(false)
+    }
+
+    /// You click the timestamp link ("00:12") in the feedback's text.
+    public func clicksTimestamp(_ timestamp: String, sourceLocation: SourceLocation = #_sourceLocation) {
+        guard let candra else {
+            Issue.record("You haven't opened Candra", sourceLocation: sourceLocation)
+            return
+        }
+        if !candra.clickTimestamp(timestamp) {
+            Issue.record("You see no link to \(timestamp) in the feedback", sourceLocation: sourceLocation)
+        }
+    }
+
     public func seeNoFeedback(sourceLocation: SourceLocation = #_sourceLocation) {
         if let feedback = candra?.feedback {
             Issue.record("You see feedback: \(feedback)", sourceLocation: sourceLocation)

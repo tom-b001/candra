@@ -6,7 +6,7 @@
 - **Meeting**: a parsed transcript, with a title, date, duration and turns.
 - **Turn**: one block of speech: a speaker (`You` or `Them`), a timestamp and the text.
 - **You / Them**: Hex's speaker labels. You is your microphone. Them is everyone else, merged.
-- **Echo**: one of your turns that closely repeats the Them turn just before it, because your mic picked up the room. Analysing You leaves echoes out (the prompt, the times a moment may use) and says how many; the transcript still shows them, dimmed. See `docs/features/discount-room-echoes.md`.
+- **Echo**: one of your turns that closely repeats the Them turn just before it, because your mic picked up the room. Analysing You leaves echoes out (the prompt, the times a moment may use) and says how many; the transcript hides them until you press Show, then shows them dimmed. See `docs/features/discount-room-echoes.md`.
 - **Analysis**: running one kind of AI review on a meeting. In the MVP the only kind is candor.
 - **Feedback**: the result of a candor analysis: a headline, a summary, moments, tips and reliability; the verdict comes from its moments.
 - **Subject**: who an analysis coaches: You (the default) or Them, treated as one person and written about as they/them/their. Each subject's feedback is saved and kept apart per meeting; only You's feeds the meeting list's mark.
@@ -73,7 +73,10 @@
 - `agent.wasNotGiven(_:)`: the prompt had none of those turns.
 - `agent.wasToldEchoesWereLeftOut(_:)` / `agent.wasToldNoEchoesWereLeftOut()`: the prompt says how many of your lines were left out as echoes / says nothing about it.
 - `you.areToldEchoesWereLeftOut(_:)` / `you.areToldNoEchoesWereLeftOut()`: the quiet line above your feedback says how many of your lines were left out as echoes / there is no such line.
-- `you.seeTranscriptLinesDimmed(_:)` / `you.seeNoTranscriptLinesDimmed()`: the transcript dims exactly the lines at those times (echoes) / none.
+- `you.seeTranscriptLinesDimmed(_:)` / `you.seeNoTranscriptLinesDimmed()`: the transcript shows exactly the lines at those times dimmed (echoes) / none.
+- `you.areToldEchoedLinesAreHidden(_:)` / `you.areToldEchoedLinesAreShown(_:)` / `you.areToldNothingAboutEchoedLines()`: the quiet line at the top of the transcript says that many echoed lines are hidden (offers Show) / shown (offers Hide) / there is no such line.
+- `you.showsEchoedLines()` / `you.hidesEchoedLines()`: you press Show / Hide on that line; the choice is for every meeting and kept.
+- `you.clicksTimestamp(_:)`: you click a timestamp link ("00:12") in the feedback's text.
 - `you.seePlot(overall:dots:)`: the 2×2 emphasises that quadrant (the verdict) and has one dot per moment, in order, as `.dot(at:quadrant:)`.
 - `you.seeMoment(at:placedFurtherRightThanMomentAt:)`: the first moment's dot sits further right than the second's.
 - `you.clicksDot(forMomentAt:)`: click that moment's dot.

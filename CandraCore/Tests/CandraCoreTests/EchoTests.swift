@@ -57,6 +57,47 @@ struct EchoTests {
         #expect(!Echo.repeats("you need a day to scale down", "because", then: "you need a day to scale down"))
     }
 
+    @Test(
+        "a line of yours that repeats Them's with transcription slips is an echo",
+        arguments: [
+            ("the ABD driven plan with twelve people", "Let's review the ABC driven plan with 12 people."),
+            ("we hired twenty six people", "We hired 26 people"),
+            ("the code base changes", "the codebase changes"),
+            ("served by the data-store team", "or served by the DataStore team"),
+            ("Thanks a lot, Sam.", "Thanks a lot, Sue."),
+            ("This is two.", "That is two."),
+            ("pipeline.", "pipelined"),
+            ("were the best case of this", "plans was a best case of this"),
+        ])
+    func echoWithSlips(yours: String, theirs: String) {
+        #expect(Echo.repeats(yours, theirs))
+    }
+
+    @Test(
+        "a short reply that reuses a word or two of Them's is not an echo",
+        arguments: [
+            ("12 is plenty.", "Is twelve people enough?"),
+            ("Friday is too soon for the plan.", "Can we ship the ABC driven plan on Friday?"),
+            ("Great, let's go.", "Great."),
+            ("Yes, gladly.", "Yes, please."),
+            ("I agree with the plan.", "But next, do you agree?"),
+            ("Fair point. So I can't quite follow", "Fair point."),
+            ("the plan works", "Can we ship the plan on Friday?"),
+            ("the budget is twelve", "What is the budget for twelve people"),
+            ("we ship the plan next week", "Can we ship the plan on Friday?"),
+        ])
+    func notEchoWithSharedWords(yours: String, theirs: String) {
+        #expect(!Echo.repeats(yours, theirs))
+    }
+
+    @Test func aGarbledRepeatOfThemsWholeTurnMayRunOnIntoTheStartOfTheirNextTurn() {
+        #expect(Echo.repeats("ABD driven next steps next", "ABC driven.", then: "But next, do you"))
+        #expect(!Echo.repeats("ABD driven next steps next", "ABC driven."))
+        #expect(!Echo.repeats("ABD driven so we can ship it next week", "ABC driven.", then: "But next, do you"))
+        #expect(!Echo.repeats("Yeah. Next steps next", "Yeah.", then: "But next, do you"))
+        #expect(!Echo.repeats("Fair point. So I can't quite follow", "Fair point.", then: "Can't see the name"))
+    }
+
     static func meeting(_ turns: [(Speaker, String)]) -> Meeting {
         Meeting(
             fileName: "m.md", title: "t", date: Date(timeIntervalSince1970: 0), duration: 600,
@@ -91,6 +132,24 @@ struct EchoTests {
         #expect(
             Self.meeting([(.them, "Hi"), (.you, "Hi"), (.them, "Bye"), (.you, "Bye")]).echoNote
                 == "Left out 2 of your lines that repeat what someone else just said (your mic picked up the room).")
+    }
+
+    @Test func theTranscriptBarSaysHowManyEchoesAndOffersShowOrHide() {
+        #expect(Self.meeting([(.you, "Hi"), (.them, "Hello")]).echoBar(showingEchoes: false) == nil)
+        #expect(Self.meeting([(.you, "Hi"), (.them, "Hello")]).echoBar(showingEchoes: true) == nil)
+        let one = Self.meeting([(.them, "Hi"), (.you, "Hi")])
+        #expect(one.echoBar(showingEchoes: false) == .init(text: "1 echoed line hidden", button: "Show"))
+        #expect(one.echoBar(showingEchoes: true) == .init(text: "1 echoed line shown", button: "Hide"))
+        let many = Self.meeting(Array(repeating: [(Speaker.them, "Hi there"), (.you, "Hi there")], count: 1_200).flatMap { $0 })
+        #expect(many.echoBar(showingEchoes: false)?.text == "\(1_200.formatted()) echoed lines hidden")
+    }
+
+    @Test func hiddenEchoesLeaveTheTranscriptButALineJumpedToIsShown() {
+        let meeting = Self.meeting([(.them, "Hi"), (.you, "Hi"), (.you, "How are you?"), (.them, "Bye"), (.you, "Bye")])
+        #expect(meeting.shownTurns(showingEchoes: true) == [0, 1, 2, 3, 4])
+        #expect(meeting.shownTurns(showingEchoes: false) == [0, 2, 3])
+        #expect(meeting.shownTurns(showingEchoes: false, revealing: 4) == [0, 2, 3, 4])
+        #expect(meeting.shownTurns(showingEchoes: false, revealing: 2) == [0, 2, 3])
     }
 
     @Test func analysingThemKeepsEveryLine() {

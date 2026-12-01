@@ -73,9 +73,11 @@ public final class CandraApp: @unchecked Sendable {
     private var selection: Int?
     private var subject: AnalysisSubject = .you
     private let commandSetting: AgentCommandSetting
+    private let echoSetting: EchoSetting
 
     public init(hexFolder: URL, settings: any SettingsStore, feedbackFolder: URL) {
         commandSetting = AgentCommandSetting(store: settings)
+        echoSetting = EchoSetting(store: settings)
         shelf = MeetingShelf(setting: HexFolderSetting(store: settings, defaultFolder: hexFolder))
         session = AnalysisSession(store: FeedbackStore(folder: feedbackFolder))
     }
@@ -265,8 +267,15 @@ public final class CandraApp: @unchecked Sendable {
 
     /// The transcript line scrolled to and highlighted, as its timestamp; nil when none.
     public var shownTranscriptLine: String? {
-        guard let openedMeeting, let selection, let index = openedMeeting.turnIndex(at: selection) else { return nil }
+        guard let openedMeeting, let index = jumpedTurn else { return nil }
         return openedMeeting.turns[index].timestampText
+    }
+
+    private var jumpedTurn: Int? { selection.flatMap { openedMeeting?.turnIndex(at: $0) } }
+
+    /// The positions of the opened meeting's turns the transcript shows.
+    private var shownTurns: [Int] {
+        openedMeeting?.shownTurns(showingEchoes: echoSetting.showsEchoes, revealing: jumpedTurn) ?? []
     }
 
     /// The timestamp of the moment marked in the list; nil when none.
@@ -279,7 +288,8 @@ public final class CandraApp: @unchecked Sendable {
 
     /// The opened meeting's turns, in order, as shown.
     public var transcript: [ShownTurn] {
-        (openedMeeting?.turns ?? []).map {
+        guard let openedMeeting else { return [] }
+        return shownTurns.map { openedMeeting.turns[$0] }.map {
             ShownTurn(speaker: $0.speaker.rawValue, timestamp: $0.timestampText, text: $0.text)
         }
     }
@@ -287,7 +297,28 @@ public final class CandraApp: @unchecked Sendable {
     /// The timestamps of the transcript lines shown dimmed (your lines that echo the room), in order.
     public var dimmedTranscriptLines: [String] {
         guard let openedMeeting else { return [] }
-        return openedMeeting.echoes.sorted().map { openedMeeting.turns[$0].timestampText }
+        return shownTurns.filter(openedMeeting.echoes.contains).map { openedMeeting.turns[$0].timestampText }
+    }
+
+    /// The quiet line at the top of the transcript about your echoed lines, or nil when there is none.
+    public var echoBar: (text: String, button: String)? {
+        openedMeeting?.echoBar(showingEchoes: echoSetting.showsEchoes).map { ($0.text, $0.button) }
+    }
+
+    /// Presses Show (true) or Hide (false) on the line about echoed lines.
+    public func showEchoes(_ shows: Bool) {
+        echoSetting.show(shows)
+    }
+
+    /// Clicks the timestamp link `timestamp` ("00:12") in the feedback's text; false when the feedback has no such link.
+    public func clickTimestamp(_ timestamp: String) -> Bool {
+        guard let feedback else { return false }
+        let texts = [feedback.overall.summary, feedback.reliability.note, feedback.cantShow] + feedback.tips
+            + feedback.moments.map(\.why)
+        let mentions = texts.flatMap { text in Meeting.timestampMentions(in: text).map { (String(text[$0.range]), $0.seconds) } }
+        guard let seconds = mentions.first(where: { $0.0 == timestamp })?.1 else { return false }
+        selection = seconds
+        return true
     }
 
     /// The quiet line above your feedback on lines left out as echoes, or nil when it isn't shown.
