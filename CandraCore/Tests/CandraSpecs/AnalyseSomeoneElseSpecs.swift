@@ -59,6 +59,8 @@ final class AnalyseSomeoneElseSpecs {
         agent.wasNotCalled()
     }
 
+    // S3 (analysing a named person) was removed in candra-8cn.4: Candra analyses only You and Them.
+
     @Test("S4 analysing You and Them keeps both saved separately across relaunch")
     func s4() async throws {
         thursdayMeeting()
