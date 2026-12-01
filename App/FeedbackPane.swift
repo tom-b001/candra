@@ -14,6 +14,10 @@ struct FeedbackPane: View {
     var echoNote: String? = nil
     /// The timestamp of the moment last clicked.
     var selectedMoment: Int? = nil
+    /// The places of the moments dismissed as invalid.
+    var dismissed: Set<Int> = []
+    var dismiss: (Int) -> Void = { _ in }
+    var restore: (Int) -> Void = { _ in }
     let analyse: () -> Void
     let cancel: () -> Void
     /// Scrolls the transcript to the line at a timestamp (a moment's, or one written in the text).
@@ -44,7 +48,9 @@ struct FeedbackPane: View {
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    FeedbackView(feedback: feedback, subject: subject, selectedMoment: selectedMoment, showTime: showTime)
+                    FeedbackView(
+                        feedback: feedback, subject: subject, selectedMoment: selectedMoment, dismissed: dismissed,
+                        dismiss: dismiss, restore: restore, showTime: showTime)
                 case .error(let message):
                     Card {
                         VStack(alignment: .leading, spacing: 10) {
@@ -129,38 +135,67 @@ struct FeedbackView: View {
     let feedback: Feedback
     var subject: AnalysisSubject = .you
     var selectedMoment: Int? = nil
+    /// The places of the moments dismissed as invalid: left out of the list, the 2×2 and the verdict.
+    var dismissed: Set<Int> = []
+    var dismiss: (Int) -> Void = { _ in }
+    var restore: (Int) -> Void = { _ in }
     var showTime: (Int) -> Void = { _ in }
+    @State private var showsDismissed = false
 
     var body: some View {
+        let judged = feedback.without(momentsAt: dismissed)
         Card {
-            VStack(alignment: .leading, spacing: 0) {
-                QuadrantBadge(quadrant: feedback.verdict)
-                HStack(alignment: .top, spacing: 22) {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(feedback.headline(for: subject))
-                            .font(.title3.bold())
-                            .fixedSize(horizontal: false, vertical: true)
-                        Text(feedback.breakdownText)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                        LinkedText(feedback.overall.summary)
-                            .fixedSize(horizontal: false, vertical: true)
-                        ReliabilityView(feedback: feedback)
-                            .padding(.top, 6)
+            if judged.moments.isEmpty {
+                Text(Feedback.nothingLeftToJudge)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                VStack(alignment: .leading, spacing: 0) {
+                    QuadrantBadge(quadrant: judged.verdict)
+                    HStack(alignment: .top, spacing: 22) {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(judged.headline(for: subject))
+                                .font(.title3.bold())
+                                .fixedSize(horizontal: false, vertical: true)
+                            Text(judged.breakdownText)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                            LinkedText(feedback.overall.summary)
+                                .fixedSize(horizontal: false, vertical: true)
+                            ReliabilityView(feedback: feedback)
+                                .padding(.top, 6)
+                        }
+                        .padding(.top, 4)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        QuadrantPlotView(plot: QuadrantPlot(feedback, dismissed: dismissed), pick: showTime)
                     }
-                    .padding(.top, 4)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    QuadrantPlotView(plot: QuadrantPlot(feedback), pick: showTime)
+                    .padding(.top, 12)
                 }
-                .padding(.top, 12)
             }
         }
 
-        Text("Moments").font(.headline).padding(.top, 4)
-        ForEach(feedback.moments.indices, id: \.self) { index in
+        HStack(alignment: .firstTextBaseline) {
+            Text("Moments").font(.headline)
+            Spacer()
+            if let note = Feedback.dismissedText(dismissed.count) {
+                Text(note).foregroundStyle(.secondary)
+                Text(verbatim: "·").foregroundStyle(.tertiary)
+                Button(showsDismissed ? "Hide" : "Show") { showsDismissed.toggle() }
+                    .buttonStyle(.link)
+            }
+        }
+        .font(.callout)
+        .padding(.top, 4)
+        .onChange(of: dismissed.isEmpty) { _, none in
+            if none { showsDismissed = false }
+        }
+        ForEach(feedback.moments.indices.filter { showsDismissed || !dismissed.contains($0) }, id: \.self) { index in
             let moment = feedback.moments[index]
-            MomentView(moment: moment, number: index + 1, isSelected: moment.selection == selectedMoment) {
+            MomentView(
+                moment: moment, number: index + 1, isSelected: moment.selection == selectedMoment,
+                isDismissed: dismissed.contains(index), dismiss: { dismiss(index) }, restore: { restore(index) }
+            ) {
                 showTime(moment.selection)
             }
         }
@@ -203,12 +238,16 @@ private struct ReliabilityView: View {
     }
 }
 
-/// A moment, as a button: clicking it scrolls the transcript to the line it quotes.
+/// A moment, as a button: clicking it scrolls the transcript to the line it quotes. A quiet button in its corner (on
+/// hover) or its context menu dismisses it as invalid; a dismissed one, when shown, is faded and can be restored.
 private struct MomentView: View {
     let moment: Moment
     /// Its place in the list, as on its dot in the 2×2.
     let number: Int
     let isSelected: Bool
+    var isDismissed = false
+    var dismiss: () -> Void = {}
+    var restore: () -> Void = {}
     let show: () -> Void
     @State private var isHovered = false
 
@@ -216,9 +255,39 @@ private struct MomentView: View {
         Button(action: show) { content }
             .buttonStyle(.plain)
             .help("Show in the transcript")
+            .opacity(isDismissed ? 0.45 : 1)
+            .overlay(alignment: .topTrailing) {
+                if isDismissed {
+                    Button("Restore", action: restore)
+                        .controlSize(.small)
+                        .padding(8)
+                } else if isHovered {
+                    Button(action: dismiss) {
+                        Image(systemName: "xmark")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                            .padding(5)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .help("Dismiss this moment as invalid")
+                    .padding(6)
+                }
+            }
+            .contextMenu {
+                if isDismissed {
+                    Button("Restore Moment", action: restore)
+                } else {
+                    Button("Dismiss Moment", action: dismiss)
+                }
+            }
             .onHover { hovering in
                 isHovered = hovering
                 if hovering { NSCursor.pointingHand.push() } else { NSCursor.pop() }
+            }
+            // Dismissing removes the card under the pointer, which may never get the hover's end.
+            .onDisappear {
+                if isHovered { NSCursor.pop() }
             }
     }
 

@@ -44,6 +44,7 @@ struct OpenedMeetingView: View {
     var body: some View {
         let subject = feedback.subject(of: meeting)
         let state = feedback.state(of: meeting, subject: subject)
+        let dismissed = state.hasFeedback ? feedback.dismissed(in: meeting, subject: subject) : []
         VStack(spacing: 0) {
             HStack(alignment: .center) {
                 VStack(alignment: .leading, spacing: 2) {
@@ -64,7 +65,8 @@ struct OpenedMeetingView: View {
             Divider()
             HStack(spacing: 0) {
                 TranscriptView(
-                    meeting: meeting, cited: state.citedTimestamps, citedSpeaker: subject.speaker, jump: jump,
+                    meeting: meeting, cited: state.citedTimestamps(without: dismissed), citedSpeaker: subject.speaker,
+                    jump: jump,
                     showsEchoes: showsEchoes,
                     showEchoes: {
                         showsEchoes = $0
@@ -77,6 +79,9 @@ struct OpenedMeetingView: View {
                     saveProblem: feedback.saveProblem(of: meeting, subject: subject),
                     echoNote: meeting.echoNote,
                     selectedMoment: jump?.timestamp,
+                    dismissed: dismissed,
+                    dismiss: { feedback.dismiss(momentAt: $0, of: meeting, subject: subject) },
+                    restore: { feedback.restore(momentAt: $0, of: meeting, subject: subject) },
                     analyse: { feedback.analyse(meeting, subject: subject) },
                     cancel: { feedback.cancel(meeting, subject: subject) },
                     showTime: { jump = Jump(timestamp: $0) }
@@ -259,8 +264,12 @@ extension AnalysisState {
         }
     }
 
-    /// The timestamps of the moments, when there is feedback.
-    var citedTimestamps: Set<Int> {
-        if case .result(let feedback) = self { Set(feedback.moments.map(\.timestamp)) } else { [] }
+    var hasFeedback: Bool {
+        if case .result = self { true } else { false }
+    }
+
+    /// The timestamps of the moments not dismissed, when there is feedback.
+    func citedTimestamps(without dismissed: Set<Int>) -> Set<Int> {
+        if case .result(let feedback) = self { Set(feedback.without(momentsAt: dismissed).moments.map(\.timestamp)) } else { [] }
     }
 }

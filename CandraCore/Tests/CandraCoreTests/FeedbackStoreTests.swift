@@ -26,6 +26,30 @@ struct FeedbackStoreTests {
         #expect(store.load(fileName: "a.md") == other)
     }
 
+    @Test func keepsDismissedMomentsInAFileBesideTheFeedbackPerSubject() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try store.save(feedback, fileName: "a.md")
+        try store.saveDismissed([1, 0], fileName: "a.md")
+        try store.saveDismissed([1], fileName: "a.md", subject: .them)
+        #expect(store.loadDismissed(fileName: "a.md") == [0, 1])
+        #expect(store.loadDismissed(fileName: "a.md", subject: .them) == [1])
+        #expect(store.loadDismissed(fileName: "b.md") == [])
+        #expect(store.load(fileName: "a.md") == feedback)
+        #expect(
+            try FileManager.default.contentsOfDirectory(atPath: folder.path).sorted()
+                == ["a.md.dismissed.json", "a.md.json", "a.md.them.dismissed.json"])
+    }
+
+    @Test func dismissingNoneRemovesTheFileAndADamagedOneCountsAsNone() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try store.saveDismissed([], fileName: "a.md")
+        try store.saveDismissed([0], fileName: "a.md")
+        try store.saveDismissed([], fileName: "a.md")
+        #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path) == [])
+        try "{ nope".write(to: folder.appending(path: "b.md.dismissed.json"), atomically: true, encoding: .utf8)
+        #expect(store.loadDismissed(fileName: "b.md") == [])
+    }
+
     @Test func aDamagedOrContractBreakingFileCountsAsNotSaved() throws {
         defer { try? FileManager.default.removeItem(at: folder) }
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

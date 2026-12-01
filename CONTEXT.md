@@ -11,7 +11,7 @@
 - **Feedback**: the result of a candor analysis: a headline, a summary, moments, tips and reliability; the verdict comes from its moments.
 - **Subject**: who an analysis coaches: You (the default) or Them, treated as one person and written about as they/them/their. Each subject's feedback is saved and kept apart per meeting; only You's feeds the meeting list's mark.
 - **Analysis session**: each meeting's analysis state, per subject, (idle, running, result or error) while Candra is open. A meeting starts from its saved feedback, and a successful run is saved.
-- **Feedback store**: one JSON file per transcript and subject (`<transcript file name>.json` for You, `.them.json` for Them) in `~/Library/Application Support/Candra/`. An unreadable file counts as not analysed.
+- **Feedback store**: one JSON file per transcript and subject (`<transcript file name>.json` for You, `.them.json` for Them) in `~/Library/Application Support/Candra/`. An unreadable file counts as not analysed. Dismissed moments sit in a file beside it (`….dismissed.json`).
 - **AI command**: what Candra runs to ask the AI. A custom one chosen in Settings (kept under `AgentCommand`), else automatic: `~/.config/agents/bin/agentcmd`, then `claude`, `opencode`, `pi` (searching the `PATH` and the mise shims). Commands running `claude` or `pi` get the prompt on stdin; others get it as the last argument.
 - **Quadrant**: one of Radical Candor, Ruinous Empathy, Obnoxious Aggression or Manipulative
   Insincerity. It comes from two axes, Care Personally and Challenge Directly.
@@ -26,6 +26,9 @@
   landed there and, where it helps, a pointer. It also has care and challenge (0 to 1), which only
   place its dot on the 2×2 and are never shown; its quadrant must agree with them.
 - **2×2 / plot**: the Radical Candor quadrant chart. The verdict is emphasised and each moment is a numbered dot placed by its challenge (across) and care (up). Picking a dot selects the same thing as picking its moment.
+- **Dismissed moment**: a moment you judged invalid (e.g. it quotes a garbled line). It leaves the list and the 2×2
+  and doesn't count towards the verdict or breakdown until restored; Analyse again clears dismissals. See
+  `docs/features/dismiss-a-moment.md`.
 - **Pointer**: a short hint on what to do instead at that moment. Left out when there is
   nothing useful to say, e.g. a moment that went well.
 - **Tip**: one concrete thing to try next time.
@@ -80,6 +83,9 @@
 - `you.seePlot(overall:dots:)`: the 2×2 emphasises that quadrant (the verdict) and has one dot per moment, in order, as `.dot(at:quadrant:)`.
 - `you.seeMoment(at:placedFurtherRightThanMomentAt:)`: the first moment's dot sits further right than the second's.
 - `you.clicksDot(forMomentAt:)`: click that moment's dot.
+- `you.dismissesMoment(at:)` / `you.restoresMoment(at:)`: dismiss the moment at that time / show the dismissed moments and restore it.
+- `you.areToldMomentsWereDismissed(_:)` / `you.areToldNoMomentsWereDismissed()`: the Moments heading says how many are dismissed / says nothing about it.
+- `you.areToldNothingIsLeftToJudge()`: with every moment dismissed, the feedback says there's nothing left to judge and suggests Analyse again, with no 2×2.
 - `you.seeTranscriptLineShown(at:)` / `you.seeMomentMarked(at:)`: the transcript is scrolled to that line / the moment is marked in the list.
 - `you.analyseTheMeeting()`: press Analyse on the opened meeting.
 - `you.seeOverall(_:reliability:meetingType:)`: the overall result as shown (the verdict, reliability and meeting type).

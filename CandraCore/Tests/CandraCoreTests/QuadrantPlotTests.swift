@@ -23,6 +23,19 @@ struct QuadrantPlotTests {
         #expect(plot.dots.map(\.timestampText) == ["02:10", "04:30"])
     }
 
+    @Test func dismissedMomentsHaveNoDotAndDontCountTowardsTheVerdict() {
+        let feedback = feedback([
+            Moment(timestamp: 10, quote: "a", quadrant: .obnoxiousAggression, why: "w", care: 0.2, challenge: 0.8),
+            Moment(timestamp: 20, quote: "b", quadrant: .obnoxiousAggression, why: "w", care: 0.2, challenge: 0.8),
+            Moment(timestamp: 30, quote: "c", quadrant: .radicalCandor, why: "w", care: 0.9, challenge: 0.8),
+        ])
+        #expect(QuadrantPlot(feedback).overall == .obnoxiousAggression)
+        let plot = QuadrantPlot(feedback, dismissed: [0])
+        #expect(plot.overall == .radicalCandor)
+        #expect(plot.dots.map(\.number) == [2, 3])
+        #expect(plot.dots.map(\.timestamp) == [20, 30])
+    }
+
     @Test func pickingADotSelectsWhatPickingItsMomentSelects() {
         let moment = Moment(timestamp: 130, quote: "a", quadrant: .radicalCandor, why: "w", care: 0.8, challenge: 0.9)
         let plot = QuadrantPlot(feedback([moment]))

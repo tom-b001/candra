@@ -21,6 +21,7 @@ final class FeedbackModel {
     private let session = AnalysisSession(store: .standard)
     private var states: [Key: AnalysisState] = [:]
     private var saveProblems: [Key: String] = [:]
+    private var dismissals: [Key: Set<Int>] = [:]
     private var runs: [Key: Task<Void, Never>] = [:]
     /// The subject each meeting shows; You when it has none.
     private var chosen: [String: AnalysisSubject] = [:]
@@ -43,12 +44,42 @@ final class FeedbackModel {
         return state
     }
 
-    /// The verdict of the subject's feedback on the meeting (worked out from its moments), or nil. Reads the mirrored state, so it updates
-    /// when an analysis finishes; before it has been mirrored it asks the session without caching.
+    /// The verdict of the subject's feedback on the meeting (worked out from the moments not dismissed), or nil. Reads
+    /// the mirrored state, so it updates when an analysis finishes or a moment is dismissed; before it has been
+    /// mirrored it asks the session without caching.
     func quadrant(of meeting: Meeting, subject: AnalysisSubject) -> Quadrant? {
-        guard let state = states[Key(meeting, subject)] else { return session.overall(of: meeting, subject: subject) }
+        let key = Key(meeting, subject)
+        guard let state = states[key] else { return session.overall(of: meeting, subject: subject) }
         guard case .result(let feedback) = state else { return nil }
-        return feedback.verdict
+        let judged = feedback.without(momentsAt: dismissed(in: meeting, subject: subject))
+        return judged.moments.isEmpty ? nil : judged.verdict
+    }
+
+    /// The places of the dismissed moments in the subject's feedback on the meeting.
+    func dismissed(in meeting: Meeting, subject: AnalysisSubject) -> Set<Int> {
+        let key = Key(meeting, subject)
+        if let dismissed = dismissals[key] { return dismissed }
+        let dismissed = session.dismissed(in: meeting, subject: subject)
+        dismissals[key] = dismissed
+        return dismissed
+    }
+
+    /// Dismisses the moment at this place in the subject's feedback, and saves that.
+    func dismiss(momentAt index: Int, of meeting: Meeting, subject: AnalysisSubject) {
+        session.dismiss(momentAt: index, of: meeting, subject: subject)
+        mirrorDismissals(of: meeting, subject: subject)
+    }
+
+    /// Brings back a dismissed moment, and saves that.
+    func restore(momentAt index: Int, of meeting: Meeting, subject: AnalysisSubject) {
+        session.restore(momentAt: index, of: meeting, subject: subject)
+        mirrorDismissals(of: meeting, subject: subject)
+    }
+
+    private func mirrorDismissals(of meeting: Meeting, subject: AnalysisSubject) {
+        let key = Key(meeting, subject)
+        dismissals[key] = session.dismissed(in: meeting, subject: subject)
+        saveProblems[key] = session.saveProblem(of: meeting, subject: subject)
     }
 
     /// The verdict of Your feedback on the meeting, or nil: the meeting list's mark, which Them's feedback
@@ -72,7 +103,7 @@ final class FeedbackModel {
         runs[key] = Task {
             await session.analyse(meeting, subject: subject, making: { Analyst(command: try AgentCommand.resolve(custom: AgentCommandSetting().custom)) })
             states[key] = session.state(of: meeting, subject: subject)
-            saveProblems[key] = session.saveProblem(of: meeting, subject: subject)
+            mirrorDismissals(of: meeting, subject: subject)
             runs[key] = nil
         }
     }
