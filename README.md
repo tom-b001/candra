@@ -35,6 +35,7 @@ postinstall = 'rm -rf /Applications/Candra.app && ditto "$MISE_TOOL_INSTALL_PATH
 Then `mise install` installs it to `/Applications/Candra.app`.
 If you install a brand-new release, mise may skip it because of its `minimum_release_age` setting (under `[settings]` in `config.toml`); wait, or lower it.
 To upgrade: `mise upgrade github:tom-b001/candra`.
+Installed before to `~/Applications`? Delete `~/Applications/Candra.app` and re-pin the new one to the Dock.
 
 ### With the GitHub CLI
 

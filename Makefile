@@ -39,7 +39,6 @@ install: project
 	mise exec -- xcodebuild -project Candra.xcodeproj -scheme Candra -configuration Release -destination "platform=macOS,arch=$(shell uname -m)" \
 		-derivedDataPath $(DERIVED_DATA) -quiet build
 	test -d "$(RELEASE_APP)"
-	test -n "$(HOME)"
 	mkdir -p "$(INSTALL_DIR)"
 	rm -rf "$(INSTALL_DIR)/Candra.app"
 	ditto "$(RELEASE_APP)" "$(INSTALL_DIR)/Candra.app"
