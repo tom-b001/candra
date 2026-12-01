@@ -46,7 +46,8 @@ follow-ups) plug into the same meeting library. One user (you), one Mac, everyth
 2. Pick one. Its transcript shows, with its saved feedback if it has any.
 3. Press **Analyse**. The Analyst runs (a minute or two, with progress shown), then the feedback
    is saved and shown. It has two levels:
-   - **Overall:** your quadrant for the meeting and how reliable this meeting is to judge.
+   - **Overall:** your quadrant for the meeting (worked out from the moments), a headline for it and how
+     reliable this meeting is to judge.
    - **Moments:** each notable thing you said, plotted as dots on the 2×2. Each moment has
      the quote and timestamp, its quadrant, why it landed there and, where it helps, a short pointer.
      Clicking a moment jumps to that line in the transcript.

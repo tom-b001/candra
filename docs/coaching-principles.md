@@ -38,7 +38,8 @@ coaches: care personally, challenge directly.
 
 ## What a good result looks like
 
-- Overall quadrant, with a plain sentence of evidence and a reliability note.
+- A short headline naming the meeting's pattern, with a plain sentence of evidence and a reliability note. The
+  overall quadrant isn't asked for: Candra works it out from the moments.
 - Every coachable moment across the whole meeting, timestamped, with the quadrant, why, and a pointer only where it helps (none on a moment that went well).
 - Two or three tips.
 - A line about what the transcript can't show.

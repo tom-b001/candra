@@ -11,7 +11,7 @@ Your moments are plotted as dots on the Radical Candor 2×2, with the overall po
 
 - The 2×2 sits at the top of the feedback pane, inside the overall card: the badge on top, then the headline, summary and reliability on the left with the square plot beside them on the right, as in `mockup.html`. Only the two axis titles (no "less/more"). Challenge Directly runs left to right, Care Personally bottom to top (the standard layout: Ruinous Empathy top left, Radical Candor top right, Manipulative Insincerity bottom left, Obnoxious Aggression bottom right); each quadrant is tinted in its colour and named.
 - Each moment is a dot at the position the AI gave it, in its quadrant's colour, numbered 1, 2, 3… in transcript order; each moment in the list carries its number in the same colour. Dots that would overlap are nudged apart, staying wholly inside their quadrant.
-- The overall quadrant is the one shown at full strength, with its name bold; the other three are faded. No separate marker.
+- The verdict (`docs/features/verdict-from-the-moments.md`) is the quadrant shown at full strength, with its name bold; the other three are faded. No separate marker.
 - Hovering a dot shows its time and quote. Clicking it does what clicking its moment does: the transcript scrolls to the line and highlights it, and the moment's card is marked.
 - The numbers only place the marks. They are never shown as text (hover, list or elsewhere): there is still no score.
 - Where a mark sits inside a quadrant means "somewhat more or less", not a measurement.
@@ -32,7 +32,7 @@ Edit `contract/feedback.md` (approved). New fields (moments only; the overall is
 
 ## Design
 
-- `CandraCore` gets a `QuadrantPlot` (the overall quadrant and the numbered dots, each with its position, quadrant and timestamp) built from `Feedback`, and the pick of a dot, which gives the same selection as picking its moment. The app draws it; no logic in the view.
+- `CandraCore` gets a `QuadrantPlot` (the verdict and the numbered dots, each with its position, quadrant and timestamp) built from `Feedback`, and the pick of a dot, which gives the same selection as picking its moment. The app draws it; no logic in the view.
 - Feedback is saved by `docs/features/keep-your-feedback.md`.
 - The scroll fix: the transcript is a lazy `List`, so scrolling to a far row lands on estimated heights. Confirmed on the real meetings (far jumps missed by up to ~5,700 pt). Each jump now scrolls without animation, three passes 50 ms apart, so the later passes land on the measured rows; a new click cancels the previous landing.
 
