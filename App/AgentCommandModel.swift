@@ -69,7 +69,10 @@ final class AgentCommandModel {
         guard let command = try? AgentCommand.resolve(custom: custom), let program = command.first,
             !program.isEmpty
         else { return "Enter the command that runs your AI." }
-        guard program.contains("/"), FileManager.default.isExecutableFile(atPath: program) else {
+        var isFolder: ObjCBool = false
+        guard program.contains("/"), FileManager.default.isExecutableFile(atPath: program),
+            FileManager.default.fileExists(atPath: program, isDirectory: &isFolder), !isFolder.boolValue
+        else {
             return "Can't find \(program): Candra won't be able to run it."
         }
         return "Candra will run: " + shown(command)
