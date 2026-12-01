@@ -2,7 +2,7 @@ import CandraCore
 import Foundation
 import Observation
 
-/// Each meeting's analysis for the app, per subject (You, Them or a named person): runs and cancels them, and
+/// Each meeting's analysis for the app, per subject (You and Them): runs and cancels them, and
 /// mirrors the session's state so SwiftUI sees it change. Lives as long as the window, so switching meetings
 /// keeps the feedback and the subject each meeting was showing.
 @MainActor
@@ -10,11 +10,11 @@ import Observation
 final class FeedbackModel {
     private struct Key: Hashable {
         let fileName: String
-        let subject: String
+        let subject: AnalysisSubject
 
         init(_ meeting: Meeting, _ subject: AnalysisSubject) {
             fileName = meeting.fileName
-            self.subject = subject.key
+            self.subject = subject
         }
     }
 
@@ -24,11 +24,6 @@ final class FeedbackModel {
     private var runs: [Key: Task<Void, Never>] = [:]
     /// The subject each meeting shows; You when it has none.
     private var chosen: [String: AnalysisSubject] = [:]
-    /// The named people analysed in this session, per meeting, in the order they were first analysed.
-    private var people: [String: [AnalysisSubject]] = [:]
-    /// The subjects saved for each meeting, read from disk once and again after each run. Not observed: a run's
-    /// state change already redraws what shows it.
-    @ObservationIgnored private var saved: [String: [SavedSubject]] = [:]
 
     /// The subject the meeting shows.
     func subject(of meeting: Meeting) -> AnalysisSubject {
@@ -48,38 +43,18 @@ final class FeedbackModel {
         return state
     }
 
-    /// The overall quadrant of the meeting's feedback, if a subject has any.
+    /// The overall quadrant of the subject's feedback on the meeting, or nil. Reads the mirrored state, so it updates
+    /// when an analysis finishes; before it has been mirrored it asks the session without caching.
     func quadrant(of meeting: Meeting, subject: AnalysisSubject) -> Quadrant? {
-        guard let state = states[Key(meeting, subject)] else {
-            return savedSubjects(of: meeting).first { $0.subject.key == subject.key }?.quadrant
-        }
+        guard let state = states[Key(meeting, subject)] else { return session.overall(of: meeting, subject: subject) }
         guard case .result(let feedback) = state else { return nil }
         return feedback.overall.quadrant
     }
 
-    /// The named people with feedback saved for the meeting, or analysed for it in this session, by name.
-    func people(of meeting: Meeting) -> [AnalysisSubject] {
-        var byKey: [String: AnalysisSubject] = [:]
-        for subject in savedSubjects(of: meeting).map(\.subject) + (people[meeting.fileName] ?? []) {
-            if case .named = subject { byKey[subject.key] = subject }
-        }
-        return byKey.values.sorted { $0.displayName.localizedCaseInsensitiveCompare($1.displayName) == .orderedAscending }
-    }
-
-    private func savedSubjects(of meeting: Meeting) -> [SavedSubject] {
-        if let subjects = saved[meeting.fileName] { return subjects }
-        let subjects = session.savedSubjects(of: meeting)
-        saved[meeting.fileName] = subjects
-        return subjects
-    }
-
-    /// The overall quadrant of Your feedback on the meeting, or nil: the meeting list's mark, which someone else's
-    /// feedback never changes. Reads the mirrored state, so a row updates when an analysis finishes; before it has
-    /// been mirrored it asks the session without caching.
+    /// The overall quadrant of Your feedback on the meeting, or nil: the meeting list's mark, which Them's feedback
+    /// never changes.
     func overall(of meeting: Meeting) -> Quadrant? {
-        guard let state = states[Key(meeting, .you)] else { return session.overall(of: meeting) }
-        guard case .result(let feedback) = state else { return nil }
-        return feedback.overall.quadrant
+        quadrant(of: meeting, subject: .you)
     }
 
     /// Plain words saying the feedback couldn't be saved, or nil.
@@ -91,10 +66,6 @@ final class FeedbackModel {
     func analyse(_ meeting: Meeting, subject: AnalysisSubject) {
         let key = Key(meeting, subject)
         guard runs[key] == nil else { return }
-        if case .named = subject {
-            people[meeting.fileName, default: []].removeAll { $0.key == subject.key }
-            people[meeting.fileName, default: []].append(subject)
-        }
         states[key] = .running(since: Date())
         saveProblems[key] = nil
         let session = session
@@ -102,7 +73,6 @@ final class FeedbackModel {
             await session.analyse(meeting, subject: subject, making: { Analyst(command: try AgentCommand.resolve(custom: AgentCommandSetting().custom)) })
             states[key] = session.state(of: meeting, subject: subject)
             saveProblems[key] = session.saveProblem(of: meeting, subject: subject)
-            saved[meeting.fileName] = nil
             runs[key] = nil
         }
     }

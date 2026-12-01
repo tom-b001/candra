@@ -8,14 +8,14 @@ public enum AnalysisState: Equatable, Sendable {
     case error(String)
 }
 
-/// Keeps each meeting's analysis, for each subject (You, Them or a named person) apart. A meeting not yet seen in this session starts from its saved feedback, and a
+/// Keeps each meeting's analysis, for each subject (You and Them) apart. A meeting not yet seen in this session starts from its saved feedback, and a
 /// successful run is saved before it shows. A failed or cancelled run leaves the saved file alone.
 /// Analysing a meeting again replaces whatever it had.
 public final class AnalysisSession: @unchecked Sendable {
     private let lock = NSLock()
     private struct Key: Hashable {
         let fileName: String
-        let subject: String
+        let subject: AnalysisSubject
     }
 
     private var states: [Key: AnalysisState] = [:]
@@ -33,7 +33,7 @@ public final class AnalysisSession: @unchecked Sendable {
     }
 
     private func key(_ meeting: Meeting, _ subject: AnalysisSubject) -> Key {
-        Key(fileName: meeting.fileName, subject: subject.key)
+        Key(fileName: meeting.fileName, subject: subject)
     }
 
     private func stateLocked(of meeting: Meeting, subject: AnalysisSubject) -> AnalysisState {
@@ -48,11 +48,6 @@ public final class AnalysisSession: @unchecked Sendable {
     public func overall(of meeting: Meeting, subject: AnalysisSubject = .you) -> Quadrant? {
         guard case .result(let feedback) = state(of: meeting, subject: subject) else { return nil }
         return feedback.overall.quadrant
-    }
-
-    /// The subjects with feedback saved for the meeting.
-    public func savedSubjects(of meeting: Meeting) -> [SavedSubject] {
-        store?.savedSubjects(fileName: meeting.fileName) ?? []
     }
 
     /// Plain words saying the meeting's last feedback couldn't be saved, or nil.
