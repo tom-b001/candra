@@ -1,8 +1,8 @@
 import Foundation
 
 extension Quadrant {
-    /// The quadrant a mean care (up) and mean challenge (across) fall in, to break a tie for the verdict. Only above 0.5 is high, so
-    /// exactly 0.5, or a rounding error away from it, counts as low.
+    /// The quadrant a mean care (up) and mean challenge (across) fall in, to break a tie for the verdict. Only above 0.5
+    /// is high, so exactly 0.5, or a rounding error away from it, counts as low.
     static func at(care: Double, challenge: Double) -> Quadrant {
         let high = 0.5 + 1e-9
         return switch (care > high, challenge > high) {

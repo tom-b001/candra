@@ -46,8 +46,8 @@ Edit `contract/feedback.md` (approved in candra-8cn.8):
 ## Design
 
 - `CandraCore/Sources/CandraCore/Verdict.swift`: `Feedback.verdict` (the most-moments rule and its tie-breaks, in one
-  place; a mean a rounding error above 0.5 still counts as 0.5), `Feedback.breakdown` and `breakdownText` (counts per quadrant, most first),
-  `Feedback.headline(for:)` (the AI's headline, else the standard sentence), and `Quadrant.sentence(for:)` and
+  place; a mean a rounding error above 0.5 still counts as 0.5), `Feedback.breakdown` and `breakdownText` (counts
+  per quadrant, most first), `Feedback.headline(for:)` (the AI's headline, else the standard sentence), and `Quadrant.sentence(for:)` and
   `Quadrant.title` (moved from the app).
 - `Feedback.Overall` no longer holds a quadrant; `headline` is optional so older saves decode. `Analyst` requires it
   in an answer; `FeedbackStore` doesn't.
@@ -56,7 +56,7 @@ Edit `contract/feedback.md` (approved in candra-8cn.8):
 
 ## Key decisions
 
-- **Majority, not mean** (Tom, after the first build): the verdict matches the biggest number in the breakdown beside
+- **Most moments, not the mean** (Tom, after the first build): the verdict matches the biggest number in the breakdown beside
   it. The mean only breaks ties, because on its own it let a few extreme moments outvote the rest (3 Radical Candor
   and 2 Ruinous Empathy came out Ruinous Empathy).
 - **Exactly 0.5 counts as low** in a tie, matching "above 0.5 is high" for moments and keeping ties from reading as
