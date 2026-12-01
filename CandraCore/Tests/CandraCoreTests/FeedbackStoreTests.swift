@@ -45,7 +45,7 @@ struct FeedbackStoreTests {
         let loaded = try #require(store.load(fileName: "old.md"))
         #expect(loaded.overall.headline == nil)
         #expect(loaded.overall.summary == "s")
-        #expect(loaded.verdict == .obnoxiousAggression)
+        #expect(loaded.verdict == .radicalCandor)
     }
 
     @Test func aBlankHeadlineCountsAsNotSaved() throws {

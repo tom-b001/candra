@@ -1,7 +1,7 @@
 import Foundation
 
 extension Quadrant {
-    /// The quadrant a mean care (up) and mean challenge (across) place the verdict in. Only above 0.5 is high, so
+    /// The quadrant a mean care (up) and mean challenge (across) fall in, to break a tie for the verdict. Only above 0.5 is high, so
     /// exactly 0.5, or a rounding error away from it, counts as low.
     static func at(care: Double, challenge: Double) -> Quadrant {
         let high = 0.5 + 1e-9
@@ -43,13 +43,16 @@ extension Feedback {
         public let count: Int
     }
 
-    /// The overall quadrant, worked out from the moments: their mean care and mean challenge, placed as a moment's
-    /// numbers place its dot. The AI's own overall quadrant is never used.
+    /// The overall quadrant, worked out from the moments: the quadrant with the most moments. A tie for the most goes to
+    /// the quadrant the moments' mean care and mean challenge fall in, if it is one of the tied; else to the first of
+    /// them in the 2×2's order. The AI's own overall quadrant is never used.
     public var verdict: Quadrant {
-        let count = Double(max(moments.count, 1))
-        let care = moments.map(\.care).reduce(0, +) / count
-        let challenge = moments.map(\.challenge).reduce(0, +) / count
-        return .at(care: care, challenge: challenge)
+        let top = breakdown.filter { $0.count == breakdown.first?.count }.map(\.quadrant)
+        guard top.count > 1 else { return top.first ?? .manipulativeInsincerity }
+        let count = Double(moments.count)
+        let mean = Quadrant.at(
+            care: moments.map(\.care).reduce(0, +) / count, challenge: moments.map(\.challenge).reduce(0, +) / count)
+        return top.contains(mean) ? mean : top[0]
     }
 
     /// The moments counted per quadrant: only quadrants with moments, most first, equal counts in the 2×2's order.
