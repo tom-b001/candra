@@ -2,7 +2,7 @@ DERIVED_DATA := build/DerivedData
 APP := $(DERIVED_DATA)/Build/Products/Debug/Candra.app
 
 RELEASE_APP := $(DERIVED_DATA)/Build/Products/Release/Candra.app
-INSTALL_DIR := $(HOME)/Applications
+INSTALL_DIR := /Applications
 
 PACKAGE_DERIVED_DATA := build/PackageDerivedData
 PACKAGE_APP := $(PACKAGE_DERIVED_DATA)/Build/Products/Release/Candra.app
@@ -34,7 +34,7 @@ open: app
 icon:
 	mise exec -- swift scripts/make-app-icon.swift
 
-# Release build, copied to ~/Applications/Candra.app (replacing any previous copy).
+# Release build, copied to /Applications/Candra.app (replacing any previous copy).
 install: project
 	mise exec -- xcodebuild -project Candra.xcodeproj -scheme Candra -configuration Release -destination "platform=macOS,arch=$(shell uname -m)" \
 		-derivedDataPath $(DERIVED_DATA) -quiet build
