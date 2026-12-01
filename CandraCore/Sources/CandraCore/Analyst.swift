@@ -88,8 +88,8 @@ public struct Analyst: Sendable {
         if blank(feedback.reliability.note) { return "the reliability note is empty" }
         if blank(feedback.meetingType) { return "the meeting type is empty" }
         if blank(feedback.cantShow) { return "the line on what a transcript can't show is empty" }
-        if !(2...5).contains(feedback.moments.count) {
-            return "it has \(feedback.moments.count) moments, and it needs 2 to 5"
+        if feedback.moments.isEmpty {
+            return "it has no moments, and it needs at least 1"
         }
         for (index, moment) in feedback.moments.enumerated() {
             let number = "moment \(index + 1)"
