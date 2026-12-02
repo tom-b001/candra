@@ -5,6 +5,9 @@ struct ContentView: View {
     let model: MeetingListModel
     @State private var selection: String?
     @State private var feedback = FeedbackModel()
+    /// The meeting being renamed in its row, and the name typed so far.
+    @State private var renaming: String?
+    @State private var draft = ""
 
     var body: some View {
         NavigationSplitView {
@@ -15,7 +18,23 @@ struct ContentView: View {
                     ContentUnavailableView("No meetings yet", systemImage: "waveform")
                 } else {
                     List(model.meetings, id: \.fileName, selection: $selection) { meeting in
-                        MeetingRow(meeting: meeting, overall: feedback.overall(of: meeting))
+                        MeetingRow(
+                            meeting: meeting, overall: feedback.overall(of: meeting), isRenaming: renaming == meeting.fileName,
+                            draft: $draft,
+                            commit: {
+                                renaming = nil
+                                model.rename(meeting, to: draft)
+                            },
+                            cancel: { renaming = nil }
+                        )
+                        .contextMenu {
+                            Button("Rename…") {
+                                draft = meeting.title
+                                renaming = meeting.fileName
+                            }
+                            Button("Reset to Hex name") { model.rename(meeting, to: "") }
+                                .disabled(!model.renamed.contains(meeting.fileName))
+                        }
                     }
                 }
             }
@@ -29,18 +48,42 @@ struct ContentView: View {
         }
         .frame(minWidth: 1100, minHeight: 480)
         .task { model.start() }
-        .onChange(of: model.library.folder) { selection = nil }
+        .onChange(of: model.library.folder) {
+            selection = nil
+            renaming = nil
+        }
+        .alert(
+            "Can't rename", isPresented: Binding(get: { model.renameProblem != nil }, set: { if !$0 { model.renameProblem = nil } })
+        ) {
+        } message: {
+            Text(model.renameProblem ?? "")
+        }
     }
 }
 
 struct MeetingRow: View {
     let meeting: Meeting
     let overall: Quadrant?
+    var isRenaming = false
+    @Binding var draft: String
+    var commit: () -> Void = {}
+    var cancel: () -> Void = {}
+    @FocusState private var focused: Bool
 
     var body: some View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
-                Text(meeting.title).font(.headline)
+                if isRenaming {
+                    TextField("Name", text: $draft)
+                        .font(.headline)
+                        .focused($focused)
+                        .onSubmit(commit)
+                        .onExitCommand(perform: cancel)
+                        .onAppear { focused = true }
+                        .onChange(of: focused) { if !focused { cancel() } }
+                } else {
+                    Text(meeting.title).font(.headline)
+                }
                 Text("\(meeting.date.formatted(date: .complete, time: .shortened)) · \(meeting.durationText)")
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
