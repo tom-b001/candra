@@ -6,8 +6,8 @@ import SwiftUI
 /// dot per moment. Hovering a dot shows its time and quote; clicking it picks its moment.
 struct QuadrantPlotView: View {
     let plot: QuadrantPlot
-    /// Picks a moment, as clicking it in the list does.
-    let pick: (Int) -> Void
+    /// Picks a dot's moment.
+    let pick: (QuadrantPlot.Dot) -> Void
     @State private var hovered: Int?
 
     private let side: CGFloat = 210
@@ -34,7 +34,7 @@ struct QuadrantPlotView: View {
         ZStack(alignment: .topLeading) {
             quadrants
             ForEach(plot.dots, id: \.number) { dot in
-                DotView(dot: dot, side: dotSide, isHovered: hovered == dot.number) { pick(dot.selection) }
+                DotView(dot: dot, side: dotSide, isHovered: hovered == dot.number) { pick(dot) }
                     .onHover { hovering in
                         if hovering {
                             hovered = dot.number
