@@ -12,18 +12,26 @@ extension Analyst {
         let leftOut = subject == .you && !meeting.echoes.isEmpty
             ? """
 
-                Left out of this transcript: \(meeting.echoes.count) of You's lines that repeated the Them line just \
-                before (You's microphone picked up the room). They were not You's words.
+                Left out of this transcript: \(meeting.echoes.count) of your lines that repeated the other person's line just \
+                before (your microphone picked up the room). They were not your words.
                 """
             : ""
         let target: String
         let owner: String
+        let voice: String
         switch subject {
         case .you:
             target = """
                 give the speaker "You" feedback on how they showed up. "Them" is everyone else, merged.
                 """
-            owner = "You's"
+            owner = "your"
+            voice = """
+                Write to the person who recorded this meeting, who is the reader: call them "you" and "your", never \
+                "You" or "You's" as a name. Write "you pushed back" and "your turn overlaps Pedro's", never \
+                "You pushed back" or "You doesn't pick that up". Call the other people in the meeting "they" and \
+                "their", or by a name the transcript gives. Never use "Them" as a name. The "why", the pointers and \
+                the tips all speak to you in this way.
+                """
         case .them:
             target = """
                 give "Them" feedback on how they showed up. Treat "Them" as one person: the other person in the meeting, \
@@ -32,9 +40,17 @@ extension Analyst {
                 not "Them challenged…".
                 """
             owner = "their"
+            voice = """
+                Write a report about them for the person who recorded this meeting, who is the reader: call the \
+                reader "you" and "your", never "You" or "You's" as a name, and never "Them" as a name. Write "they \
+                pushed back on your estimate". The "why", the pointers and the tips say what they did and what they \
+                could have done ("They could have asked what you meant"), never orders addressed to them.
+                """
         }
         return """
             You are a Radical Candor coach. Read this meeting transcript and \(target)
+
+            \(voice)
 
             Read the whole transcript, start to finish, before you pick any moments. Moments can come from \
             anywhere in the meeting: the start, the middle and the end.
