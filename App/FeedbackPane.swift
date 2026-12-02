@@ -24,6 +24,14 @@ struct FeedbackPane: View {
     var showTime: (Int) -> Void = { _ in }
 
     var body: some View {
+        ScrollViewReader { proxy in
+            content(scrollTo: { number in
+                withAnimation(.easeInOut(duration: 0.3)) { proxy.scrollTo(MomentID(number: number), anchor: .top) }
+            })
+        }
+    }
+
+    private func content(scrollTo: @escaping (Int) -> Void) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 if subject != .you {
@@ -50,7 +58,7 @@ struct FeedbackPane: View {
                     }
                     FeedbackView(
                         feedback: feedback, subject: subject, selectedMoment: selectedMoment, dismissed: dismissed,
-                        dismiss: dismiss, restore: restore, showTime: showTime)
+                        dismiss: dismiss, restore: restore, showTime: showTime, scrollToMoment: scrollTo)
                 case .error(let message):
                     Card {
                         VStack(alignment: .leading, spacing: 10) {
@@ -131,6 +139,11 @@ private struct RunningCard: View {
     }
 }
 
+/// What a moment's card is called to the scroll view.
+private struct MomentID: Hashable {
+    let number: Int
+}
+
 struct FeedbackView: View {
     let feedback: Feedback
     var subject: AnalysisSubject = .you
@@ -140,6 +153,8 @@ struct FeedbackView: View {
     var dismiss: (Int) -> Void = { _ in }
     var restore: (Int) -> Void = { _ in }
     var showTime: (Int) -> Void = { _ in }
+    /// Scrolls the list to the card of the moment with this number (its place, from 1).
+    var scrollToMoment: (Int) -> Void = { _ in }
     @State private var showsDismissed = false
 
     var body: some View {
@@ -168,7 +183,10 @@ struct FeedbackView: View {
                         }
                         .padding(.top, 4)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        QuadrantPlotView(plot: QuadrantPlot(feedback, dismissed: dismissed), pick: showTime)
+                        QuadrantPlotView(plot: QuadrantPlot(feedback, dismissed: dismissed), pick: { dot in
+                            showTime(dot.selection)
+                            scrollToMoment(dot.number)
+                        })
                     }
                     .padding(.top, 12)
                 }
@@ -198,6 +216,7 @@ struct FeedbackView: View {
             ) {
                 showTime(moment.selection)
             }
+            .id(MomentID(number: index + 1))
         }
 
         Text("Tips").font(.headline).padding(.top, 4)
