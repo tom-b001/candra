@@ -167,7 +167,10 @@ struct EchoTests {
         let prompt = Analyst.prompt(for: meeting, subject: .you)
         #expect(!prompt.contains("[00:10] You:"))
         #expect(prompt.contains("[00:20] You: Yes, it looks good."))
-        #expect(prompt.contains("Left out of this transcript: 1 of You's lines"))
+        #expect(prompt.contains("Left out of this transcript: 1 of your lines"))
+        #expect(prompt.contains("(your microphone picked up the room). They were not your words."))
+        #expect(!prompt.contains("You's lines"))
+        #expect(!prompt.contains("You's microphone"))
         #expect(Analyst.allowedTimes(in: meeting, for: .you) == [20])
     }
 }
