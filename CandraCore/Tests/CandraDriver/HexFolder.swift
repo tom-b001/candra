@@ -70,6 +70,16 @@ public final class HexFolder: @unchecked Sendable {
         return name
     }
 
+    /// The text of a file in the folder.
+    public func text(of name: String) throws -> String {
+        try String(contentsOf: url.appending(path: name), encoding: .utf8)
+    }
+
+    /// The names of the files in the folder, sorted.
+    public func fileNames() throws -> [String] {
+        try FileManager.default.contentsOfDirectory(atPath: url.path).sorted()
+    }
+
     /// Deletes a transcript, as Hex's owner would.
     public func removeTranscript(named name: String) throws {
         try FileManager.default.removeItem(at: url.appending(path: name))

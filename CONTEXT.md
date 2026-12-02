@@ -12,6 +12,7 @@
 - **Subject**: who an analysis coaches: You (the default) or Them, treated as one person and written about as they/them/their. Each subject's feedback is saved and kept apart per meeting; only You's feeds the meeting list's mark.
 - **Analysis session**: each meeting's analysis state, per subject, (idle, running, result or error) while Candra is open. A meeting starts from its saved feedback, and a successful run is saved.
 - **Feedback store**: one JSON file per transcript and subject (`<transcript file name>.json` for You, `.them.json` for Them) in `~/Library/Application Support/Candra/`. An unreadable file counts as not analysed. Dismissed moments sit in a file beside it (`….dismissed.json`).
+- **Meeting name**: a name you gave a meeting in Candra (right-click, Rename…). Kept in `titles.json` in Candra's own folder, by transcript file name (`TitleStore`); shown wherever the title shows and in the prompt's "Meeting:" line. The Hex file is never touched. See `docs/features/rename-a-meeting.md`.
 - **AI command**: what Candra runs to ask the AI. A custom one chosen in Settings (kept under `AgentCommand`), else automatic: `~/.config/agents/bin/agentcmd`, then `claude`, `opencode`, `pi` (searching the `PATH` and the mise shims). Commands running `claude` or `pi` get the prompt on stdin; others get it as the last argument.
 - **Quadrant**: one of Radical Candor, Ruinous Empathy, Obnoxious Aggression or Manipulative
   Insincerity. It comes from two axes, Care Personally and Challenge Directly.
@@ -51,6 +52,9 @@
 - `you.seeMeeting(on:at:lasting:titled:)`: one meeting's details as shown.
 - `you.seeMeetingMarkedAnalysed(on:at:as:)` / `you.seeMeetingNotMarked(on:at:)`: the list marks that meeting with its verdict / has no mark on it.
 - `you.areToldHexFolderIsMissing()`: the message says the Hex folder is missing and names the path.
+- `you.renamesMeeting(on:at:to:)` / `you.resetsMeetingName(on:at:)`: give the listed meeting a name of your own (blank resets it) / choose "Reset to Hex name".
+- `agent.wasToldTheMeetingIsTitled(_:)`: the prompt's "Meeting:" line has that title.
+- `hex.seeTranscriptsUntouched()`: the Hex folder holds exactly the files Hex saved, unchanged.
 - `you.opensMeeting(on:at:)`: pick that meeting in the list.
 - `you.seeOpenMeeting(on:at:lasting:titled:)`: the opened meeting's header as shown.
 - `you.seeTranscript(_:)`: the opened meeting's turns, in order, as shown.

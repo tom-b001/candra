@@ -34,6 +34,7 @@ public func otherHex() -> Hex { Hex() }
 public final class Hex: @unchecked Sendable {
     let folder = HexFolder()
     private var fileNames: [String: String] = [:]
+    private var savedTexts: [String: String] = [:]
 
     public func hasNoMeetings(sourceLocation: SourceLocation = #_sourceLocation) {
         do {
@@ -53,8 +54,10 @@ public final class Hex: @unchecked Sendable {
         sourceLocation: SourceLocation = #_sourceLocation
     ) {
         do {
-            fileNames["\(day) \(time)"] = try folder.saveTranscript(
+            let name = try folder.saveTranscript(
                 date: try Week.date(on: day, at: time), duration: duration, title: title, turns: turns)
+            fileNames["\(day) \(time)"] = name
+            savedTexts[name] = try folder.text(of: name)
         } catch {
             Issue.record("Couldn't save a Hex transcript: \(error)", sourceLocation: sourceLocation)
         }
@@ -78,6 +81,22 @@ public final class Hex: @unchecked Sendable {
             try folder.removeTranscript(named: try fileName(on: day, at: time))
         } catch {
             Issue.record("Couldn't remove the Hex transcript: \(error)", sourceLocation: sourceLocation)
+        }
+    }
+
+    /// The transcript file, and the folder's files, are exactly as Hex saved them.
+    public func seeTranscriptsUntouched(sourceLocation: SourceLocation = #_sourceLocation) {
+        do {
+            let files = try folder.fileNames()
+            if files != savedTexts.keys.sorted() {
+                Issue.record(
+                    "You see the Hex folder holding \(files), expected only what Hex saved", sourceLocation: sourceLocation)
+            }
+            for (name, text) in savedTexts where try folder.text(of: name) != text {
+                Issue.record("You see \(name) changed since Hex saved it", sourceLocation: sourceLocation)
+            }
+        } catch {
+            Issue.record("Couldn't read the Hex folder: \(error)", sourceLocation: sourceLocation)
         }
     }
 
@@ -730,6 +749,36 @@ public final class You: @unchecked Sendable {
         if !candra.listed.contains(expected) {
             Issue.record(
                 "You see \(candra.listed), expected \(expected)", sourceLocation: sourceLocation)
+        }
+    }
+
+    /// You rename the meeting in the list (right-click, Rename…). A blank name resets it to Hex's title.
+    public func renamesMeeting(
+        on day: String, at time: String, to title: String, sourceLocation: SourceLocation = #_sourceLocation
+    ) {
+        guard let candra else {
+            Issue.record("You haven't opened Candra", sourceLocation: sourceLocation)
+            return
+        }
+        do {
+            try candra.renameMeeting(day: day, time: time, to: title)
+        } catch {
+            Issue.record("You couldn't rename the meeting: \(error)", sourceLocation: sourceLocation)
+        }
+    }
+
+    /// You choose "Reset to Hex name" on the meeting in the list.
+    public func resetsMeetingName(
+        on day: String, at time: String, sourceLocation: SourceLocation = #_sourceLocation
+    ) {
+        guard let candra else {
+            Issue.record("You haven't opened Candra", sourceLocation: sourceLocation)
+            return
+        }
+        do {
+            try candra.resetMeetingName(day: day, time: time)
+        } catch {
+            Issue.record("You couldn't reset the meeting's name: \(error)", sourceLocation: sourceLocation)
         }
     }
 

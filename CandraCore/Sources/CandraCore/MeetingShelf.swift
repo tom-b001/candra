@@ -4,6 +4,7 @@ import Foundation
 /// default) switches at once: the list is the new folder's, the watcher moves to it and the open meeting closes.
 public final class MeetingShelf: @unchecked Sendable {
     public let setting: HexFolderSetting
+    private let titles: TitleStore?
     private let onChange: @Sendable () -> Void
     private let lock = NSLock()
     private var currentLibrary: MeetingLibrary
@@ -15,10 +16,15 @@ public final class MeetingShelf: @unchecked Sendable {
     private var generation = 0
 
     /// `onChange` is called, from any thread, whenever the list, the problem or the open meeting changes.
-    public init(setting: HexFolderSetting = HexFolderSetting(), onChange: @escaping @Sendable () -> Void = {}) {
+    /// `titles` holds the names you gave meetings; without it meetings keep their Hex titles.
+    public init(
+        setting: HexFolderSetting = HexFolderSetting(), titles: TitleStore? = nil,
+        onChange: @escaping @Sendable () -> Void = {}
+    ) {
         self.setting = setting
+        self.titles = titles
         self.onChange = onChange
-        currentLibrary = MeetingLibrary(folder: setting.folder)
+        currentLibrary = MeetingLibrary(folder: setting.folder, titles: titles)
     }
 
     public var library: MeetingLibrary { lock.withLock { currentLibrary } }
@@ -29,7 +35,7 @@ public final class MeetingShelf: @unchecked Sendable {
 
     /// Reads the setting's folder and starts watching it.
     public func start() {
-        let library = MeetingLibrary(folder: setting.folder)
+        let library = MeetingLibrary(folder: setting.folder, titles: titles)
         let (generation, old, oldAppearance) = lock.withLock { () -> (Int, MeetingWatcher?, FolderAppearanceWatcher?) in
             self.generation += 1
             defer {
@@ -119,5 +125,26 @@ public final class MeetingShelf: @unchecked Sendable {
         let meeting = try library.meeting(fileName: fileName)
         lock.withLock { currentOpen = meeting }
         onChange()
+    }
+}
+
+extension MeetingShelf {
+    /// Names a meeting in Candra only, by its file name; a blank name brings back its Hex title. The list and the open
+    /// meeting show it at once. Throws, changing nothing, if the name can't be saved.
+    public func rename(fileName: String, to title: String) throws {
+        try titles?.set(title, for: fileName)
+        let library = self.library
+        let meetings = try? library.meetings()
+        let reopened = opened.flatMap { $0.fileName == fileName ? try? library.meeting(fileName: fileName) : nil }
+        lock.withLock {
+            if let meetings, currentProblem == nil { currentMeetings = meetings }
+            if let reopened { currentOpen = reopened }
+        }
+        onChange()
+    }
+
+    /// Brings back a meeting's Hex title.
+    public func resetTitle(fileName: String) throws {
+        try rename(fileName: fileName, to: "")
     }
 }
