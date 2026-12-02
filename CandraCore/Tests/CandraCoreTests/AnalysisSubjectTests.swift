@@ -61,20 +61,22 @@ struct AnalysisSubjectTests {
 
     @Test("S1 the your-side prompt calls the recorder you, never You's") func promptForYouSpeaksToTheRecorderAsYou() {
         let prompt = Analyst.prompt(for: meeting)
-        #expect(prompt.contains("call them \"you\" and \"your\", never \"You\" or \"You's\" as a name"))
+        #expect(prompt.contains("call the recorder \"you\" and \"your\", never \"You\" or \"You's\" as a name"))
         #expect(prompt.contains("Never use \"Them\" as a name"))
-        #expect(prompt.contains("at your own behaviour"))
-        #expect(prompt.contains("of one of your turns"))
+        #expect(prompt.contains("at the recorder's own behaviour"))
+        #expect(prompt.contains("of one of the recorder's turns"))
         #expect(!prompt.contains("You's lines"))
     }
 
     @Test("S2 the their-side prompt calls them they and the recorder you, with no orders") func promptForThemReportsToTheRecorderAsYouWithoutOrders() {
         let prompt = Analyst.prompt(for: meeting, subject: .them)
-        #expect(prompt.contains("call the reader \"you\" and \"your\", never \"You\" or \"You's\" as a name"))
+        #expect(prompt.contains("call the recorder \"you\" and \"your\", never \"You\" or \"You's\" as a name"))
         #expect(prompt.contains("could have asked what you meant"))
         #expect(prompt.contains("never orders addressed to them"))
         #expect(!prompt.contains("of You's"))
         #expect(!prompt.contains("You's own"))
+        #expect(!prompt.contains("try next time"))
+        #expect(!prompt.contains("what to do instead"))
     }
 
     @Test func promptForYouIsAsItWas() {
