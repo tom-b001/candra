@@ -114,6 +114,12 @@ public final class CandraApp: @unchecked Sendable {
         subject = .you
     }
 
+    /// Renames the listed meeting on that weekday and "HH:mm". Not built yet.
+    public func renameMeeting(day: String, time: String, to title: String) throws {}
+
+    /// Chooses "Reset to Hex name" on that listed meeting. Not built yet.
+    public func resetMeetingName(day: String, time: String) throws {}
+
     /// Switches the opened meeting to show and analyse this subject.
     public func switchTo(_ subject: AnalysisSubject) {
         self.subject = subject
