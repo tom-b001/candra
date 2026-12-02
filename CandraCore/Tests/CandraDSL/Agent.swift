@@ -255,6 +255,19 @@ public final class Agent: @unchecked Sendable {
         }
     }
 
+    /// The prompt names the meeting with this title.
+    public func wasToldTheMeetingIsTitled(_ title: String, sourceLocation: SourceLocation = #_sourceLocation) {
+        guard let prompt = fake?.lastPrompt else {
+            Issue.record("The AI was not called", sourceLocation: sourceLocation)
+            return
+        }
+        let told = prompt.split(separator: "\n").map(String.init).first { $0.hasPrefix("Meeting:") }
+        if told != "Meeting: \(title)" {
+            Issue.record(
+                "The AI was told \(told ?? "no meeting title"), expected Meeting: \(title)", sourceLocation: sourceLocation)
+        }
+    }
+
     /// The prompt says this many of your lines were left out for repeating the Them line just before.
     public func wasToldEchoesWereLeftOut(_ count: Int, sourceLocation: SourceLocation = #_sourceLocation) {
         guard let told = echoLine(sourceLocation: sourceLocation) else { return }

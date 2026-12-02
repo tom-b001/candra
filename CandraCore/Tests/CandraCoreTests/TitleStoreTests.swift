@@ -39,6 +39,22 @@ struct TitleStoreTests {
         #expect(store.titles().isEmpty)
     }
 
+    @Test func aRenameNeverOverwritesAnUnreadableFile() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let file = folder.appending(path: "titles.json")
+        try "{ nope".write(to: file, atomically: true, encoding: .utf8)
+        #expect(throws: (any Error).self) { try store.set("One", for: "a.md") }
+        #expect(throws: (any Error).self) { try store.set("", for: "a.md") }
+        #expect(try String(contentsOf: file, encoding: .utf8) == "{ nope")
+    }
+
+    @Test func lineBreaksInANameBecomeSpaces() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try store.set("Weekly\n1:1", for: "a.md")
+        #expect(store.titles()["a.md"] == "Weekly 1:1")
+    }
+
     @Test func theLibraryListsAndOpensMeetingsUnderTheirNamesWithoutTouchingTheHexFolder() throws {
         let hex = FileManager.default.temporaryDirectory.appending(path: "hex-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: hex, withIntermediateDirectories: true)
@@ -62,7 +78,8 @@ struct TitleStoreTests {
         let library = MeetingLibrary(folder: hex, titles: store)
         #expect(try library.meetings().map(\.title) == ["Planning"])
         let opened = try library.meeting(fileName: "a.md")
-        #expect(opened.title == "Planning" && opened.turns.count == 1)
+        #expect(opened.title == "Planning")
+        #expect(opened.turns.count == 1)
         #expect(try MeetingLibrary(folder: hex).meetings().map(\.title) == ["Meeting"])
         #expect(try String(contentsOf: hex.appending(path: "a.md"), encoding: .utf8) == text)
         #expect(Analyst.prompt(for: opened).contains("Meeting: Planning\n"))

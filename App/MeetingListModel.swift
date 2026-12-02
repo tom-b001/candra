@@ -46,9 +46,18 @@ final class MeetingListModel {
         }
     }
 
+    /// Brings back a meeting's Hex title.
+    func resetName(of meeting: Meeting) {
+        do {
+            try shelf.resetTitle(fileName: meeting.fileName)
+        } catch {
+            renameProblem = "The name couldn't be reset: \(error.localizedDescription)"
+        }
+    }
+
     private func refresh() {
         library = shelf.library
-        renamed = Set(shelf.library.titles?.titles().keys ?? [:].keys)
+        renamed = Set(shelf.library.titles?.titles().keys.map { $0 } ?? [])
         meetings = shelf.meetings
         problem = shelf.problem
         usingDefault = shelf.setting.chosen == nil

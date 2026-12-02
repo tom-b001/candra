@@ -24,10 +24,19 @@ public struct TitleStore: Sendable {
         return titles
     }
 
-    /// Names a transcript, atomically. A blank name (or nil) removes it, so the Hex title shows again.
+    /// The names for `set`: none if there's no file yet, but an unreadable file throws, so a rename never wipes the
+    /// other names.
+    private func namesToChange() throws -> [String: String] {
+        guard FileManager.default.fileExists(atPath: file.path) else { return [:] }
+        return try JSONDecoder().decode([String: String].self, from: Data(contentsOf: file))
+    }
+
+    /// Names a transcript, atomically. A blank name (or nil) removes it, so the Hex title shows again; line breaks
+    /// become spaces. Throws, changing nothing, if the saved names can't be read.
     public func set(_ title: String?, for fileName: String) throws {
-        var titles = titles()
-        let trimmed = title?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        var titles = try namesToChange()
+        let trimmed = (title ?? "").components(separatedBy: .newlines).joined(separator: " ")
+            .trimmingCharacters(in: .whitespaces)
         titles[fileName] = trimmed.isEmpty ? nil : trimmed
         guard !titles.isEmpty else {
             if FileManager.default.fileExists(atPath: file.path) { try FileManager.default.removeItem(at: file) }

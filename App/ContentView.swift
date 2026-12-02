@@ -23,7 +23,9 @@ struct ContentView: View {
                             draft: $draft,
                             commit: {
                                 renaming = nil
-                                model.rename(meeting, to: draft)
+                                if draft.trimmingCharacters(in: .whitespacesAndNewlines) != meeting.title {
+                                    model.rename(meeting, to: draft)
+                                }
                             },
                             cancel: { renaming = nil }
                         )
@@ -32,7 +34,7 @@ struct ContentView: View {
                                 draft = meeting.title
                                 renaming = meeting.fileName
                             }
-                            Button("Reset to Hex name") { model.rename(meeting, to: "") }
+                            Button("Reset to Hex name") { model.resetName(of: meeting) }
                                 .disabled(!model.renamed.contains(meeting.fileName))
                         }
                     }
@@ -69,6 +71,7 @@ struct MeetingRow: View {
     var commit: () -> Void = {}
     var cancel: () -> Void = {}
     @FocusState private var focused: Bool
+    @State private var hadFocus = false
 
     var body: some View {
         HStack {
@@ -77,10 +80,23 @@ struct MeetingRow: View {
                     TextField("Name", text: $draft)
                         .font(.headline)
                         .focused($focused)
-                        .onSubmit(commit)
-                        .onExitCommand(perform: cancel)
-                        .onAppear { focused = true }
-                        .onChange(of: focused) { if !focused { cancel() } }
+                        .onSubmit {
+                            hadFocus = false
+                            commit()
+                        }
+                        .onExitCommand {
+                            hadFocus = false
+                            cancel()
+                        }
+                        .task { focused = true }
+                        .onChange(of: focused) {
+                            if focused {
+                                hadFocus = true
+                            } else if hadFocus {
+                                hadFocus = false
+                                commit()
+                            }
+                        }
                 } else {
                     Text(meeting.title).font(.headline)
                 }
