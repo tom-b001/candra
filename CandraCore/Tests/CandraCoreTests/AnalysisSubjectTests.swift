@@ -59,7 +59,7 @@ struct AnalysisSubjectTests {
         #expect(prompt.contains("of one of their turns"))
     }
 
-    @Test func promptForYouSpeaksToTheRecorderAsYou() {
+    @Test("S1 the your-side prompt calls the recorder you, never You's") func promptForYouSpeaksToTheRecorderAsYou() {
         let prompt = Analyst.prompt(for: meeting)
         #expect(prompt.contains("call them \"you\" and \"your\", never \"You\" or \"You's\" as a name"))
         #expect(prompt.contains("Never use \"Them\" as a name"))
@@ -68,7 +68,7 @@ struct AnalysisSubjectTests {
         #expect(!prompt.contains("You's lines"))
     }
 
-    @Test func promptForThemReportsToTheRecorderAsYouWithoutOrders() {
+    @Test("S2 the their-side prompt calls them they and the recorder you, with no orders") func promptForThemReportsToTheRecorderAsYouWithoutOrders() {
         let prompt = Analyst.prompt(for: meeting, subject: .them)
         #expect(prompt.contains("call the reader \"you\" and \"your\", never \"You\" or \"You's\" as a name"))
         #expect(prompt.contains("could have asked what you meant"))
