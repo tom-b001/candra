@@ -13,11 +13,14 @@ coaching.
 ## Rules
 
 - Every meeting defaults to analysing **You** (unchanged from today).
+- In both views the feedback calls the recorder "you"/"your", never `You`/`You's` as a name.
 - You can pick **Them** instead. The subject menu lists only `You` and `Them`.
 - When analysing **Them**:
   - The AI is told to treat `Them` as one person and to write about them in natural English as
     "they", "them" and "their", never `Them` as a name ("They challenged…", not "Them
     challenged…").
+  - The recorder is "you" in the feedback, never `You` as a name; the tips and pointers say what they
+    could have done rather than giving them orders.
   - Moments must cite timestamps of `Them`'s turns.
   - A meeting where only `You` spoke says there is nothing of theirs to analyse and does not
     call the AI.
