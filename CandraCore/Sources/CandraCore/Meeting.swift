@@ -44,6 +44,11 @@ public struct Meeting: Equatable, Sendable {
         self.duration = duration
     }
 
+    /// The same meeting under another title.
+    public func titled(_ title: String) -> Meeting {
+        Meeting(fileName: fileName, title: title, date: date, duration: duration, turns: turns)
+    }
+
     /// Parses a Hex transcript, or returns nil if the text has no Hex `Date` and `Duration`
     /// header. The format is in `contract/hex-transcript.md`.
     ///

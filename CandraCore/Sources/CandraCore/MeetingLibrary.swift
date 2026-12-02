@@ -13,27 +13,32 @@ public enum MeetingLibraryError: Error, Equatable, LocalizedError {
     }
 }
 
-/// The meetings in a Hex folder. Read-only: it never writes to the folder.
+/// The meetings in a Hex folder, under the names you gave them (if it has a `TitleStore`). Read-only: it never writes
+/// to the folder.
 public struct MeetingLibrary: Sendable {
     public static let hexFolder = FileManager.default.homeDirectoryForCurrentUser
         .appending(path: "Documents/Hex Meetings", directoryHint: .isDirectory)
 
     public let folder: URL
+    public let titles: TitleStore?
 
-    public init(folder: URL = MeetingLibrary.hexFolder) {
+    public init(folder: URL = MeetingLibrary.hexFolder, titles: TitleStore? = nil) {
         self.folder = folder
+        self.titles = titles
     }
 
     /// The Hex transcripts in the folder (headers only, no turns), newest first by the date in their header. Other files
     /// are skipped.
     public func meetings() throws -> [Meeting] {
         try requireFolder()
+        let names = titles?.titles() ?? [:]
         return try FileManager.default
             .contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
             .filter { $0.pathExtension == "md" }
             .compactMap { file in
                 (try? String(contentsOf: file, encoding: .utf8))
                     .flatMap { Meeting(fileName: file.lastPathComponent, transcript: $0, parsingTurns: false) }
+                    .map { names[$0.fileName].map($0.titled) ?? $0 }
             }
             .sorted { $0.date > $1.date }
     }
@@ -46,7 +51,7 @@ public struct MeetingLibrary: Sendable {
             let text = try? String(contentsOf: file, encoding: .utf8),
             let meeting = Meeting(fileName: fileName, transcript: text)
         else { throw MeetingLibraryError.meetingNotFound(fileName) }
-        return meeting
+        return titles?.titles()[fileName].map(meeting.titled) ?? meeting
     }
 
     private func requireFolder() throws {

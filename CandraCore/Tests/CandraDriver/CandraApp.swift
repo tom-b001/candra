@@ -78,7 +78,9 @@ public final class CandraApp: @unchecked Sendable {
     public init(hexFolder: URL, settings: any SettingsStore, feedbackFolder: URL) {
         commandSetting = AgentCommandSetting(store: settings)
         echoSetting = EchoSetting(store: settings)
-        shelf = MeetingShelf(setting: HexFolderSetting(store: settings, defaultFolder: hexFolder))
+        shelf = MeetingShelf(
+            setting: HexFolderSetting(store: settings, defaultFolder: hexFolder),
+            titles: TitleStore(folder: feedbackFolder))
         session = AnalysisSession(store: FeedbackStore(folder: feedbackFolder))
     }
 
@@ -114,11 +116,21 @@ public final class CandraApp: @unchecked Sendable {
         subject = .you
     }
 
-    /// Renames the listed meeting on that weekday and "HH:mm". Not built yet.
-    public func renameMeeting(day: String, time: String, to title: String) throws {}
+    /// Renames the listed meeting on that weekday and "HH:mm"; a blank name resets it.
+    public func renameMeeting(day: String, time: String, to title: String) throws {
+        try shelf.rename(fileName: try listedFileName(day: day, time: time), to: title)
+    }
 
-    /// Chooses "Reset to Hex name" on that listed meeting. Not built yet.
-    public func resetMeetingName(day: String, time: String) throws {}
+    /// Chooses "Reset to Hex name" on that listed meeting.
+    public func resetMeetingName(day: String, time: String) throws {
+        try shelf.resetTitle(fileName: try listedFileName(day: day, time: time))
+    }
+
+    private func listedFileName(day: String, time: String) throws -> String {
+        guard let meeting = shelf.meetings.first(where: { Self.describe($0).day == day && Self.describe($0).time == time })
+        else { throw MeetingLibraryError.meetingNotFound("\(day) \(time)") }
+        return meeting.fileName
+    }
 
     /// Switches the opened meeting to show and analyse this subject.
     public func switchTo(_ subject: AnalysisSubject) {
